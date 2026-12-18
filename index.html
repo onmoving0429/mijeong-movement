@@ -3493,13 +3493,22 @@
                 : `${myBk.track} · ${myEntry} 입장`)
             : `정규반 ${c.start} 입장 · 시퀀스반 ${c.seq_start} 입장`;
 
+        const myBkBadge = c.status === "open" && myBk
+          ? el("span", {
+              class: `badge ${myBk.status === "waitlist" ? "badge-lime" : "badge-green"}`,
+              text: myBk.status === "waitlist" ? "예약대기" : "예약완료",
+            })
+          : null;
         const card = el("div", { class: "card" }, [
           el("div", { class: "row-between" }, [
             el("span", { class: "class-meta", text: `${c.date.slice(5)} · ${c.location}` }),
-            el("span", {
-              class: `badge ${c.status !== "open" ? "badge-red" : remain > 0 ? "badge-lime" : ""}`,
-              text: c.status !== "open" ? "휴강" : remain > 0 ? `남은 자리 ${remain}/${c.capacity}` : `정원 마감 (대기 ${c.waitlist_count}명)`,
-            }),
+            el("span", { style: "display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;min-width:0;" }, [
+              myBkBadge,
+              el("span", {
+                class: `badge ${c.status !== "open" ? "badge-red" : remain > 0 ? "badge-lime" : ""}`,
+                text: c.status !== "open" ? "휴강" : remain > 0 ? `남은 자리 ${remain}/${c.capacity}` : `정원 마감 (대기 ${c.waitlist_count}명)`,
+              }),
+            ]),
           ]),
           el("div", { class: "class-time", text: `${c.start} – ${c.end}` }),
           el("div", { class: "class-title", text: c.title }),
@@ -3508,13 +3517,8 @@
 
         if (c.status === "open") {
           if (myBk) {
-            const isWait = myBk.status === "waitlist";
             card.appendChild(
-              el("div", { class: "btn-row btn-pair" }, [
-                el("button", {
-                  class: `btn ${isWait ? "btn-seq" : "btn-done"}`,
-                  onClick: () => showToast(isWait ? "예약 대기 중인 수업이에요." : "예약완료된 수업이에요."),
-                }, [isWait ? "예약대기" : "예약완료"]),
+              el("div", { class: "btn-row" }, [
                 el("button", {
                   class: "btn btn-danger",
                   onClick: () => guard(async () => {
