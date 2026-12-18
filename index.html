@@ -147,15 +147,19 @@
       text-align: center;
       line-height: 1;
       min-height: 36px;
-      padding: 0 14px;
+      padding: 0 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
+      max-width: 46vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .mode-btn.active {
       background: var(--accent);
@@ -1524,7 +1528,7 @@
       const toggle = document.getElementById("modeToggleBtn");
       if (state.role === "owner") {
         toggle.style.display = "inline-flex";
-        toggle.textContent = state.previewAsMember ? "강사 관리로 돌아가기" : "회원 화면 보기";
+        toggle.textContent = state.previewAsMember ? "강사 화면" : "회원 화면 보기";
         toggle.classList.toggle("active", state.previewAsMember);
       } else {
         toggle.style.display = "none";
