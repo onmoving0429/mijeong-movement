@@ -2297,6 +2297,10 @@
       let restored = 0;
       for (const c of targets) {
         try {
+          // 트랜잭션 안에서는 문서 참조만 읽을 수 있으므로, 예약 목록은 먼저 조회해 두고
+          // 트랜잭션 안에서 예약·수강권 문서를 다시 확인한다.
+          const preBookings = (await listDocs("bookings", [["classId", "==", c.id]]))
+            .filter((b) => b.status === "reserved" || b.status === "waitlist");
           const res = await runTransaction(db, async (tx) => {
             const cRef = doc(db, "classes", c.id);
             const cSnap = await tx.get(cRef);
@@ -2306,10 +2310,13 @@
             if ((cur.booked_count || 0) >= UNDERBOOKED_MIN) return null;
             if (!underbookedCloseWindow(cur)) return null;
 
-            const bSnap = await tx.get(query(collection(db, "bookings"), where("classId", "==", c.id)));
-            const active = bSnap.docs
-              .map((d) => ({ id: d.id, ...d.data() }))
-              .filter((b) => b.status === "reserved" || b.status === "waitlist");
+            const bookingSnaps = [];
+            for (const b of preBookings) {
+              bookingSnaps.push({ id: b.id, snap: await tx.get(doc(db, "bookings", b.id)) });
+            }
+            const active = bookingSnaps
+              .filter(({ snap }) => snap.exists() && ["reserved", "waitlist"].includes(snap.data().status))
+              .map(({ id, snap }) => ({ id, ...snap.data() }));
             const passSnapById = {};
             for (const b of active) {
               if (b.status === "reserved" && b.passId && !passSnapById[b.passId]) {
