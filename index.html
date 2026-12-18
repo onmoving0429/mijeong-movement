@@ -557,12 +557,6 @@
       color: #FFFFFF;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
     }
-    .seg-btn.active.seq {
-      background: rgba(243, 255, 0, 0.30);
-      color: #181B20;
-      border: 1.5px solid #181B20;
-      box-shadow: none;
-    }
     button.btn-seq {
       background: rgba(243, 255, 0, 0.24);
       color: #181B20;
@@ -663,6 +657,133 @@
       color: var(--danger);
       text-decoration: line-through;
     }
+
+    /* 펑셔널 요가 수강권 시작일 미니 캘린더 */
+    .fd-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+    }
+    .fd-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .fd-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .fd-month {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .fd-nav {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 18px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex: 0 0 auto;
+      font-family: inherit;
+    }
+    .fd-nav:active { transform: scale(0.96); }
+    .fd-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+      min-width: 0;
+    }
+    .fd-wd {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      padding-bottom: 2px;
+    }
+    .fd-wd.sun { color: #B42318; }
+    .fd-wd.sat { color: #1D4ED8; }
+    .fd-cell {
+      min-width: 0;
+      min-height: 34px;
+      padding: 0;
+      border-radius: 9px;
+      border: 1.5px solid transparent;
+      background: transparent;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Barlow Condensed", "Pretendard", sans-serif;
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      cursor: default;
+    }
+    .fd-cell.fd-empty { visibility: hidden; }
+    .fd-day.fd-open {
+      background: rgba(243, 255, 0, 0.34);
+      border-color: rgba(198, 210, 0, 0.8);
+      color: #181B20;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .fd-day.fd-open.sun { color: #B42318; }
+    .fd-day.fd-open.today { box-shadow: inset 0 0 0 1.5px #181B20; }
+    .fd-day.fd-open.selected {
+      background: #181B20;
+      border-color: #181B20;
+      color: #FFFFFF;
+      box-shadow: none;
+    }
+    .fd-day.fd-closed {
+      color: var(--muted);
+      opacity: 0.42;
+      font-weight: 500;
+    }
+    .fd-day.fd-noclass {
+      color: var(--muted);
+      opacity: 0.38;
+      text-decoration: line-through;
+      font-weight: 500;
+    }
+    .fd-selected {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      font-size: 13px;
+      min-width: 0;
+    }
+    .fd-sel-label { color: var(--muted); font-size: 12px; flex-shrink: 0; }
+    .fd-sel-value { font-size: 14px; word-break: break-word; }
+    .fd-hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+      word-break: keep-all;
+    }
+    .fd-expiry-field { margin-top: 2px; }
 
     .admin-link {
       margin-top: 4px;
@@ -860,6 +981,52 @@
     function formatWon(n) { return Number(n).toLocaleString("ko-KR") + "원"; }
     function fmtNum(n) { return Number(n).toLocaleString("ko-KR"); }
     function programLabel(p) { return p === "functional" ? "펑셔널 요가" : "핸드스탠드 무브먼트"; }
+
+    /* ------------------------------------------------------------------
+       펑셔널 요가 수업일 · 시작일 계산 (매월 1–28일 중 토·일)
+       ------------------------------------------------------------------ */
+    const FUNC_MAX_DAY = 28;
+
+    function weekdayOfDate(dateStr) {
+      const [y, m, d] = String(dateStr).split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    }
+    function addDaysStr(dateStr, days) {
+      const [y, m, d] = String(dateStr).split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + days));
+      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+    }
+    function fmtDateWithWeekday(dateStr) {
+      return `${dateStr} (${WEEKDAYS[weekdayOfDate(dateStr)]})`;
+    }
+    function isFunctionalClassDate(dateStr) {
+      const s = String(dateStr || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+      const day = Number(s.slice(8, 10));
+      const wd = weekdayOfDate(s);
+      return day >= 1 && day <= FUNC_MAX_DAY && (wd === 0 || wd === 6);
+    }
+    function nextFunctionalClassDate(fromDateStr = todayStr()) {
+      let cur = fromDateStr;
+      for (let i = 0; i < 70; i++) {
+        if (isFunctionalClassDate(cur)) return cur;
+        cur = addDaysStr(cur, 1);
+      }
+      return fromDateStr;
+    }
+    function firstFunctionalClassDateInMonth(ym) {
+      const [y, m] = String(ym || "").split("-").map(Number);
+      if (!y || !m) return null;
+      for (let day = 1; day <= FUNC_MAX_DAY; day++) {
+        const ds = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        if (isFunctionalClassDate(ds)) return ds;
+      }
+      return null;
+    }
+    function calcFunctionalExpiry(startDate, prod) {
+      const months = Number(prod?.months || 1);
+      return addDaysStr(startDate, 30 * months);
+    }
 
     /* ------------------------------------------------------------------
        Firestore 데이터 계층
@@ -1266,16 +1433,21 @@
       }
       const allowed = nextAvailableStartMonths(payload.program);
       let startMonth = payload.start_month;
+      let desiredStartDate = null;
       if (payload.program === "handstand") {
         if (!allowed.includes(startMonth)) {
           throw new Error(`핸드스탠드 무브먼트는 월 중간 합류가 어려워 ${allowed[0]}-01 월초 시작만 신청할 수 있어요.`);
         }
-      } else if (!startMonth) {
-        startMonth = thisMonthStr();
+      } else {
+        desiredStartDate = String(payload.desired_start_date || "").trim();
+        if (!isFunctionalClassDate(desiredStartDate)) {
+          throw new Error("펑셔널 요가 희망 시작일을 달력에서 토·일 수업일로 선택해 주세요.");
+        }
+        startMonth = desiredStartDate.slice(0, 7);
       }
       const payment = ["계좌이체", "방문 후 카드결제"].includes(payload.payment_method)
         ? payload.payment_method : "계좌이체";
-      await addDoc(collection(db, "applications"), {
+      const appData = {
         program: payload.program,
         clientId: clientId(),
         name: payload.name.trim(),
@@ -1287,8 +1459,14 @@
         experience: (payload.experience || "").trim(),
         status: "pending",
         created_at: nowStr(),
-      });
-      return { message: `${startMonth}-01 시작 신규 등록 신청이 접수되었어요!` };
+      };
+      if (payload.program === "functional") appData.desired_start_date = desiredStartDate;
+      await addDoc(collection(db, "applications"), appData);
+      return {
+        message: payload.program === "functional"
+          ? `${fmtDateWithWeekday(desiredStartDate)} 시작 신규 등록 신청이 접수되었어요!`
+          : `${startMonth}-01 시작 신규 등록 신청이 접수되었어요!`,
+      };
     }
 
     /* ---------------- 관리자(강사) 기능 ---------------- */
@@ -1338,18 +1516,29 @@
       }
     }
 
-    async function adminAddMember({ program, name, phone, memo, product_id }) {
+    async function adminAddMember({ program, name, phone, memo, product_id, starts_at, expires_at }) {
       if (!name || !phone) throw new Error("이름과 연락처를 입력해 주세요.");
+      const prod = PASS_PRODUCTS.find((p) => p.id === product_id);
+      let startsAt = todayStr();
+      let exp = "";
+      if (prod) {
+        if (program === "functional") {
+          startsAt = String(starts_at || "").trim();
+          if (!isFunctionalClassDate(startsAt)) {
+            throw new Error("펑셔널 요가 수강권 시작일은 달력에서 토·일 수업일로 선택해 주세요.");
+          }
+          exp = /^\d{4}-\d{2}-\d{2}$/.test(String(expires_at || "")) ? String(expires_at) : calcFunctionalExpiry(startsAt, prod);
+        } else {
+          exp = shiftDays(startsAt, 30 * prod.months);
+        }
+      }
       const now = nowStr();
       const code = makeMemberCode();
       const mRef = await addDoc(collection(db, "members"), {
         program, name: name.trim(), phone: phone.trim(), memo: (memo || "").trim(),
         code, phone_last4: phoneLast4(phone), created_at: now,
       });
-      const prod = PASS_PRODUCTS.find((p) => p.id === product_id);
       if (prod) {
-        const startsAt = todayStr();
-        const exp = shiftDays(startsAt, 30 * prod.months);
         await addDoc(collection(db, "passes"), {
           memberId: mRef.id, program, track: prod.track,
           product_id: prod.id, price: prod.price,
@@ -1362,7 +1551,7 @@
           payment_method: "계좌이체", memo: "회원 등록 자동 기록", created_at: now,
         });
       }
-      return { id: mRef.id, code };
+      return { id: mRef.id, code, startsAt: prod ? startsAt : null, expiresAt: prod ? exp : null };
     }
 
     async function adminUpdateMember({ id, name, phone, memo, code }) {
@@ -1628,17 +1817,26 @@
       return released;
     }
 
-    async function adminGrantPass(memberId, productId) {
+    async function adminGrantPass(memberId, productId, opts = {}) {
       const prod = PASS_PRODUCTS.find((p) => p.id === productId);
       if (!memberId || !prod) throw new Error("회원과 수강권을 선택해 주세요.");
+      const isFunc = prod.program === "functional";
+      let startsAt = todayStr();
+      let exp = shiftDays(startsAt, 30 * prod.months);
+      if (isFunc) {
+        startsAt = String(opts.starts_at || "").trim();
+        if (!isFunctionalClassDate(startsAt)) {
+          throw new Error("펑셔널 요가 수강권 시작일은 달력에서 토·일 수업일로 선택해 주세요.");
+        }
+        exp = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.expires_at || "")) ? String(opts.expires_at) : calcFunctionalExpiry(startsAt, prod);
+      }
       const mSnap = await getDoc(doc(db, "members", memberId));
       const now = nowStr();
-      const startsAt = todayStr();
       await addDoc(collection(db, "passes"), {
         memberId, program: prod.program, track: prod.track,
         product_id: prod.id, price: prod.price,
         total_count: prod.count, remaining_count: prod.count,
-        starts_at: startsAt, expires_at: shiftDays(startsAt, 30 * prod.months),
+        starts_at: startsAt, expires_at: exp,
         status: "active", created_at: now,
       });
       if (mSnap.exists()) {
@@ -1649,7 +1847,9 @@
           payment_method: "계좌이체", memo: "수강권 발급 자동 기록", created_at: now,
         });
       }
-      return { message: `${prod.track} ${prod.count}회 수강권이 발급되었어요.` };
+      return {
+        message: `${prod.track} ${prod.count}회 수강권이 발급되었어요.${isFunc ? ` (${fmtDateWithWeekday(startsAt)} 시작 · ${exp}까지)` : ""}`,
+      };
     }
 
     async function adminAdjustPass(passId, delta) {
@@ -1661,7 +1861,7 @@
       return { remaining_count: next };
     }
 
-    async function adminResolveApplication(appId, action) {
+    async function adminResolveApplication(appId, action, opts = {}) {
       const aRef = doc(db, "applications", appId);
       const aSnap = await getDoc(aRef);
       if (!aSnap.exists()) throw new Error("신청을 찾을 수 없어요.");
@@ -1673,6 +1873,20 @@
       }
       const prod = PASS_PRODUCTS.find((p) => p.id === ap.product_id);
       if (!prod) throw new Error("수강권 상품을 찾을 수 없어요.");
+
+      const isFunc = ap.program === "functional";
+      let startsAt = ap.start_month ? `${ap.start_month}-01` : todayStr();
+      let exp = "";
+      if (isFunc) {
+        const candidate = String(opts.starts_at || ap.desired_start_date || "").trim();
+        startsAt = isFunctionalClassDate(candidate) ? candidate : nextFunctionalClassDate();
+        if (!isFunctionalClassDate(startsAt)) {
+          throw new Error("펑셔널 요가 수강권 시작일은 달력에서 토·일 수업일로 선택해 주세요.");
+        }
+        exp = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.expires_at || "")) ? String(opts.expires_at) : calcFunctionalExpiry(startsAt, prod);
+      } else {
+        exp = shiftDays(startsAt, 30 * prod.months);
+      }
 
       const now = nowStr();
       const members = await listDocs("members", [["program", "==", ap.program]]);
@@ -1689,12 +1903,11 @@
         memberId = created.id;
       }
 
-      const startsAt = ap.start_month ? `${ap.start_month}-01` : todayStr();
       await addDoc(collection(db, "passes"), {
         memberId, program: ap.program, track: prod.track,
         product_id: prod.id, price: prod.price,
         total_count: prod.count, remaining_count: prod.count,
-        starts_at: startsAt, expires_at: shiftDays(startsAt, 30 * prod.months),
+        starts_at: startsAt, expires_at: exp,
         status: "active", created_at: now,
       });
       await addDoc(collection(db, "sales"), {
@@ -1703,8 +1916,10 @@
         payment_method: ap.payment_method || "계좌이체",
         memo: "신규 신청 승인 자동 기록", created_at: now,
       });
-      await updateDoc(aRef, { status: "approved" });
-      return { message: `${ap.name} 님 승인 및 ${prod.track} ${prod.count}회 발급 완료!` };
+      await updateDoc(aRef, { status: "approved", ...(isFunc ? { approved_start_date: startsAt } : {}) });
+      return {
+        message: `${ap.name} 님 승인 및 ${prod.track} ${prod.count}회 발급 완료!${isFunc ? ` (${fmtDateWithWeekday(startsAt)} 시작 · ${exp}까지)` : ""}`,
+      };
     }
 
     async function adminSaveNotice(program, notice) {
@@ -1798,6 +2013,7 @@
       seqLevelTab: "비기너",
       applyTrackTab: "정규반",
       selectedProductId: "reg-4",
+      applyDesiredStart: null,
       loading: true,
       error: null,
     };
@@ -1840,6 +2056,122 @@
     document.getElementById("modalBackdrop").addEventListener("click", (e) => {
       if (e.target.id === "modalBackdrop") closeModal();
     });
+
+    /* ---------------- 펑셔널 요가 시작일 미니 캘린더 UI ---------------- */
+
+    function createFunctionalStartPicker({ productId = null, initialDate = null, showExpiry = true, title = "수강권 시작일 · 토/일 수업일 선택", onChange = null } = {}) {
+      let prod = PASS_PRODUCTS.find((p) => p.id === productId) || null;
+      let selected = isFunctionalClassDate(initialDate) ? initialDate : nextFunctionalClassDate();
+      let viewY = Number(selected.slice(0, 4));
+      let viewM = Number(selected.slice(5, 7));
+      let expiry = prod ? calcFunctionalExpiry(selected, prod) : "";
+
+      const monthLabel = el("span", { class: "fd-month" });
+      const grid = el("div", { class: "fd-grid" });
+      const selText = el("div", { class: "fd-selected" });
+
+      const prevBtn = el("button", { type: "button", class: "fd-nav", "aria-label": "이전 달", text: "‹" });
+      const nextBtn = el("button", { type: "button", class: "fd-nav", "aria-label": "다음 달", text: "›" });
+      prevBtn.addEventListener("click", () => shiftMonth(-1));
+      nextBtn.addEventListener("click", () => shiftMonth(1));
+
+      const expiryIn = showExpiry ? el("input", { type: "date", value: expiry, "aria-label": "만료일" }) : null;
+      const expiryHint = showExpiry ? el("div", { class: "fd-hint" }) : null;
+      if (expiryIn) expiryIn.addEventListener("input", () => { expiry = expiryIn.value; });
+
+      function shiftMonth(delta) {
+        let nm = viewM + delta;
+        let ny = viewY;
+        if (nm < 1) { nm = 12; ny -= 1; }
+        if (nm > 12) { nm = 1; ny += 1; }
+        viewY = ny;
+        viewM = nm;
+        draw();
+      }
+
+      function choose(dateStr) {
+        if (!isFunctionalClassDate(dateStr)) return;
+        selected = dateStr;
+        if (prod) expiry = calcFunctionalExpiry(selected, prod);
+        if (expiryIn) expiryIn.value = expiry;
+        draw();
+        if (onChange) onChange(selected, expiry);
+      }
+
+      function draw() {
+        monthLabel.textContent = `${viewY}년 ${viewM}월`;
+        grid.replaceChildren();
+        for (const wd of WEEKDAYS) {
+          grid.appendChild(el("span", { class: `fd-wd${wd === "일" ? " sun" : wd === "토" ? " sat" : ""}`, text: wd }));
+        }
+        const firstWd = new Date(Date.UTC(viewY, viewM - 1, 1)).getUTCDay();
+        const daysInMonth = new Date(Date.UTC(viewY, viewM, 0)).getUTCDate();
+        for (let i = 0; i < firstWd; i++) grid.appendChild(el("span", { class: "fd-cell fd-empty" }));
+        const today = todayStr();
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateStr = `${viewY}-${String(viewM).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+          const wd = weekdayOfDate(dateStr);
+          const noClass = day > FUNC_MAX_DAY;
+          const open = !noClass && (wd === 0 || wd === 6);
+          const isSel = dateStr === selected;
+          if (open) {
+            grid.appendChild(el("button", {
+              type: "button",
+              class: `fd-cell fd-day fd-open${wd === 0 ? " sun" : " sat"}${isSel ? " selected" : ""}${dateStr === today ? " today" : ""}`,
+              "aria-label": `시작일 ${dateStr} (${WEEKDAYS[wd]})`,
+              "aria-pressed": isSel ? "true" : "false",
+              title: `${dateStr} (${WEEKDAYS[wd]})${wd === 6 ? " 10:30" : " 10:00"} 수업`,
+              onClick: () => choose(dateStr),
+            }, [String(day)]));
+          } else {
+            grid.appendChild(el("span", {
+              class: `fd-cell fd-day ${noClass ? "fd-noclass" : "fd-closed"}`,
+              "aria-disabled": "true",
+              "aria-label": `${dateStr}${noClass ? " 수업 없음" : " 선택 불가"}`,
+              title: noClass ? "29–31일은 수업이 없어요" : "펑셔널 요가는 토·일 수업일만 시작일로 고를 수 있어요",
+            }, [String(day)]));
+          }
+        }
+        selText.replaceChildren(
+          el("span", { class: "fd-sel-label", text: "선택한 시작일" }),
+          el("strong", { class: "fd-sel-value", text: fmtDateWithWeekday(selected) })
+        );
+        if (expiryHint) {
+          expiryHint.textContent = prod
+            ? `${prod.track} ${prod.count}회 기준 ${prod.months}개월(약 ${30 * prod.months}일) 뒤로 자동 계산돼요. 필요하면 만료일을 직접 고칠 수 있어요.`
+            : "";
+        }
+      }
+
+      const parts = [
+        el("div", { class: "fd-label", text: title }),
+        el("div", { class: "fd-bar" }, [prevBtn, monthLabel, nextBtn]),
+        grid,
+        selText,
+        el("div", { class: "fd-hint", text: "연두색 칸이 수업일(토·일, 1–28일)이에요. 29–31일은 수업이 없어요." }),
+      ];
+      if (showExpiry) {
+        parts.push(el("div", { class: "field fd-expiry-field" }, [
+          el("label", { text: "만료일 (자동 계산 · 수정 가능)" }),
+          expiryIn,
+          expiryHint,
+        ]));
+      }
+      const node = el("div", { class: "fd-wrap" }, parts);
+
+      draw();
+      return {
+        node,
+        getStartDate: () => selected,
+        getExpiryDate: () => (showExpiry ? (expiryIn.value || expiry) : ""),
+        setProduct: (nextProductId) => {
+          prod = PASS_PRODUCTS.find((p) => p.id === nextProductId) || null;
+          if (prod) expiry = calcFunctionalExpiry(selected, prod);
+          if (expiryIn) expiryIn.value = expiry;
+          draw();
+        },
+      };
+    }
 
     async function guard(fn) {
       try {
@@ -1904,6 +2236,7 @@
       state.selectedDate = null;
       state.memberSearch = "";
       state.selectedProductId = prog === "functional" ? "func-4" : "reg-4";
+      state.applyDesiredStart = null;
       state.viewYear = Number(kstParts().year);
       state.viewMonth = Number(kstParts().month);
       document.getElementById("progHandstandBtn").classList.toggle("active", prog === "handstand");
@@ -2257,6 +2590,7 @@
     }
 
     function openAddMemberModal() {
+      const isFunc = state.program === "functional";
       const nameIn = el("input", { type: "text", placeholder: "이름" });
       const phoneIn = el("input", { type: "tel", placeholder: "010-0000-0000" });
       const memoIn = el("input", { type: "text", placeholder: "메모 (선택)" });
@@ -2266,6 +2600,28 @@
           el("option", { value: p.id, text: `${p.track} ${p.count}회 (${formatWon(p.price)})` })
         ),
       ]);
+      let desiredStart = nextFunctionalClassDate();
+      let picker = null;
+      const startSlot = el("div", { class: "field" });
+      const syncStartPicker = () => {
+        if (!isFunc) { startSlot.style.display = "none"; return; }
+        const prodId = prodSel.value;
+        if (!prodId) {
+          picker = null;
+          startSlot.replaceChildren(
+            el("div", { class: "sub-text", text: "첫 수강권을 선택하면 토·일 수업일 달력에서 수강권 시작일을 고를 수 있어요." })
+          );
+          return;
+        }
+        picker = createFunctionalStartPicker({
+          productId: prodId,
+          initialDate: desiredStart,
+          onChange: (d) => { desiredStart = d; },
+        });
+        startSlot.replaceChildren(picker.node);
+      };
+      prodSel.addEventListener("change", syncStartPicker);
+      syncStartPicker();
 
       openModal(
         el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
@@ -2276,6 +2632,7 @@
           el("div", { class: "field" }, [el("label", { text: "이름" }), nameIn]),
           el("div", { class: "field" }, [el("label", { text: "연락처" }), phoneIn]),
           el("div", { class: "field" }, [el("label", { text: "첫 수강권" }), prodSel]),
+          startSlot,
           el("div", { class: "field" }, [el("label", { text: "메모" }), memoIn]),
           el("button", {
             class: "btn btn-primary",
@@ -2286,6 +2643,8 @@
                 phone: phoneIn.value,
                 product_id: prodSel.value,
                 memo: memoIn.value,
+                starts_at: isFunc && picker ? picker.getStartDate() : undefined,
+                expires_at: isFunc && picker ? picker.getExpiryDate() : undefined,
               });
               closeModal();
               showToast(`회원이 등록되었어요. (회원코드 ${r.code})`);
@@ -2297,9 +2656,21 @@
     }
 
     function openGrantPassModal(member) {
+      const isFunc = state.program === "functional";
       const prodSel = el("select", {}, (state.admin?.products || []).map((p) =>
         el("option", { value: p.id, text: `${p.track} ${p.count}회 (${formatWon(p.price)})` })
       ));
+      let desiredStart = nextFunctionalClassDate();
+      const picker = isFunc
+        ? createFunctionalStartPicker({
+            productId: prodSel.value,
+            initialDate: desiredStart,
+            onChange: (d) => { desiredStart = d; },
+          })
+        : null;
+      if (picker) {
+        prodSel.addEventListener("change", () => picker.setProduct(prodSel.value));
+      }
       openModal(
         el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
           el("div", { class: "section-head" }, [
@@ -2307,10 +2678,15 @@
             el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
           ]),
           el("div", { class: "field" }, [el("label", { text: "수강권 선택" }), prodSel]),
+          picker ? picker.node : null,
           el("button", {
             class: "btn btn-primary",
             onClick: () => guard(async () => {
-              const r = await adminGrantPass(member.id, prodSel.value);
+              const r = await adminGrantPass(
+                member.id,
+                prodSel.value,
+                isFunc ? { starts_at: picker.getStartDate(), expires_at: picker.getExpiryDate() } : undefined
+              );
               closeModal();
               showToast(r.message);
               await refreshAll();
@@ -2607,6 +2983,51 @@
       );
     }
 
+    function openApproveApplicationModal(app) {
+      const prod = PASS_PRODUCTS.find((p) => p.id === app.product_id);
+      if (!prod) { showToast("수강권 상품을 찾을 수 없어요."); return; }
+      const desired = app.desired_start_date;
+      let initial = isFunctionalClassDate(desired) ? desired : null;
+      if (!initial) {
+        const inMonth = app.start_month ? firstFunctionalClassDateInMonth(app.start_month) : null;
+        initial = inMonth && inMonth >= todayStr() ? inMonth : nextFunctionalClassDate();
+      }
+      const picker = createFunctionalStartPicker({ productId: prod.id, initialDate: initial });
+
+      openModal(
+        el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
+          el("div", { class: "section-head" }, [
+            el("span", { class: "section-title", style: "min-width:0;word-break:break-word;", text: `${app.name} 님 신규신청 승인` }),
+            el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
+          ]),
+          el("div", { class: "card", style: "gap:6px;" }, [
+            el("strong", { text: `${prod.track} ${prod.count}회 (${formatWon(prod.price)})` }),
+            el("div", { class: "sub-text", text: `결제: ${app.payment_method || "계좌이체"} · 신청일 ${app.created_at || "-"}` }),
+            isFunctionalClassDate(desired)
+              ? el("div", { class: "sub-text", text: `회원 희망 시작일: ${fmtDateWithWeekday(desired)}` })
+              : null,
+            app.experience ? el("div", { class: "sub-text", text: `메모: ${app.experience}` }) : null,
+          ]),
+          picker.node,
+          el("div", { class: "btn-row" }, [
+            el("button", { class: "btn", onClick: closeModal }, ["취소"]),
+            el("button", {
+              class: "btn btn-primary",
+              onClick: () => guard(async () => {
+                const r = await adminResolveApplication(app.id, "approve", {
+                  starts_at: picker.getStartDate(),
+                  expires_at: picker.getExpiryDate(),
+                });
+                closeModal();
+                showToast(r.message);
+                await refreshAll();
+              }),
+            }, ["승인 & 수강권 발급"]),
+          ]),
+        ])
+      );
+    }
+
     function renderAdminRequests(main) {
       const apps = state.admin?.applications || [];
       main.appendChild(el("div", { class: "section-title", text: "신규 등록 · 수강권 신청" }));
@@ -2622,6 +3043,9 @@
           : a.status === "approved"
           ? el("span", { class: "badge badge-green", text: "승인됨" })
           : el("span", { class: "badge badge-red", text: "보류/반려" });
+        const desiredText = a.program === "functional" && a.desired_start_date
+          ? ` · 희망 시작일 ${fmtDateWithWeekday(a.desired_start_date)}`
+          : a.start_month ? ` · ${a.start_month}-01 시작` : "";
 
         main.appendChild(
           el("div", { class: "card" }, [
@@ -2631,7 +3055,7 @@
             ]),
             el("div", {
               class: "sub-text",
-              text: `${prod ? `${prod.track} ${prod.count}회 (${formatWon(prod.price)})` : a.product_id}${a.start_month ? ` · ${a.start_month}-01 시작` : ""} · 결제: ${a.payment_method || "계좌이체"}`,
+              text: `${prod ? `${prod.track} ${prod.count}회 (${formatWon(prod.price)})` : a.product_id}${desiredText} · 결제: ${a.payment_method || "계좌이체"}`,
             }),
             a.experience ? el("div", { class: "sub-text", text: `메모: ${a.experience}` }) : null,
             el("div", { class: "sub-text", text: `신청일: ${a.created_at}` }),
@@ -2639,11 +3063,14 @@
               ? el("div", { class: "btn-row" }, [
                   el("button", {
                     class: "btn btn-primary",
-                    onClick: () => guard(async () => {
-                      const r = await adminResolveApplication(a.id, "approve");
-                      showToast(r.message);
-                      await refreshAll();
-                    }),
+                    onClick: () => {
+                      if (a.program === "functional") { openApproveApplicationModal(a); return; }
+                      guard(async () => {
+                        const r = await adminResolveApplication(a.id, "approve");
+                        showToast(r.message);
+                        await refreshAll();
+                      });
+                    },
                   }, ["승인 & 수강권 발급"]),
                   el("button", {
                     class: "btn btn-danger",
@@ -2915,6 +3342,32 @@
       );
     }
 
+    // 핸드스탠드 수업 카드에서 보여 줄 예약 버튼(정규반/시퀀스반) 결정.
+    // 그 수업 날짜에 쓸 수 있는 수강권 트랙만 버튼으로 보여 주고, 하나도 없으면
+    // 현재 보유 중인 유효 수강권 트랙 기준으로 보여 준다. 강사 미리보기 모드는 둘 다.
+    function handstandTracksForClass(classDate) {
+      if (state.previewAsMember) return { normal: true, seq: true };
+      const passes = (state.me?.passes || []).filter(
+        (p) => p.program === "handstand" && p.status === "active" && (p.remaining_count || 0) > 0
+      );
+      const usableForDate = (p) =>
+        (!p.starts_at || p.starts_at <= classDate) && (!p.expires_at || p.expires_at >= classDate);
+      let normal = passes.some((p) => p.track === "정규반" && usableForDate(p));
+      let seq = passes.some((p) => p.track === "시퀀스반" && usableForDate(p));
+      if (!normal && !seq) {
+        const heldNormal = passes.some((p) => p.track === "정규반");
+        const heldSeq = passes.some((p) => p.track === "시퀀스반");
+        if (heldNormal || heldSeq) {
+          normal = heldNormal;
+          seq = heldSeq;
+        } else {
+          normal = true;
+          seq = true;
+        }
+      }
+      return { normal, seq };
+    }
+
     function renderMemberSchedule(main) {
       const data = state.me;
       if (!data) return;
@@ -3013,16 +3466,23 @@
               showToast(r.message);
               await refreshAll();
             });
-            card.appendChild(
-              el("div", { class: "btn-row" },
-                state.program === "functional"
-                  ? [el("button", { class: "btn btn-primary", onClick: () => bookTrack("펑셔널 요가") }, [remain > 0 ? "수업 예약하기" : "예약 대기하기"])]
-                  : [
-                      el("button", { class: "btn btn-primary", onClick: () => bookTrack("정규반") }, [remain > 0 ? "정규반 예약" : "정규반 대기"]),
-                      el("button", { class: "btn btn-seq", onClick: () => bookTrack("시퀀스반") }, [remain > 0 ? "시퀀스반 예약" : "시퀀스반 대기"]),
-                    ]
-              )
-            );
+            if (state.program === "functional") {
+              card.appendChild(
+                el("div", { class: "btn-row" },
+                  [el("button", { class: "btn btn-primary", onClick: () => bookTrack("펑셔널 요가") }, [remain > 0 ? "수업 예약하기" : "예약 대기하기"])]
+                )
+              );
+            } else {
+              const tr = handstandTracksForClass(c.date);
+              const btns = [];
+              if (tr.normal) {
+                btns.push(el("button", { class: "btn btn-primary", onClick: () => bookTrack("정규반") }, [remain > 0 ? "정규반 예약" : "정규반 대기"]));
+              }
+              if (tr.seq) {
+                btns.push(el("button", { class: tr.normal ? "btn btn-seq" : "btn btn-primary", onClick: () => bookTrack("시퀀스반") }, [remain > 0 ? "시퀀스반 예약" : "시퀀스반 대기"]));
+              }
+              card.appendChild(el("div", { class: "btn-row" }, btns));
+            }
           }
         }
         grid.appendChild(card);
@@ -3197,37 +3657,49 @@
       }
       main.appendChild(listCard);
 
+      const isFunc = state.program === "functional";
       const months = nextAvailableStartMonths(state.program);
-      const startOptions = months.map((ym, idx) => {
+      const startOptions = months.map((ym) => {
         const [yy, mm] = ym.split("-");
-        const label = state.program === "functional" && idx === 0
-          ? `${yy}년 ${Number(mm)}월 바로 시작 (중간 합류 · 28일까지 수업)`
-          : `${yy}년 ${Number(mm)}월 1일 (첫 주) 시작`;
-        return el("option", { value: ym, text: label });
+        return el("option", { value: ym, text: `${yy}년 ${Number(mm)}월 1일 (첫 주) 시작` });
       });
 
       const nameIn = el("input", { type: "text", placeholder: "성함", value: state.me?.member?.name || "" });
       const phoneIn = el("input", { type: "tel", placeholder: "010-0000-0000", value: state.me?.member?.phone || "" });
-      const startSel = el("select", {}, startOptions);
+      const startSel = isFunc ? null : el("select", {}, startOptions);
+      let desiredPicker = null;
+      if (isFunc) {
+        if (!isFunctionalClassDate(state.applyDesiredStart)) {
+          state.applyDesiredStart = nextFunctionalClassDate();
+        }
+        desiredPicker = createFunctionalStartPicker({
+          initialDate: state.applyDesiredStart,
+          showExpiry: false,
+          title: "희망 시작일 · 토/일 수업일 선택",
+          onChange: (d) => { state.applyDesiredStart = d; },
+        });
+      }
       const paySel = el("select", {}, [
         el("option", { value: "계좌이체", text: "계좌이체 (신청 확인 후 계좌 안내)" }),
         el("option", { value: "방문 후 카드결제", text: "방문 후 카드결제" }),
       ]);
-      const expIn = el("textarea", { placeholder: "핸드스탠드 경험, 희망 요일/지점 등을 적어주세요." });
+      const expIn = el("textarea", {
+        placeholder: isFunc ? "운동 경험, 원하는 요일/시간대 등을 적어주세요." : "핸드스탠드 경험, 희망 요일/지점 등을 적어주세요.",
+      });
 
       main.appendChild(
         el("div", { class: "card" }, [
           el("strong", { text: "신규 등록 신청서" }),
           el("div", {
             class: "sub-text",
-            text: state.program === "functional"
-              ? "펑셔널 요가는 월 중간 합류 및 체험·1회권 신청이 가능해요. (수업은 매월 1–28일까지만 진행)"
+            text: isFunc
+              ? "펑셔널 요가는 월 중간 합류 및 체험·1회권 신청이 가능해요. (수업은 매월 1–28일까지만 진행, 토·일 수업)"
               : "신규 등록은 매월 월초(1일) 시작만 가능하며, 월 중간 합류는 어렵습니다.",
           }),
           el("div", { class: "sub-text", text: "결제는 계좌이체 또는 수업 방문 후 카드결제로 진행됩니다." }),
           el("div", { class: "field" }, [el("label", { text: "이름" }), nameIn]),
           el("div", { class: "field" }, [el("label", { text: "연락처" }), phoneIn]),
-          el("div", { class: "field" }, [el("label", { text: "수강 시작일" }), startSel]),
+          isFunc ? desiredPicker.node : el("div", { class: "field" }, [el("label", { text: "수강 시작일" }), startSel]),
           el("div", { class: "field" }, [el("label", { text: "결제 방법" }), paySel]),
           el("div", { class: "field" }, [el("label", { text: "운동 경험 / 메모" }), expIn]),
           el("button", {
@@ -3238,13 +3710,15 @@
                 name: nameIn.value,
                 phone: phoneIn.value,
                 product_id: state.selectedProductId,
-                start_month: startSel.value,
+                start_month: isFunc ? undefined : startSel.value,
+                desired_start_date: isFunc ? desiredPicker.getStartDate() : undefined,
                 payment_method: paySel.value,
                 experience: expIn.value,
               });
               nameIn.value = "";
               phoneIn.value = "";
               expIn.value = "";
+              if (isFunc) state.applyDesiredStart = null;
               showToast(r.message);
               await refreshAll();
             }),
@@ -3265,6 +3739,9 @@
                   text: a.status === "pending" ? "확인 중" : a.status === "approved" ? "승인 완료" : "보류",
                 }),
               ]),
+              a.desired_start_date
+                ? el("div", { class: "sub-text", text: `희망 시작일: ${fmtDateWithWeekday(a.desired_start_date)}` })
+                : null,
             ])
           );
         }
@@ -3427,7 +3904,7 @@
               onClick: () => { state.seqLevelTab = "비기너"; render(); },
             }, ["비기너"]),
             el("button", {
-              class: `seg-btn ${state.seqLevelTab === "인터미디엇" ? "active seq" : ""}`,
+              class: `seg-btn ${state.seqLevelTab === "인터미디엇" ? "active" : ""}`,
               onClick: () => { state.seqLevelTab = "인터미디엇"; render(); },
             }, ["인터미디엇"]),
           ])

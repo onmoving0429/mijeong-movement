@@ -21,7 +21,7 @@
   - 신규 등록은 매월 1일 시작만 가능
 - **펑셔널 요가**: 토 10:30–11:30 · 일 10:00–11:00 (요가온스튜디오 여의도)
   - 첫 방문 체험 25,000 / 1회권 35,000 / 4회권 120,000 / 8회권 200,000원
-  - 상시 등록 및 월 중간 합류 가능
+  - 상시 등록 및 월 중간 합류 가능 · 수강권 시작일은 매월 1–28일 중 토·일 수업일 달력에서 선택(29–31일 휴강)
 - 두 프로그램 모두 수업은 매월 1–28일까지만 진행하고 29–31일은 휴강합니다.
 - 취소·변경은 수업 시작 1시간 전까지 (이후 취소 버튼이 잠깁니다).
 
@@ -54,7 +54,7 @@
 | `members` | 자동 | program, name, phone, phone_last4, memo, code, created_at |
 | `passes` | 자동 | memberId, program, track, product_id, price, total_count, remaining_count, starts_at, expires_at, status(active/expired/refunded), refunded_amount, refunded_at, expired_at, created_at |
 | `bookings` | `{classId}__{memberId}` | classId, memberId, program, passId, track, status, created_at |
-| `applications` | 자동 | program, clientId, name, phone, track, product_id, payment_method, start_month, experience, status, created_at |
+| `applications` | 자동 | program, clientId, name, phone, track, product_id, payment_method, start_month, desired_start_date(펑셔널 요가 희망 시작일), experience, status, created_at |
 | `sales` | 자동 | program, sale_date, member_name, title, amount, payment_method, memo, created_at |
 | `sequences` | 자동 | program, level, title, content, updated_at |
 
