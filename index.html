@@ -4857,7 +4857,6 @@
             el("div", { class: "divider" }),
             el("div", { class: "sub-text", text: "• 정규반: 4회 240,000원 · 6회 340,000원 · 8회 440,000원 · 12회 630,000원 (회당 52,500원) · 2개월 무제한 750,000원" }),
             el("div", { class: "sub-text", text: "• 시퀀스반: 4회 150,000원 · 6회 220,000원 · 8회 280,000원" }),
-            el("div", { class: "sub-text", text: "• 무제한권은 동시에 최대 3개 수업까지 예약 가능합니다." }),
           ])
         );
       }
@@ -4881,6 +4880,7 @@
           el("strong", { text: "예약 취소 · 환불 규정" }),
           el("div", { class: "sub-text", text: "• 수업 취소·변경: 수업 시작 1시간 전까지 가능 (이후 취소·노쇼 시 1회 차감)" }),
           el("div", { class: "sub-text", text: "• 2인 미만 예약 시 휴강: 수업 시작 1시간 전 확정 (취소된 예약은 수강권 1회 자동 복구)" }),
+          state.program === "functional" ? null : el("div", { class: "sub-text", text: "• 무제한권은 동시에 최대 3개 수업까지 예약 가능합니다." }),
           el("div", {
             class: "sub-text",
             text: state.program === "functional"
