@@ -1043,7 +1043,6 @@
       { id: "reg-4", program: "handstand", track: "정규반", duration: "100–120분", count: 4, price: 240000, per: 60000, months: 2 },
       { id: "reg-6", program: "handstand", track: "정규반", duration: "100–120분", count: 6, price: 340000, per: 56667, months: 2 },
       { id: "reg-8", program: "handstand", track: "정규반", duration: "100–120분", count: 8, price: 440000, per: 55000, months: 2 },
-      { id: "reg-12", program: "handstand", track: "정규반", duration: "100–120분", count: 12, price: 630000, per: 52500, months: 2 },
       { id: "reg-unlimited", program: "handstand", track: "정규반", duration: "100–120분", count: 0, unlimited: true, label: "정규반 무제한", price: 750000, per: null, months: 2 },
       { id: "seq-4", program: "handstand", track: "시퀀스반", duration: "60분", count: 4, price: 150000, per: 37500, months: 2 },
       { id: "seq-6", program: "handstand", track: "시퀀스반", duration: "60분", count: 6, price: 220000, per: 36667, months: 2 },
@@ -1057,9 +1056,16 @@
     // 단종된 수강권 상품(기존 발급분 표시 · 환불 계산용). 판매 목록(PASS_PRODUCTS)에는 넣지 않는다.
     const LEGACY_PASS_PRODUCTS = [
       { id: "reg-16", program: "handstand", track: "정규반", duration: "100–120분", count: 16, price: 800000, per: 50000, months: 2 },
+      { id: "reg-12", program: "handstand", track: "정규반", duration: "100–120분", count: 12, price: 630000, per: 52500, months: 2 },
       { id: "seq-12", program: "handstand", track: "시퀀스반", duration: "60분", count: 12, price: 400000, per: 33333, months: 2 },
       { id: "seq-16", program: "handstand", track: "시퀀스반", duration: "60분", count: 16, price: 480000, per: 30000, months: 2 },
     ];
+
+    // 판매 중인 상품 우선, 없으면 단종 상품(기존 발급·신청 호환)에서 찾는다.
+    function findPassProduct(productId) {
+      return PASS_PRODUCTS.find((p) => p.id === productId) ||
+        LEGACY_PASS_PRODUCTS.find((p) => p.id === productId) || null;
+    }
 
     // 무제한권 판정. Firestore에 저장된 새 필드(unlimited)뿐 아니라 예전 문서(product_id/이름)도 함께 본다.
     function isUnlimitedPass(p) {
@@ -1093,7 +1099,7 @@
       return classDateTime(m[1], m[2]).getTime();
     }
 
-    const DEFAULT_NOTICE_HANDSTAND = "정규반(100–120분)은 수업 시작 시간에 입장하고, 시퀀스반(60분)은 시작 1시간 뒤에 입장합니다. 신규 등록은 월초(1일) 시작만 가능해요.";
+    const DEFAULT_NOTICE_HANDSTAND = "정규반(100–120분)은 수업 시작 시간에 입장하고, 시퀀스반(60분)은 시작 1시간 뒤에 입장합니다. 언제든 중간 합류 가능하며, 시작일 기준 2개월(매월 1–28일 운영) 이내 소진입니다.";
     const DEFAULT_NOTICE_FUNCTIONAL = "펑셔널 요가는 60분 수업으로 시작 시간에 맞춰 입장해 주세요. 토·일 교차 수강 가능하며, 이월 및 환불은 불가합니다.";
     const DEFAULT_ADMIN_PIN = "0909";
     const PHOTO_SAFETY_NOTICES = [
@@ -1196,6 +1202,21 @@
       const day = Number(s.slice(8, 10));
       const wd = weekdayOfDate(s);
       return day >= 1 && day <= FUNC_MAX_DAY && (wd === 0 || wd === 6);
+    }
+    // 핸드스탠드 무브먼트 시작일: 1–28일 중 요일 구분 없이 선택 (29–31일은 수업 없음)
+    function isHandstandStartDate(dateStr) {
+      const s = String(dateStr || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !isValidDateStr(s)) return false;
+      const day = Number(s.slice(8, 10));
+      return day >= 1 && day <= FUNC_MAX_DAY;
+    }
+    function nextHandstandStartDate(fromDateStr = todayStr()) {
+      let cur = fromDateStr;
+      for (let i = 0; i < 40; i++) {
+        if (isHandstandStartDate(cur)) return cur;
+        cur = addDaysStr(cur, 1);
+      }
+      return fromDateStr;
     }
     function nextFunctionalClassDate(fromDateStr = todayStr()) {
       let cur = fromDateStr;
@@ -1657,37 +1678,19 @@
       refreshAll();
     }
 
-    function nextAvailableStartMonths(program) {
-      const now = new Date();
-      const p = kstParts(now);
-      let y = Number(p.year);
-      let m = Number(p.month);
-      const day = Number(p.day);
-      const offsetStart = program === "handstand" && day > 1 ? 1 : 0;
-      const months = [];
-      for (let off = offsetStart; off < offsetStart + 3; off++) {
-        let nm = m + off;
-        let ny = y + Math.floor((nm - 1) / 12);
-        nm = ((nm - 1) % 12) + 1;
-        months.push(`${ny}-${String(nm).padStart(2, "0")}`);
-      }
-      return months;
-    }
-
     async function submitApplication(payload) {
       const prod = PASS_PRODUCTS.find((p) => p.id === payload.product_id);
       if (!payload.name || !payload.phone || !prod) {
         throw new Error("이름, 연락처, 희망 수강권을 모두 입력해 주세요.");
       }
-      const allowed = nextAvailableStartMonths(payload.program);
       let startMonth = payload.start_month;
-      let desiredStartDate = null;
+      const desiredStartDate = String(payload.desired_start_date || "").trim();
       if (payload.program === "handstand") {
-        if (!allowed.includes(startMonth)) {
-          throw new Error(`핸드스탠드 무브먼트는 월 중간 합류가 어려워 ${allowed[0]}-01 월초 시작만 신청할 수 있어요.`);
+        if (!isHandstandStartDate(desiredStartDate)) {
+          throw new Error("핸드스탠드 무브먼트 희망 시작일을 1–28일 달력에서 선택해 주세요.");
         }
+        startMonth = desiredStartDate.slice(0, 7);
       } else {
-        desiredStartDate = String(payload.desired_start_date || "").trim();
         if (!isFunctionalClassDate(desiredStartDate)) {
           throw new Error("펑셔널 요가 희망 시작일을 달력에서 선택해 주세요.");
         }
@@ -1705,17 +1708,15 @@
         product_id: prod.id,
         payment_method: payment,
         start_month: startMonth,
+        desired_start_date: desiredStartDate,
         group_chat_invite: invite,
         experience: (payload.experience || "").trim(),
         status: "pending",
         created_at: nowStr(),
       };
-      if (payload.program === "functional") appData.desired_start_date = desiredStartDate;
       await addDoc(collection(db, "applications"), appData);
       return {
-        message: payload.program === "functional"
-          ? `신청 접수 완료 · ${fmtDateWithWeekday(desiredStartDate)} 시작`
-          : `신청 접수 완료 · ${startMonth}-01 시작`,
+        message: `신청 접수 완료 · ${fmtDateWithWeekday(desiredStartDate)} 시작`,
       };
     }
 
@@ -1851,15 +1852,15 @@
       let startsAt = todayStr();
       let exp = "";
       if (prod) {
-        if (program === "functional") {
-          startsAt = String(starts_at || "").trim();
-          if (!isFunctionalClassDate(startsAt)) {
-            throw new Error("펑셔널 요가 시작일을 달력에서 선택해 주세요.");
-          }
-          exp = /^\d{4}-\d{2}-\d{2}$/.test(String(expires_at || "")) ? String(expires_at) : calcFunctionalExpiry(startsAt, prod);
-        } else {
-          exp = shiftDays(startsAt, 30 * prod.months);
+        const isFunc = program === "functional";
+        startsAt = String(starts_at || "").trim();
+        const validStart = isFunc ? isFunctionalClassDate(startsAt) : isHandstandStartDate(startsAt);
+        if (!validStart) {
+          throw new Error(isFunc
+            ? "펑셔널 요가 시작일을 달력에서 선택해 주세요."
+            : "핸드스탠드 무브먼트 시작일을 1–28일 달력에서 선택해 주세요.");
         }
+        exp = isValidDateStr(expires_at) ? String(expires_at) : calcFunctionalExpiry(startsAt, prod);
       }
       const now = nowStr();
       const code = makeMemberCode();
@@ -1996,11 +1997,12 @@
 
     function passProduct(p) {
       if (p.product_id) {
-        const byId = PASS_PRODUCTS.find((x) => x.id === p.product_id) ||
-          LEGACY_PASS_PRODUCTS.find((x) => x.id === p.product_id);
+        const byId = findPassProduct(p.product_id);
         if (byId) return byId;
       }
       return PASS_PRODUCTS.find(
+        (x) => !x.unlimited && x.program === p.program && x.track === p.track && Number(x.count) === Number(p.total_count)
+      ) || LEGACY_PASS_PRODUCTS.find(
         (x) => !x.unlimited && x.program === p.program && x.track === p.track && Number(x.count) === Number(p.total_count)
       ) || null;
     }
@@ -2218,15 +2220,14 @@
       const prod = PASS_PRODUCTS.find((p) => p.id === productId);
       if (!memberId || !prod) throw new Error("회원과 수강권을 선택해 주세요.");
       const isFunc = prod.program === "functional";
-      let startsAt = todayStr();
-      let exp = shiftDays(startsAt, 30 * prod.months);
-      if (isFunc) {
-        startsAt = String(opts.starts_at || "").trim();
-        if (!isFunctionalClassDate(startsAt)) {
-          throw new Error("펑셔널 요가 시작일을 달력에서 선택해 주세요.");
-        }
-        exp = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.expires_at || "")) ? String(opts.expires_at) : calcFunctionalExpiry(startsAt, prod);
+      const startsAt = String(opts.starts_at || "").trim();
+      const validStart = isFunc ? isFunctionalClassDate(startsAt) : isHandstandStartDate(startsAt);
+      if (!validStart) {
+        throw new Error(isFunc
+          ? "펑셔널 요가 시작일을 달력에서 선택해 주세요."
+          : "핸드스탠드 무브먼트 시작일을 1–28일 달력에서 선택해 주세요.");
       }
+      const exp = isValidDateStr(opts.expires_at) ? String(opts.expires_at) : calcFunctionalExpiry(startsAt, prod);
       const mSnap = await getDoc(doc(db, "members", memberId));
       const now = nowStr();
       await addDoc(collection(db, "passes"), {
@@ -2246,7 +2247,7 @@
         });
       }
       return {
-        message: `${passProductName(prod)} 발급 완료${isFunc || prod.unlimited ? ` · ${startsAt.slice(5)}~${exp.slice(5)}` : ""}`,
+        message: `${passProductName(prod)} 발급 완료 · ${startsAt.slice(5)}~${exp.slice(5)}`,
       };
     }
 
@@ -2270,11 +2271,11 @@
         await updateDoc(aRef, { status: "rejected" });
         return { message: "신청을 보류/반려 처리했어요." };
       }
-      const prod = PASS_PRODUCTS.find((p) => p.id === ap.product_id);
+      const prod = findPassProduct(ap.product_id);
       if (!prod) throw new Error("수강권 상품을 찾을 수 없어요.");
 
       const isFunc = ap.program === "functional";
-      let startsAt = ap.start_month ? `${ap.start_month}-01` : todayStr();
+      let startsAt = todayStr();
       let exp = "";
       if (isFunc) {
         const candidate = String(opts.starts_at || ap.desired_start_date || "").trim();
@@ -2282,10 +2283,11 @@
         if (!isFunctionalClassDate(startsAt)) {
           throw new Error("펑셔널 요가 시작일을 달력에서 선택해 주세요.");
         }
-        exp = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.expires_at || "")) ? String(opts.expires_at) : calcFunctionalExpiry(startsAt, prod);
       } else {
-        exp = shiftDays(startsAt, 30 * prod.months);
+        const candidate = String(opts.starts_at || ap.desired_start_date || (ap.start_month ? `${ap.start_month}-01` : "")).trim();
+        startsAt = isHandstandStartDate(candidate) ? candidate : nextHandstandStartDate();
       }
+      exp = isValidDateStr(opts.expires_at) ? String(opts.expires_at) : calcFunctionalExpiry(startsAt, prod);
 
       const now = nowStr();
       const members = await listDocs("members", [["program", "==", ap.program]]);
@@ -2316,9 +2318,9 @@
         payment_method: ap.payment_method || "계좌이체",
         memo: "신규 신청 승인 자동 기록", created_at: now,
       });
-      await updateDoc(aRef, { status: "approved", ...(isFunc ? { approved_start_date: startsAt } : {}) });
+      await updateDoc(aRef, { status: "approved", approved_start_date: startsAt });
       return {
-        message: `${ap.name} 님 승인 완료 · ${passProductName(prod)}${isFunc || prod.unlimited ? ` (${startsAt.slice(5)}~${exp.slice(5)})` : ""}`,
+        message: `${ap.name} 님 승인 완료 · ${passProductName(prod)} (${startsAt.slice(5)}~${exp.slice(5)})`,
       };
     }
 
@@ -2328,7 +2330,7 @@
     }
 
     function openDeleteApplicationConfirm(app) {
-      const prod = PASS_PRODUCTS.find((p) => p.id === app.product_id);
+      const prod = findPassProduct(app.product_id);
       openModal(
         el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
           el("div", { class: "section-head" }, [
@@ -2644,11 +2646,14 @@
       if (e.target.id === "modalBackdrop") closeModal();
     });
 
-    /* ---------------- 펑셔널 요가 시작일 미니 캘린더 UI ---------------- */
+    /* ---------------- 수강권 시작일 미니 캘린더 UI (펑셔널 토·일 / 핸드스탠드 1–28일) ---------------- */
 
-    function createFunctionalStartPicker({ productId = null, initialDate = null, showExpiry = true, title = "수강권 시작일 · 토/일 수업일 선택", onChange = null } = {}) {
-      let prod = PASS_PRODUCTS.find((p) => p.id === productId) || null;
-      let selected = isFunctionalClassDate(initialDate) ? initialDate : nextFunctionalClassDate();
+    function createStartDatePicker({ program = "functional", productId = null, initialDate = null, showExpiry = true, title = null, onChange = null } = {}) {
+      const isFunc = program === "functional";
+      const isValidStart = isFunc ? isFunctionalClassDate : isHandstandStartDate;
+      const nextStart = (from) => (isFunc ? nextFunctionalClassDate(from) : nextHandstandStartDate(from));
+      let prod = findPassProduct(productId);
+      let selected = isValidStart(initialDate) ? initialDate : nextStart(todayStr());
       let viewY = Number(selected.slice(0, 4));
       let viewM = Number(selected.slice(5, 7));
       let expiry = prod ? calcFunctionalExpiry(selected, prod) : "";
@@ -2677,7 +2682,7 @@
       }
 
       function choose(dateStr) {
-        if (!isFunctionalClassDate(dateStr)) return;
+        if (!isValidStart(dateStr)) return;
         selected = dateStr;
         if (prod) expiry = calcFunctionalExpiry(selected, prod);
         if (expiryIn) expiryIn.value = expiry;
@@ -2699,15 +2704,15 @@
           const dateStr = `${viewY}-${String(viewM).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
           const wd = weekdayOfDate(dateStr);
           const noClass = day > FUNC_MAX_DAY;
-          const open = !noClass && (wd === 0 || wd === 6);
+          const open = !noClass && (isFunc ? (wd === 0 || wd === 6) : true);
           const isSel = dateStr === selected;
           if (open) {
             grid.appendChild(el("button", {
               type: "button",
-              class: `fd-cell fd-day fd-open${wd === 0 ? " sun" : " sat"}${isSel ? " selected" : ""}${dateStr === today ? " today" : ""}`,
+              class: `fd-cell fd-day fd-open${wd === 0 ? " sun" : wd === 6 ? " sat" : ""}${isSel ? " selected" : ""}${dateStr === today ? " today" : ""}`,
               "aria-label": `시작일 ${dateStr} (${WEEKDAYS[wd]})`,
               "aria-pressed": isSel ? "true" : "false",
-              title: `${dateStr} (${WEEKDAYS[wd]})${wd === 6 ? " 10:30" : " 10:00"} 수업`,
+              title: isFunc ? `${dateStr} (${WEEKDAYS[wd]})${wd === 6 ? " 10:30" : " 10:00"} 수업` : `${dateStr} (${WEEKDAYS[wd]})`,
               onClick: () => choose(dateStr),
             }, [String(day)]));
           } else {
@@ -2725,17 +2730,20 @@
         );
         if (expiryHint) {
           expiryHint.textContent = prod
-            ? `${prod.track} ${prod.count}회 기준 ${prod.months}개월(약 ${30 * prod.months}일) 뒤로 자동 계산돼요. 필요하면 만료일을 직접 고칠 수 있어요.`
+            ? `${passProductName(prod)} 기준 ${prod.months}개월(약 ${30 * prod.months}일) 뒤로 자동 계산돼요. 필요하면 만료일을 직접 고칠 수 있어요.`
             : "";
         }
       }
 
+      const gridHint = isFunc
+        ? "연두색 칸이 수업일(토·일, 1–28일)이에요. 29–31일은 수업이 없어요."
+        : "연두색 칸이 시작일로 고를 수 있는 날짜(1–28일)예요. 29–31일은 수업이 없어요.";
       const parts = [
-        el("div", { class: "fd-label", text: title }),
+        el("div", { class: "fd-label", text: title || (isFunc ? "수강권 시작일 · 토/일 수업일 선택" : "수강권 시작일 · 1–28일 선택") }),
         el("div", { class: "fd-bar" }, [prevBtn, monthLabel, nextBtn]),
         grid,
         selText,
-        el("div", { class: "fd-hint", text: "연두색 칸이 수업일(토·일, 1–28일)이에요. 29–31일은 수업이 없어요." }),
+        el("div", { class: "fd-hint", text: gridHint }),
       ];
       if (showExpiry) {
         parts.push(el("div", { class: "field fd-expiry-field" }, [
@@ -2752,7 +2760,7 @@
         getStartDate: () => selected,
         getExpiryDate: () => (showExpiry ? (expiryIn.value || expiry) : ""),
         setProduct: (nextProductId) => {
-          prod = PASS_PRODUCTS.find((p) => p.id === nextProductId) || null;
+          prod = findPassProduct(nextProductId);
           if (prod) expiry = calcFunctionalExpiry(selected, prod);
           if (expiryIn) expiryIn.value = expiry;
           draw();
@@ -3438,20 +3446,25 @@
           el("option", { value: p.id, text: `${passProductName(p)} (${formatWon(p.price)})` })
         ),
       ]);
-      let desiredStart = nextFunctionalClassDate();
+      let desiredStart = isFunc ? nextFunctionalClassDate() : nextHandstandStartDate();
       let picker = null;
       const startSlot = el("div", { class: "field" });
       const syncStartPicker = () => {
-        if (!isFunc) { startSlot.style.display = "none"; return; }
         const prodId = prodSel.value;
         if (!prodId) {
           picker = null;
           startSlot.replaceChildren(
-            el("div", { class: "sub-text", text: "첫 수강권을 선택하면 토·일 수업일 달력에서 수강권 시작일을 고를 수 있어요." })
+            el("div", {
+              class: "sub-text",
+              text: isFunc
+                ? "첫 수강권을 선택하면 토·일 수업일 달력에서 수강권 시작일을 고를 수 있어요."
+                : "첫 수강권을 선택하면 1–28일 달력에서 수강권 시작일을 고를 수 있어요.",
+            })
           );
           return;
         }
-        picker = createFunctionalStartPicker({
+        picker = createStartDatePicker({
+          program: state.program,
           productId: prodId,
           initialDate: desiredStart,
           onChange: (d) => { desiredStart = d; },
@@ -3481,8 +3494,8 @@
                 phone: phoneIn.value,
                 product_id: prodSel.value,
                 memo: memoIn.value,
-                starts_at: isFunc && picker ? picker.getStartDate() : undefined,
-                expires_at: isFunc && picker ? picker.getExpiryDate() : undefined,
+                starts_at: picker ? picker.getStartDate() : undefined,
+                expires_at: picker ? picker.getExpiryDate() : undefined,
               });
               closeModal();
               showToast(`회원 등록 완료 · 코드 ${r.code}`);
@@ -3498,17 +3511,14 @@
       const prodSel = el("select", {}, (state.admin?.products || []).map((p) =>
         el("option", { value: p.id, text: `${passProductName(p)} (${formatWon(p.price)})` })
       ));
-      let desiredStart = nextFunctionalClassDate();
-      const picker = isFunc
-        ? createFunctionalStartPicker({
-            productId: prodSel.value,
-            initialDate: desiredStart,
-            onChange: (d) => { desiredStart = d; },
-          })
-        : null;
-      if (picker) {
-        prodSel.addEventListener("change", () => picker.setProduct(prodSel.value));
-      }
+      let desiredStart = isFunc ? nextFunctionalClassDate() : nextHandstandStartDate();
+      const picker = createStartDatePicker({
+        program: state.program,
+        productId: prodSel.value,
+        initialDate: desiredStart,
+        onChange: (d) => { desiredStart = d; },
+      });
+      prodSel.addEventListener("change", () => picker.setProduct(prodSel.value));
       openModal(
         el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
           el("div", { class: "section-head" }, [
@@ -3516,14 +3526,14 @@
             el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
           ]),
           el("div", { class: "field" }, [el("label", { text: "수강권 선택" }), prodSel]),
-          picker ? picker.node : null,
+          picker.node,
           el("button", {
             class: "btn btn-primary",
             onClick: () => guard(async () => {
               const r = await adminGrantPass(
                 member.id,
                 prodSel.value,
-                isFunc ? { starts_at: picker.getStartDate(), expires_at: picker.getExpiryDate() } : undefined
+                { starts_at: picker.getStartDate(), expires_at: picker.getExpiryDate() }
               );
               closeModal();
               showToast(r.message);
@@ -3881,15 +3891,27 @@
     }
 
     function openApproveApplicationModal(app) {
-      const prod = PASS_PRODUCTS.find((p) => p.id === app.product_id);
+      const prod = findPassProduct(app.product_id);
       if (!prod) { showToast("수강권 상품을 찾을 수 없어요."); return; }
+      const isFunc = app.program === "functional";
+      const isValidStart = isFunc ? isFunctionalClassDate : isHandstandStartDate;
       const desired = app.desired_start_date;
-      let initial = isFunctionalClassDate(desired) ? desired : null;
+      let initial = isValidStart(desired) ? desired : null;
       if (!initial) {
-        const inMonth = app.start_month ? firstFunctionalClassDateInMonth(app.start_month) : null;
-        initial = inMonth && inMonth >= todayStr() ? inMonth : nextFunctionalClassDate();
+        if (isFunc) {
+          const inMonth = app.start_month ? firstFunctionalClassDateInMonth(app.start_month) : null;
+          initial = inMonth && inMonth >= todayStr() ? inMonth : nextFunctionalClassDate();
+        } else {
+          const legacy = app.start_month ? `${app.start_month}-01` : null;
+          initial = isHandstandStartDate(legacy) && legacy >= todayStr() ? legacy : nextHandstandStartDate();
+        }
       }
-      const picker = createFunctionalStartPicker({ productId: prod.id, initialDate: initial });
+      const picker = createStartDatePicker({
+        program: app.program,
+        productId: prod.id,
+        initialDate: initial,
+        title: isFunc ? "수강권 시작일 · 토/일 수업일 선택" : "수강권 시작일 · 1–28일 선택",
+      });
 
       openModal(
         el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
@@ -3901,7 +3923,7 @@
             el("strong", { text: `${passProductName(prod)} (${formatWon(prod.price)})` }),
             el("div", { class: "sub-text", text: `결제: ${app.payment_method || "계좌이체"} · 신청일 ${app.created_at || "-"}` }),
             el("div", { class: "sub-text", text: `단톡방 초대: ${app.group_chat_invite || "-"}` }),
-            isFunctionalClassDate(desired)
+            isValidStart(desired)
               ? el("div", { class: "sub-text", text: `회원 희망 시작일: ${fmtDateWithWeekday(desired)}` })
               : null,
             app.experience ? el("div", { class: "sub-text", text: `메모: ${app.experience}` }) : null,
@@ -3935,7 +3957,7 @@
       }
       const products = state.admin?.products || [];
       for (const a of apps) {
-        const prod = products.find((p) => p.id === a.product_id);
+        const prod = findPassProduct(a.product_id) || products.find((p) => p.id === a.product_id);
         const statusBadge = a.status === "pending"
           ? el("span", { class: "badge badge-lime", text: "대기 중" })
           : a.status === "approved"
@@ -3943,7 +3965,7 @@
           : a.status === "refunded"
           ? el("span", { class: "badge badge-red", text: "환불 완료" })
           : el("span", { class: "badge badge-red", text: "보류/반려" });
-        const desiredText = a.program === "functional" && a.desired_start_date
+        const desiredText = a.desired_start_date
           ? ` · 희망 시작일 ${fmtDateWithWeekday(a.desired_start_date)}`
           : a.start_month ? ` · ${a.start_month}-01 시작` : "";
 
@@ -3965,14 +3987,7 @@
               a.status === "pending"
                 ? el("button", {
                     class: "btn btn-primary",
-                    onClick: () => {
-                      if (a.program === "functional") { openApproveApplicationModal(a); return; }
-                      guard(async () => {
-                        const r = await adminResolveApplication(a.id, "approve");
-                        showToast(r.message);
-                        await refreshAll();
-                      });
-                    },
+                    onClick: () => openApproveApplicationModal(a),
                   }, ["승인 & 수강권 발급"])
                 : null,
               a.status === "pending"
@@ -4632,27 +4647,21 @@
       main.appendChild(listCard);
 
       const isFunc = state.program === "functional";
-      const months = nextAvailableStartMonths(state.program);
-      const startOptions = months.map((ym) => {
-        const [yy, mm] = ym.split("-");
-        return el("option", { value: ym, text: `${yy}년 ${Number(mm)}월 1일 (첫 주) 시작` });
-      });
+      const isValidApplyStart = isFunc ? isFunctionalClassDate : isHandstandStartDate;
+      const nextApplyStart = (from) => (isFunc ? nextFunctionalClassDate(from) : nextHandstandStartDate(from));
 
       const nameIn = el("input", { type: "text", placeholder: "성함", value: state.me?.member?.name || "" });
       const phoneIn = el("input", { type: "tel", placeholder: "010-0000-0000", value: state.me?.member?.phone || "" });
-      const startSel = isFunc ? null : el("select", {}, startOptions);
-      let desiredPicker = null;
-      if (isFunc) {
-        if (!isFunctionalClassDate(state.applyDesiredStart)) {
-          state.applyDesiredStart = nextFunctionalClassDate();
-        }
-        desiredPicker = createFunctionalStartPicker({
-          initialDate: state.applyDesiredStart,
-          showExpiry: false,
-          title: "희망 시작일 · 토/일 수업일 선택",
-          onChange: (d) => { state.applyDesiredStart = d; },
-        });
+      if (!isValidApplyStart(state.applyDesiredStart)) {
+        state.applyDesiredStart = nextApplyStart(todayStr());
       }
+      const desiredPicker = createStartDatePicker({
+        program: state.program,
+        initialDate: state.applyDesiredStart,
+        showExpiry: false,
+        title: isFunc ? "희망 시작일 · 토/일 수업일 선택" : "희망 시작일 · 1–28일 선택",
+        onChange: (d) => { state.applyDesiredStart = d; },
+      });
       const paySel = el("select", {}, [
         el("option", { value: "계좌이체", text: "계좌이체 (아래 계좌로 입금)" }),
         el("option", { value: "방문 후 카드결제", text: "방문 후 카드결제" }),
@@ -4677,7 +4686,7 @@
             class: "sub-text",
             text: isFunc
               ? "펑셔널 요가는 월 중간 합류 및 체험·1회권 신청이 가능해요. (수업은 매월 1–28일까지만 진행, 토·일 수업)"
-              : "신규 등록은 매월 월초(1일) 시작만 가능하며, 월 중간 합류는 어렵습니다.",
+              : "핸드스탠드 무브먼트는 언제든 중간 합류 가능하며, 수강권은 시작일 기준 2개월 이내 소진입니다. (수업은 매월 1–28일 운영)",
           }),
           el("div", { class: "sub-text", text: "결제는 계좌이체 또는 수업 방문 후 카드결제로 진행됩니다." }),
           el("div", { class: "field" }, [el("label", { text: "이름" }), nameIn]),
@@ -4687,7 +4696,7 @@
             inviteSel,
             el("div", { class: "sub-text", text: "수업 공지·소통용 단톡방에 초대해 드려요. 원치 않으시면 '초대 원치 않음'을 선택해 주세요." }),
           ]),
-          isFunc ? desiredPicker.node : el("div", { class: "field" }, [el("label", { text: "수강 시작일" }), startSel]),
+          desiredPicker.node,
           el("div", { class: "field" }, [el("label", { text: "결제 방법" }), paySel]),
           bankBox,
           el("div", { class: "field" }, [el("label", { text: "운동 경험 / 메모" }), expIn]),
@@ -4701,8 +4710,7 @@
                 name: nameIn.value,
                 phone: phoneIn.value,
                 product_id: state.selectedProductId,
-                start_month: isFunc ? undefined : startSel.value,
-                desired_start_date: isFunc ? desiredPicker.getStartDate() : undefined,
+                desired_start_date: desiredPicker.getStartDate(),
                 payment_method: paySel.value,
                 group_chat_invite: inviteSel.value,
                 experience: expIn.value,
@@ -4711,7 +4719,7 @@
               phoneIn.value = "";
               expIn.value = "";
               inviteSel.value = "초대 희망";
-              if (isFunc) state.applyDesiredStart = null;
+              state.applyDesiredStart = null;
               showToast(r.message);
               await refreshAll();
             }),
@@ -4855,7 +4863,7 @@
             el("div", { class: "sub-text", text: "• 정규반 (100–120분): 수업 시작 시간에 입장" }),
             el("div", { class: "sub-text", text: "• 시퀀스반 (60분): 수업 시작 1시간 뒤 입장" }),
             el("div", { class: "divider" }),
-            el("div", { class: "sub-text", text: "• 정규반: 4회 240,000원 · 6회 340,000원 · 8회 440,000원 · 12회 630,000원 (회당 52,500원) · 2개월 무제한 750,000원" }),
+            el("div", { class: "sub-text", text: "• 정규반: 4회 240,000원 · 6회 340,000원 · 8회 440,000원 · 2개월 무제한 750,000원" }),
             el("div", { class: "sub-text", text: "• 시퀀스반: 4회 150,000원 · 6회 220,000원 · 8회 280,000원" }),
           ])
         );
@@ -4868,7 +4876,7 @@
             class: "sub-text",
             text: state.program === "functional"
               ? "• 상시 등록 및 월 중간 합류 가능 (단, 수업은 매월 1–28일까지만 진행되며 29–31일은 휴강입니다.)"
-              : "• 신규 등록은 매월 월초(1일) 시작만 가능하며, 월 중간 합류는 어렵습니다.",
+              : "• 언제든 중간 합류 가능하며, 시작일 기준 2개월 이내 소진입니다. (수업은 매월 1–28일 운영)",
           }),
           el("div", { class: "sub-text", text: "• 결제 방법: 계좌이체 또는 수업 방문 후 카드결제" }),
           bankAccountBox(),
