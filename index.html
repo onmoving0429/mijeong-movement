@@ -1454,12 +1454,24 @@
       }
     }
 
+    function withTimeout(promise, ms, message) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(message)), ms);
+        promise.then(
+          (v) => { clearTimeout(timer); resolve(v); },
+          (e) => { clearTimeout(timer); reject(e); }
+        );
+      });
+    }
+
+    const DB_TIMEOUT_MSG = "데이터베이스 응답이 없어요. 잠시 후 다시 시도해 주세요.";
+
     async function refreshAll() {
       try {
         state.error = null;
-        state.me = await fetchMe(state.program);
+        state.me = await withTimeout(fetchMe(state.program), 20000, DB_TIMEOUT_MSG);
         if (state.role === "owner" && !state.previewAsMember) {
-          state.admin = await fetchAdmin(state.program);
+          state.admin = await withTimeout(fetchAdmin(state.program), 20000, DB_TIMEOUT_MSG);
         } else {
           state.admin = null;
         }
@@ -2176,7 +2188,7 @@
             class: "sub-text",
             text: "아래 주소를 기존 회원·신규 회원에게 보내면, 상대방은 앱 설치 없이 브라우저에서 '수업 예약 · 내 수강권 · 신규 신청'을 바로 쓸 수 있습니다.",
           }),
-          el("div", { class: "sub-text mono", text: "https://alwjd2925-cyber.github.io/on_moving/" }),
+          el("div", { class: "sub-text mono", text: "https://alwjd2925-cyber.github.io/mijeong-movement/" }),
         ])
       );
     }
@@ -2764,7 +2776,7 @@
 
     (async () => {
       try {
-        await bootstrapSeed();
+        await withTimeout(bootstrapSeed(), 15000, "seed timeout");
       } catch (e) {
         console.warn("seed skipped", e);
       }
