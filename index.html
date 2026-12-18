@@ -1094,6 +1094,18 @@
     }
     function todayStr() { const p = kstParts(); return `${p.year}-${p.month}-${p.day}`; }
     function nowStr() { const p = kstParts(); return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`; }
+    function isValidDateStr(v) {
+      const s = String(v || "").trim();
+      return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(new Date(`${s}T00:00:00+09:00`).getTime());
+    }
+    // 오늘 기준으로 사용할 수 있는 수강권(활성 · 잔여 횟수 있음 · 기간 만료 전).
+    // 시작일(starts_at)이 미래여도 여기서는 막지 않는다. 수업 날짜별 예약 가능 여부는
+    // bookClass에서 `starts_at <= 수업일 <= expires_at`으로 판단하므로, 미래 시작일 수강권
+    // 회원도 미리 로그인해 수업예약 탭에서 자기 시작월 달력을 보고 예약할 수 있어야 한다.
+    function passUsableToday(p, today = todayStr()) {
+      return p.status === "active" && (p.remaining_count || 0) > 0 &&
+        (!p.expires_at || p.expires_at >= today);
+    }
     function thisMonthStr() { const p = kstParts(); return `${p.year}-${p.month}`; }
     function classDateTime(dateStr, timeStr) { return new Date(`${dateStr}T${timeStr}:00+09:00`); }
     function addOneHour(hhmm) {
@@ -1236,12 +1248,7 @@
       // 수업 시퀀스는 유효한 핸드스탠드 수강권을 보유한 회원(또는 강사)에게만 내려준다.
       const today = todayStr();
       const hasValidHandstandPass = (memberData.passes || []).some(
-        (p) =>
-          p.program === "handstand" &&
-          p.status === "active" &&
-          (p.remaining_count || 0) > 0 &&
-          (!p.starts_at || p.starts_at <= today) &&
-          (!p.expires_at || p.expires_at >= today)
+        (p) => p.program === "handstand" && passUsableToday(p, today)
       );
       const canSeeSequences = program === "handstand" && (hasValidHandstandPass || state.role === "owner");
       const sequences = canSeeSequences
@@ -1805,15 +1812,30 @@
       return { id, ...next };
     }
 
-    async function adminUpdatePass(passId, { expires_at }) {
+    async function adminUpdatePass(passId, { starts_at, expires_at }) {
       if (!passId) throw new Error("수강권을 찾을 수 없어요.");
-      const value = String(expires_at || "").trim();
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("수강권 만료일을 날짜로 입력해 주세요.");
       const pRef = doc(db, "passes", passId);
       const pSnap = await getDoc(pRef);
       if (!pSnap.exists()) throw new Error("수강권을 찾을 수 없어요.");
-      await updateDoc(pRef, { expires_at: value });
-      return { id: passId, expires_at: value };
+      const cur = pSnap.data();
+      const next = {};
+      if (starts_at !== undefined) {
+        const s = String(starts_at || "").trim();
+        if (!isValidDateStr(s)) throw new Error("수강권 시작일을 날짜로 입력해 주세요.");
+        next.starts_at = s;
+      }
+      if (expires_at !== undefined) {
+        const e = String(expires_at || "").trim();
+        if (!isValidDateStr(e)) throw new Error("수강권 종료일을 날짜로 입력해 주세요.");
+        next.expires_at = e;
+      }
+      const finalStart = next.starts_at !== undefined ? next.starts_at : (cur.starts_at || "");
+      const finalEnd = next.expires_at !== undefined ? next.expires_at : (cur.expires_at || "");
+      if (finalStart && finalEnd && finalStart > finalEnd) {
+        throw new Error("수강권 시작일은 종료일보다 늦을 수 없어요.");
+      }
+      if (Object.keys(next).length > 0) await updateDoc(pRef, next);
+      return { id: passId, starts_at: finalStart, expires_at: finalEnd };
     }
 
     async function adminDeleteMember(id) {
@@ -2431,6 +2453,7 @@
       selectedDate: null,
       viewYear: Number(kstParts().year),
       viewMonth: Number(kstParts().month),
+      passMonthKey: null,
       scheduleViewMode: "calendar",
       me: null,
       admin: null,
@@ -3233,7 +3256,7 @@
           card.appendChild(
             el("div", { style: "display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px dashed var(--border);" }, [
               el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;" }, [
-                el("span", { style: "font-size:13px;min-width:0;word-break:break-word;", text: `${p.track} (${p.remaining_count || 0}/${p.total_count}회 · ~${p.expires_at || "-"})` }),
+                el("span", { style: "font-size:13px;min-width:0;word-break:break-word;", text: `${p.track} (${p.remaining_count || 0}/${p.total_count}회 · ${p.starts_at || "-"} ~ ${p.expires_at || "-"})` }),
                 el("span", { class: `badge ${st.cls}`, style: "font-size:11px;padding:2px 8px;", text: st.label }),
               ]),
               el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;" }, [
@@ -3370,9 +3393,18 @@
       memoIn.value = member.memo || "";
       const passes = [...(member.passes || [])].sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
       const passRows = passes.map((p) => {
-        const dateIn = el("input", { type: "date", value: p.expires_at || "" });
-        return { pass: p, dateIn };
+        const startIn = el("input", { type: "date", value: p.starts_at || "" });
+        const endIn = el("input", { type: "date", value: p.expires_at || "" });
+        for (const inp of [startIn, endIn]) {
+          inp.style.cssText = "min-width:0;box-sizing:border-box;padding-left:8px;padding-right:8px;font-size:14px;";
+        }
+        return { pass: p, startIn, endIn };
       });
+      const dateCol = (labelText, input) =>
+        el("div", { style: "flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;" }, [
+          el("span", { class: "sub-text", style: "font-size:12px;", text: labelText }),
+          input,
+        ]);
 
       openModal(
         el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
@@ -3388,11 +3420,14 @@
           el("div", { class: "field" }, [el("label", { text: "메모" }), memoIn]),
           passRows.length > 0
             ? el("div", { class: "field" }, [
-                el("label", { text: "수강권 만료일" }),
-                ...passRows.map(({ pass, dateIn }) =>
-                  el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:10px;" }, [
-                    el("span", { class: "sub-text", text: passShortLabel(pass) }),
-                    el("div", { style: "width:150px;flex-shrink:0;" }, [dateIn]),
+                el("label", { text: "수강권 기간 (시작일 · 종료일)" }),
+                ...passRows.map(({ pass, startIn, endIn }) =>
+                  el("div", { style: "display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px dashed var(--border);" }, [
+                    el("span", { class: "sub-text", style: "font-weight:600;color:var(--text);", text: `${pass.track} (${pass.remaining_count || 0}/${pass.total_count}회)` }),
+                    el("div", { style: "display:flex;gap:8px;align-items:flex-end;" }, [
+                      dateCol("시작일", startIn),
+                      dateCol("종료일", endIn),
+                    ]),
                   ])
                 ),
               ])
@@ -3401,9 +3436,15 @@
             el("button", {
               class: "btn btn-primary",
               onClick: () => guard(async () => {
-                for (const { pass, dateIn } of passRows) {
-                  if (dateIn.value !== (pass.expires_at || "") && !/^\d{4}-\d{2}-\d{2}$/.test(dateIn.value)) {
-                    throw new Error(`${pass.track} 수강권 만료일을 날짜로 입력해 주세요.`);
+                for (const { pass, startIn, endIn } of passRows) {
+                  if (!isValidDateStr(startIn.value)) {
+                    throw new Error(`${pass.track} 수강권 시작일을 날짜로 입력해 주세요.`);
+                  }
+                  if (!isValidDateStr(endIn.value)) {
+                    throw new Error(`${pass.track} 수강권 종료일을 날짜로 입력해 주세요.`);
+                  }
+                  if (startIn.value > endIn.value) {
+                    throw new Error(`${pass.track} 수강권 시작일은 종료일보다 늦을 수 없어요.`);
                   }
                 }
                 await adminUpdateMember({
@@ -3413,9 +3454,9 @@
                   memo: memoIn.value,
                   code: codeIn.value,
                 });
-                for (const { pass, dateIn } of passRows) {
-                  if (dateIn.value && dateIn.value !== (pass.expires_at || "")) {
-                    await adminUpdatePass(pass.id, { expires_at: dateIn.value });
+                for (const { pass, startIn, endIn } of passRows) {
+                  if (startIn.value !== (pass.starts_at || "") || endIn.value !== (pass.expires_at || "")) {
+                    await adminUpdatePass(pass.id, { starts_at: startIn.value, expires_at: endIn.value });
                   }
                 }
                 closeModal();
@@ -3488,6 +3529,45 @@
           future.length ? el("div", { class: "sub-text", text: `아직 시작하지 않은 미래 예약 ${future.length}건(예약 ${future.filter((b) => b.status === "reserved").length} · 대기 ${future.filter((b) => b.status === "waitlist").length})` }) : null,
           pass.status === "expired" && pass.expired_at ? el("div", { class: "sub-text", text: `만료 처리 ${pass.expired_at}` }) : null,
           pass.status === "refunded" && pass.refunded_at ? el("div", { class: "sub-text", text: `환불 처리 ${pass.refunded_at} · 환불액 ${fmtNum(pass.refunded_amount || 0)}원` }) : null,
+        ])
+      );
+
+      // 수강권 기간(시작일 · 종료일) 확인 · 직접 수정
+      const startIn = el("input", { type: "date", value: pass.starts_at || "", "aria-label": "수강권 시작일" });
+      const endIn = el("input", { type: "date", value: pass.expires_at || "", "aria-label": "수강권 종료일" });
+      for (const inp of [startIn, endIn]) {
+        inp.style.cssText = "min-width:0;box-sizing:border-box;padding-left:8px;padding-right:8px;font-size:14px;";
+      }
+      box.appendChild(
+        el("div", { class: "field" }, [
+          el("label", { text: "수강권 기간 (시작일 · 종료일)" }),
+          el("div", { style: "display:flex;gap:8px;align-items:flex-end;" }, [
+            el("div", { style: "flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;" }, [
+              el("span", { class: "sub-text", style: "font-size:12px;", text: "시작일" }),
+              startIn,
+            ]),
+            el("div", { style: "flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;" }, [
+              el("span", { class: "sub-text", style: "font-size:12px;", text: "종료일" }),
+              endIn,
+            ]),
+          ]),
+          el("button", {
+            class: "btn btn-primary btn-sm",
+            style: "align-self:flex-start;",
+            onClick: () => guard(async () => {
+              if (startIn.value === (pass.starts_at || "") && endIn.value === (pass.expires_at || "")) {
+                showToast("변경된 기간이 없어요.");
+                return;
+              }
+              await adminUpdatePass(pass.id, { starts_at: startIn.value, expires_at: endIn.value });
+              showToast("수강권 기간을 저장했어요.");
+              await refreshAll();
+              const freshMember = (state.admin?.members || []).find((m) => m.id === member.id);
+              const freshPass = (freshMember?.passes || []).find((p) => p.id === pass.id);
+              if (freshMember && freshPass) openManagePassModal(freshMember, freshPass);
+              else closeModal();
+            }),
+          }, ["기간 저장"]),
         ])
       );
 
@@ -4020,11 +4100,40 @@
 
     function hasValidPass() {
       const today = todayStr();
-      return (state.me?.passes || []).some(
-        (p) => p.status === "active" && (p.remaining_count || 0) > 0 &&
-          (!p.starts_at || p.starts_at <= today) &&
-          (!p.expires_at || p.expires_at >= today)
-      );
+      return (state.me?.passes || []).some((p) => passUsableToday(p, today));
+    }
+
+    // 유효 수강권이 모두 미래 시작일이면(예: 1월 1일 시작 수강권을 12월에 발급받은 회원),
+    // 수업예약 탭 첫 달을 가장 빠른 시작월로 맞춰 준다. 현재 달에 쓸 수 있는 수강권이 있으면 그대로 둔다.
+    // 같은 수강권 구성에서는 한 번만 자동 이동하므로, 회원이 직접 달을 옮겨 둔 뒤에는 덮어쓰지 않는다.
+    function applyInitialPassMonth() {
+      const member = state.me?.member;
+      if (!member) return;
+      const passes = (state.me?.passes || []).filter((p) => p.program === state.program);
+      const key = `${state.program}:${member.id}:` + passes
+        .map((p) => `${p.id || ""}|${p.status}|${(p.starts_at || "").slice(0, 7)}|${(p.expires_at || "").slice(0, 7)}`)
+        .join(",");
+      if (state.passMonthKey === key) return;
+      state.passMonthKey = key;
+
+      const today = todayStr();
+      const usable = passes.filter((p) => passUsableToday(p, today));
+      if (usable.length === 0) return;
+      const curYm = today.slice(0, 7);
+      const covers = (p, ym) => {
+        const s = (p.starts_at || "0000-00-00").slice(0, 7);
+        const e = (p.expires_at || "9999-12-31").slice(0, 7);
+        return s <= ym && ym <= e;
+      };
+      if (usable.some((p) => covers(p, curYm))) return;
+      const firstYm = usable
+        .map((p) => (p.starts_at || "").slice(0, 7))
+        .filter((ym) => /^\d{4}-\d{2}$/.test(ym) && ym > curYm)
+        .sort()[0];
+      if (!firstYm) return;
+      state.viewYear = Number(firstYm.slice(0, 4));
+      state.viewMonth = Number(firstYm.slice(5, 7));
+      state.selectedDate = null;
     }
 
     // 핸드스탠드 수업 카드에서 보여 줄 예약 버튼(정규반/시퀀스반) 결정.
@@ -4081,11 +4190,29 @@
         return;
       }
 
+      applyInitialPassMonth();
       main.appendChild(el("div", {
         class: "section-title",
         text: state.program === "functional" ? "펑셔널 요가 월별 예약" : "핸드스탠드 월별 예약",
       }));
       main.appendChild(renderMonthCalendar(classes));
+
+      // 보고 있는 달에 아직 쓸 수 없는(시작 전) 수강권만 있으면 안내
+      const viewYm = `${state.viewYear}-${String(state.viewMonth).padStart(2, "0")}`;
+      const activePasses = (data.passes || []).filter((p) => p.program === state.program && passUsableToday(p, today));
+      const coversView = (p) =>
+        (p.starts_at || "0000-00-00").slice(0, 7) <= viewYm && viewYm <= (p.expires_at || "9999-12-31").slice(0, 7);
+      if (activePasses.length > 0 && !activePasses.some(coversView)) {
+        const futurePass = activePasses
+          .filter((p) => (p.starts_at || "").slice(0, 7) > viewYm)
+          .sort((a, b) => (a.starts_at || "").localeCompare(b.starts_at || ""))[0];
+        if (futurePass) {
+          main.appendChild(el("div", {
+            class: "notice-bar",
+            text: `보유하신 ${state.program === "functional" ? "펑셔널 요가 " : ""}수강권은 ${futurePass.starts_at}부터 예약할 수 있어요. ${futurePass.starts_at.slice(0, 4)}년 ${Number(futurePass.starts_at.slice(5, 7))}월 달력에서 수업을 선택해 주세요.`,
+          }));
+        }
+      }
 
       const ymPrefix = `${state.viewYear}-${String(state.viewMonth).padStart(2, "0")}`;
       const dayClasses = state.scheduleViewMode === "list"
@@ -4263,7 +4390,7 @@
                   el("span", { class: "badge badge-yellow", text: p.track }),
                   st.label !== "사용 중" ? el("span", { class: `badge ${st.cls || ""}`, text: st.label }) : null,
                 ]),
-                el("span", { class: "sub-text", text: `${p.starts_at || ""} ~ ${p.expires_at}` }),
+                el("span", { class: "sub-text", text: `${p.starts_at || "-"} ~ ${p.expires_at || "-"}` }),
               ]),
               el("div", { class: "class-time", text: `잔여 ${p.remaining_count || 0}회 / 총 ${p.total_count}회` }),
               p.status === "refunded"
@@ -4620,12 +4747,7 @@
       if (state.program === "handstand") {
         const today = todayStr();
         const hasValidHandstandPass = (state.me?.passes || []).some(
-          (p) =>
-            p.program === "handstand" &&
-            p.status === "active" &&
-            (p.remaining_count || 0) > 0 &&
-            (!p.starts_at || p.starts_at <= today) &&
-            (!p.expires_at || p.expires_at >= today)
+          (p) => p.program === "handstand" && passUsableToday(p, today)
         );
         const loggedIn = !!state.me?.member;
         const canSeeSequences = hasValidHandstandPass || state.role === "owner";
