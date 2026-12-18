@@ -1673,7 +1673,7 @@
     }
 
     function passStatusInfo(p) {
-      if (p.status === "refunded") return { label: "환불됨", cls: "badge-red" };
+      if (p.status === "refunded") return { label: "환불 완료", cls: "badge-red" };
       if (p.status === "expired") return { label: "만료됨", cls: "badge-red" };
       if ((p.remaining_count || 0) <= 0) return { label: "횟수 소진", cls: "" };
       if (p.expires_at && p.expires_at < todayStr()) return { label: "기간 만료", cls: "badge-red" };
@@ -3170,7 +3170,7 @@
           ]),
           el("div", { class: "card", style: "gap:6px;" }, [
             el("strong", { text: `${member.name} 님 · ${pass.track} 환불 ${formatWon(amount)}` }),
-            el("div", { class: "sub-text", text: `잔여 ${pass.remaining_count || 0}회는 0으로 정리되고 상태가 '환불됨'으로 바뀌어요.` }),
+            el("div", { class: "sub-text", text: `잔여 ${pass.remaining_count || 0}회는 0으로 정리되고 상태가 '환불 완료'로 바뀌어요.` }),
             el("div", { class: "sub-text", text: describeFutureBookings(future) }),
             el("div", { class: "sub-text", text: amount > 0 ? `매출에 ${fmtNum(-amount)}원을 오늘 날짜로 기록해 합계에서 차감해요.` : "환불 금액이 0원이라 매출 차감 기록은 추가하지 않아요." }),
             el("div", { class: "sub-text", text: "되돌릴 수 없어요." }),
