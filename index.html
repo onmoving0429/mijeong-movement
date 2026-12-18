@@ -1039,7 +1039,8 @@
       const bk = bSnap.data();
       if (!["reserved", "waitlist"].includes(bk.status)) throw new Error("취소할 수 있는 예약이 아니에요.");
 
-      const cSnap = await getDoc(doc(db, "classes", bk.classId));
+      const cRef = doc(db, "classes", bk.classId);
+      const cSnap = await getDoc(cRef);
       if (cSnap.exists()) {
         const cls = cSnap.data();
         const startAt = classDateTime(cls.date, cls.start);
@@ -1048,29 +1049,58 @@
         }
       }
 
+      // 대기 1번 자동 승격 후보 (트랜잭션 전에 미리 찾아 둔다)
+      let waitCandidate = null;
+      if (bk.status === "reserved") {
+        const waits = (await listDocs("bookings", [["classId", "==", bk.classId]]))
+          .filter((b) => b.status === "waitlist")
+          .sort((a, b) => (a.created_at || "").localeCompare(b.created_at || ""));
+        waitCandidate = waits[0] || null;
+      }
+
       return runTransaction(db, async (tx) => {
         const cur = await tx.get(bRef);
+        const cNow = await tx.get(cRef);
+        const pNow = bk.passId ? await tx.get(doc(db, "passes", bk.passId)) : null;
+        const wRef = waitCandidate ? doc(db, "bookings", waitCandidate.id) : null;
+        const wNow = wRef ? await tx.get(wRef) : null;
+        const wPass = waitCandidate?.passId ? await tx.get(doc(db, "passes", waitCandidate.passId)) : null;
+
         if (!cur.exists() || !["reserved", "waitlist"].includes(cur.data().status)) {
           throw new Error("취소할 수 있는 예약이 아니에요.");
         }
         const data = cur.data();
         const wasReserved = data.status === "reserved";
-        tx.update(bRef, { status: "cancelled" });
-
-        const cRef = doc(db, "classes", data.classId);
-        const cNow = await tx.get(cRef);
         let booked = cNow.exists() ? cNow.data().booked_count || 0 : 0;
         let wait = cNow.exists() ? cNow.data().waitlist_count || 0 : 0;
-        if (wasReserved) booked = Math.max(0, booked - 1);
-        else wait = Math.max(0, wait - 1);
 
-        if (wasReserved && data.passId) {
-          const pRef = doc(db, "passes", data.passId);
-          const pNow = await tx.get(pRef);
-          if (pNow.exists()) {
-            tx.update(pRef, { remaining_count: (pNow.data().remaining_count || 0) + 1 });
+        tx.update(bRef, { status: "cancelled" });
+        if (wasReserved) {
+          booked = Math.max(0, booked - 1);
+          if (pNow && pNow.exists()) {
+            tx.update(doc(db, "passes", data.passId), { remaining_count: (pNow.data().remaining_count || 0) + 1 });
+          }
+        } else {
+          wait = Math.max(0, wait - 1);
+        }
+
+        // 대기 1번 자동 승격
+        if (wasReserved && wNow && wNow.exists() && wNow.data().status === "waitlist") {
+          if (!wPass || wPass.exists()) {
+            const usable = !wPass || (wPass.data().remaining_count || 0) > 0;
+            if (usable) {
+              tx.update(wRef, { status: "reserved" });
+              booked += 1;
+              wait = Math.max(0, wait - 1);
+              if (wPass && wPass.exists()) {
+                tx.update(doc(db, "passes", waitCandidate.passId), {
+                  remaining_count: (wPass.data().remaining_count || 0) - 1,
+                });
+              }
+            }
           }
         }
+
         if (cNow.exists()) tx.update(cRef, { booked_count: booked, waitlist_count: wait });
       });
     }
