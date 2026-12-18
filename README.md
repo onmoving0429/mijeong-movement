@@ -54,7 +54,7 @@
 | `members` | 자동 | program, name, phone, phone_last4, memo, code, created_at |
 | `passes` | 자동 | memberId, program, track, product_id, price, total_count, remaining_count, starts_at, expires_at, status(active/expired/refunded), refunded_amount, refunded_at, expired_at, created_at |
 | `bookings` | `{classId}__{memberId}` | classId, memberId, program, passId, track, status, created_at |
-| `applications` | 자동 | program, clientId, name, phone, track, product_id, payment_method, start_month, desired_start_date(펑셔널 요가 희망 시작일), experience, status, created_at |
+| `applications` | 자동 | program, clientId, name, phone, track, product_id, payment_method, start_month, desired_start_date(펑셔널 요가 희망 시작일), group_chat_invite(단톡방 초대 여부), experience, status, created_at |
 | `sales` | 자동 | program, sale_date, member_name, title, amount, payment_method, memo, created_at |
 | `sequences` | 자동 | program, level, title, content, updated_at |
 
