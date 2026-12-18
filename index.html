@@ -4138,12 +4138,14 @@
 
     // 핸드스탠드 수업 카드에서 보여 줄 예약 버튼(정규반/시퀀스반) 결정.
     // 그 수업 날짜에 쓸 수 있는 수강권 트랙만 버튼으로 보여 주고, 하나도 없으면
-    // 현재 보유 중인 유효 수강권 트랙 기준으로 보여 준다. 강사 미리보기 모드는 둘 다.
+    // 현재 보유 중인 유효 수강권 트랙 기준으로 보여 준다.
+    // 강사 '회원 화면 보기'라도 회원으로 로그인되어 있고 유효 수강권이 있으면 그 회원의 트랙만 보여 주고,
+    // 회원 로그인이 없는 순수 강사 미리보기에서만 둘 다 보여 준다.
     function handstandTracksForClass(classDate) {
-      if (state.previewAsMember) return { normal: true, seq: true };
       const passes = (state.me?.passes || []).filter(
         (p) => p.program === "handstand" && p.status === "active" && (p.remaining_count || 0) > 0
       );
+      if (state.previewAsMember && !(state.me?.member && passes.length > 0)) return { normal: true, seq: true };
       const usableForDate = (p) =>
         (!p.starts_at || p.starts_at <= classDate) && (!p.expires_at || p.expires_at >= classDate);
       let normal = passes.some((p) => p.track === "정규반" && usableForDate(p));
