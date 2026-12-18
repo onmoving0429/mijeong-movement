@@ -3,7 +3,7 @@
 미자리님의 요가·무브먼트 스튜디오 **온무빙(ON MOVING)** 예약 사이트입니다.
 피클 앱 없이도 일반 브라우저에서 실시간 예약·신규신청·회원관리·매출관리·시퀀스 열람이 됩니다.
 
-- 배포 주소: https://alwjd2925-cyber.github.io/mijeong-movement/
+- 배포 주소: https://onmoving0429.github.io/mijeong-movement/
 - 데이터베이스: Firebase Cloud Firestore 프로젝트 `on-moving-studio` (무료 Spark 플랜)
 
 ## 구성
