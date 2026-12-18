@@ -688,7 +688,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";    import {
-      getFirestore, collection, doc, getDoc, getDocs, query, where,
+      initializeFirestore, collection, doc, getDoc, getDocs, query, where,
       setDoc, addDoc, updateDoc, deleteDoc, runTransaction, writeBatch,
     } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
@@ -725,7 +725,11 @@
       appId: "1:177925036480:web:00b32006d96dc55d37d025",
     };
     const fbApp = initializeApp(firebaseConfig);
-    const db = getFirestore(fbApp);
+    // 일부 네트워크(프록시·방화벽)에서 WebChannel 연결이 끊기는 경우가 있어 long polling을 사용한다.
+    const db = initializeFirestore(fbApp, {
+      experimentalForceLongPolling: true,
+      experimentalAutoDetectLongPolling: false,
+    });
 
     /* ------------------------------------------------------------------
        운영 설정 (시간표·수강권·규정)
