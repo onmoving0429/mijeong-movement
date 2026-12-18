@@ -1497,17 +1497,25 @@
     const DB_TIMEOUT_MSG = "데이터베이스 응답이 없어요. 잠시 후 다시 시도해 주세요.";
 
     async function refreshAll() {
-      try {
-        state.error = null;
-        state.me = await withTimeout(fetchMe(state.program), 20000, DB_TIMEOUT_MSG);
-        if (state.role === "owner" && !state.previewAsMember) {
-          state.admin = await withTimeout(fetchAdmin(state.program), 20000, DB_TIMEOUT_MSG);
-        } else {
-          state.admin = null;
+      state.error = null;
+      let lastErr = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          state.me = await withTimeout(fetchMe(state.program), 35000, DB_TIMEOUT_MSG);
+          if (state.role === "owner" && !state.previewAsMember) {
+            state.admin = await withTimeout(fetchAdmin(state.program), 35000, DB_TIMEOUT_MSG);
+          } else {
+            state.admin = null;
+          }
+          state.loading = false;
+          render();
+          return;
+        } catch (e) {
+          lastErr = e;
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 2500));
         }
-      } catch (e) {
-        state.error = e.message || "데이터를 불러오지 못했어요.";
       }
+      state.error = lastErr?.message || "데이터를 불러오지 못했어요.";
       state.loading = false;
       render();
     }
@@ -2773,7 +2781,7 @@
         main.appendChild(el("div", { class: "card" }, [
           el("strong", { text: "데이터를 불러오지 못했어요" }),
           el("div", { class: "sub-text", text: state.error }),
-          el("button", { class: "btn btn-primary", onClick: () => refreshAll() }, ["다시 시도"]),
+          el("button", { class: "btn btn-primary", onClick: () => location.reload() }, ["새로고침"]),
         ]));
         return;
       }
