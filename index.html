@@ -2176,6 +2176,44 @@
       };
     }
 
+    async function adminDeleteApplication(appId) {
+      if (!appId) throw new Error("삭제할 신청 내역이 없어요.");
+      await deleteDoc(doc(db, "applications", appId));
+    }
+
+    function openDeleteApplicationConfirm(app) {
+      const prod = PASS_PRODUCTS.find((p) => p.id === app.product_id);
+      openModal(
+        el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
+          el("div", { class: "section-head" }, [
+            el("span", { class: "section-title", text: "신청 내역 삭제 확인" }),
+            el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
+          ]),
+          el("div", { class: "card", style: "gap:6px;" }, [
+            el("strong", { text: `${app.name} · ${app.phone}` }),
+            el("div", {
+              class: "sub-text",
+              text: `${prod ? `${prod.track} ${prod.count}회 (${formatWon(prod.price)})` : app.product_id} · 신청일 ${app.created_at || "-"}`,
+            }),
+            el("div", { class: "sub-text", text: "이 신청 내역을 삭제할까요? 이미 발급된 수강권·회원 정보는 유지됩니다." }),
+            el("div", { class: "sub-text", text: "되돌릴 수 없어요." }),
+          ]),
+          el("div", { class: "btn-row btn-pair" }, [
+            el("button", { class: "btn", onClick: closeModal }, ["취소"]),
+            el("button", {
+              class: "btn btn-danger",
+              onClick: () => guard(async () => {
+                await adminDeleteApplication(app.id);
+                closeModal();
+                showToast("신청 내역을 삭제했어요.");
+                await refreshAll();
+              }),
+            }, ["삭제하기"]),
+          ]),
+        ])
+      );
+    }
+
     async function adminSaveNotice(program, notice) {
       await setSetting(program === "functional" ? "notice_functional" : "notice_handstand", notice);
     }
@@ -3693,9 +3731,9 @@
             a.group_chat_invite ? el("div", { class: "sub-text", text: `단톡방 초대: ${a.group_chat_invite}` }) : null,
             a.status === "refunded" ? el("div", { class: "sub-text", text: `환불액: ${formatWon(a.refunded_amount || 0)}` }) : null,
             el("div", { class: "sub-text", text: `신청일: ${a.created_at}` }),
-            a.status === "pending"
-              ? el("div", { class: "btn-row" }, [
-                  el("button", {
+            el("div", { class: `btn-row${a.status === "pending" ? " admin-class-actions" : ""}` }, [
+              a.status === "pending"
+                ? el("button", {
                     class: "btn btn-primary",
                     onClick: () => {
                       if (a.program === "functional") { openApproveApplicationModal(a); return; }
@@ -3705,17 +3743,23 @@
                         await refreshAll();
                       });
                     },
-                  }, ["승인 & 수강권 발급"]),
-                  el("button", {
+                  }, ["승인 & 수강권 발급"])
+                : null,
+              a.status === "pending"
+                ? el("button", {
                     class: "btn btn-danger",
                     onClick: () => guard(async () => {
                       await adminResolveApplication(a.id, "reject");
                       showToast("보류 처리했어요.");
                       await refreshAll();
                     }),
-                  }, ["보류"]),
-                ])
-              : null,
+                  }, ["보류"])
+                : null,
+              el("button", {
+                class: `btn btn-danger${a.status === "pending" ? " admin-class-del" : " btn-sm"}`,
+                onClick: () => openDeleteApplicationConfirm(a),
+              }, ["삭제"]),
+            ]),
           ])
         );
       }
