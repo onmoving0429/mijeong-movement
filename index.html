@@ -1031,13 +1031,13 @@
 
     const PASS_PRODUCTS = [
       { id: "reg-4", program: "handstand", track: "정규반", duration: "100–120분", count: 4, price: 240000, per: 60000, months: 2 },
-      { id: "reg-8", program: "handstand", track: "정규반", duration: "100–120분", count: 8, price: 440000, per: 55000, months: 3 },
-      { id: "reg-12", program: "handstand", track: "정규반", duration: "100–120분", count: 12, price: 630000, per: 52500, months: 4 },
-      { id: "reg-16", program: "handstand", track: "정규반", duration: "100–120분", count: 16, price: 800000, per: 50000, months: 5 },
+      { id: "reg-8", program: "handstand", track: "정규반", duration: "100–120분", count: 8, price: 440000, per: 55000, months: 2 },
+      { id: "reg-12", program: "handstand", track: "정규반", duration: "100–120분", count: 12, price: 630000, per: 52500, months: 2 },
+      { id: "reg-16", program: "handstand", track: "정규반", duration: "100–120분", count: 16, price: 800000, per: 50000, months: 2 },
       { id: "seq-4", program: "handstand", track: "시퀀스반", duration: "60분", count: 4, price: 150000, per: 37500, months: 2 },
-      { id: "seq-8", program: "handstand", track: "시퀀스반", duration: "60분", count: 8, price: 280000, per: 35000, months: 3 },
-      { id: "seq-12", program: "handstand", track: "시퀀스반", duration: "60분", count: 12, price: 400000, per: 33333, months: 4 },
-      { id: "seq-16", program: "handstand", track: "시퀀스반", duration: "60분", count: 16, price: 480000, per: 30000, months: 5 },
+      { id: "seq-8", program: "handstand", track: "시퀀스반", duration: "60분", count: 8, price: 280000, per: 35000, months: 2 },
+      { id: "seq-12", program: "handstand", track: "시퀀스반", duration: "60분", count: 12, price: 400000, per: 33333, months: 2 },
+      { id: "seq-16", program: "handstand", track: "시퀀스반", duration: "60분", count: 16, price: 480000, per: 30000, months: 2 },
       { id: "func-trial", program: "functional", track: "첫 방문 체험", duration: "60분", count: 1, price: 25000, per: 25000, months: 1 },
       { id: "func-1", program: "functional", track: "1회권(원데이)", duration: "60분", count: 1, price: 35000, per: 35000, months: 1 },
       { id: "func-4", program: "functional", track: "4회권", duration: "60분", count: 4, price: 120000, per: 30000, months: 2 },
@@ -4519,7 +4519,7 @@
           }, [
             el("div", {}, [
               el("strong", { text: `${p.track} ${p.count}회` }),
-              el("div", { class: "sub-text", text: `${p.duration} · 회당 ${formatWon(p.per)}` }),
+              el("div", { class: "sub-text", text: `${p.duration} · 회당 ${formatWon(p.per)}${p.program === "handstand" ? ` · 유효기간 ${p.months}개월` : ""}` }),
             ]),
             el("strong", { text: formatWon(p.price) }),
           ])
