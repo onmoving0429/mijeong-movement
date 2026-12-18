@@ -34,7 +34,7 @@
 
 - `안내` 탭 맨 아래의 작은 **강사 모드** 링크 → PIN 입력.
 - 기본 PIN: `0909` (강사 모드 → 안내/설정 탭에서 변경 가능)
-- 강사 모드에서: 수업 추가/휴강, 명단·출석, 회원 등록(회원 코드 자동 발급), 수강권 발급/조정, 신규신청 승인, 매출 기록, 공지·시퀀스 편집, 수업 시간표 자동 생성.
+- 강사 모드에서: 수업 추가/휴강, 명단·출석, 회원 등록(회원 코드 자동 발급), 회원 정보 수정(이름·연락처·회원코드·메모·수강권 만료일)·회원 삭제, 수강권 발급/조정, 신규신청 승인, 매출 기록, 공지·시퀀스 편집, 수업 시간표 자동 생성.
 
 ## 수업 시간표 자동 생성
 
@@ -47,7 +47,7 @@
 | --- | --- | --- |
 | `settings` | `notice_handstand` `notice_functional` `admin_pin` | `value` |
 | `classes` | `{program}_{YYYY-MM-DD}_{HH:MM}` | program, date, start, end, seq_start, location, title, capacity, status, booked_count, waitlist_count |
-| `members` | 자동 | program, name, phone, memo, code, created_at |
+| `members` | 자동 | program, name, phone, phone_last4, memo, code, created_at |
 | `passes` | 자동 | memberId, program, track, total_count, remaining_count, starts_at, expires_at, status, created_at |
 | `bookings` | `{classId}__{memberId}` | classId, memberId, program, passId, track, status, created_at |
 | `applications` | 자동 | program, clientId, name, phone, track, product_id, payment_method, start_month, experience, status, created_at |

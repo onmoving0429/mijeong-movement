@@ -1119,6 +1119,10 @@
       return String(Math.floor(1000 + Math.random() * 9000));
     }
 
+    function phoneLast4(phone) {
+      return String(phone || "").replace(/[^0-9]/g, "").slice(-4);
+    }
+
     async function loginMember(program, nameInput, codeOrPhone) {
       const name = (nameInput || "").trim();
       const key = (codeOrPhone || "").trim().replace(/[^0-9]/g, "");
@@ -1247,7 +1251,7 @@
       const code = makeMemberCode();
       const mRef = await addDoc(collection(db, "members"), {
         program, name: name.trim(), phone: phone.trim(), memo: (memo || "").trim(),
-        code, created_at: now,
+        code, phone_last4: phoneLast4(phone), created_at: now,
       });
       const prod = PASS_PRODUCTS.find((p) => p.id === product_id);
       if (prod) {
@@ -1265,6 +1269,73 @@
         });
       }
       return { id: mRef.id, code };
+    }
+
+    async function adminUpdateMember({ id, name, phone, memo, code }) {
+      if (!id) throw new Error("회원을 찾을 수 없어요.");
+      const nm = (name || "").trim();
+      const ph = (phone || "").trim();
+      if (!nm || !ph) throw new Error("이름과 연락처를 입력해 주세요.");
+      const digits = ph.replace(/[^0-9]/g, "");
+      if (digits.length < 4) throw new Error("연락처를 정확히 입력해 주세요.");
+      const cd = String(code || "").trim();
+      if (!/^\d{4}$/.test(cd)) throw new Error("회원코드는 숫자 4자리로 입력해 주세요.");
+      const mRef = doc(db, "members", id);
+      const mSnap = await getDoc(mRef);
+      if (!mSnap.exists()) throw new Error("회원을 찾을 수 없어요.");
+      const cur = mSnap.data();
+      if (String(cur.code || "") !== cd) {
+        const siblings = await listDocs("members", [["program", "==", cur.program]]);
+        if (siblings.some((m) => m.id !== id && String(m.code || "") === cd)) {
+          throw new Error(`회원코드 ${cd}은(는) 다른 회원이 이미 사용하고 있어요.`);
+        }
+      }
+      const last4 = digits.slice(-4);
+      const next = { name: nm, phone: ph, memo: (memo || "").trim(), code: cd, phone_last4: last4 };
+      await updateDoc(mRef, next);
+      return { id, ...next };
+    }
+
+    async function adminUpdatePass(passId, { expires_at }) {
+      if (!passId) throw new Error("수강권을 찾을 수 없어요.");
+      const value = String(expires_at || "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("수강권 만료일을 날짜로 입력해 주세요.");
+      const pRef = doc(db, "passes", passId);
+      const pSnap = await getDoc(pRef);
+      if (!pSnap.exists()) throw new Error("수강권을 찾을 수 없어요.");
+      await updateDoc(pRef, { expires_at: value });
+      return { id: passId, expires_at: value };
+    }
+
+    async function adminDeleteMember(id) {
+      if (!id) throw new Error("회원을 찾을 수 없어요.");
+      const mRef = doc(db, "members", id);
+      const mSnap = await getDoc(mRef);
+      if (!mSnap.exists()) throw new Error("이미 삭제되었거나 없는 회원이에요.");
+      const [passes, bookings] = await Promise.all([
+        listDocs("passes", [["memberId", "==", id]]),
+        listDocs("bookings", [["memberId", "==", id]]),
+      ]);
+      const delta = {};
+      for (const b of bookings) {
+        if (b.status === "reserved") (delta[b.classId] ||= { booked: 0, wait: 0 }).booked += 1;
+        else if (b.status === "waitlist") (delta[b.classId] ||= { booked: 0, wait: 0 }).wait += 1;
+      }
+      const batch = writeBatch(db);
+      for (const [classId, d] of Object.entries(delta)) {
+        const cSnap = await getDoc(doc(db, "classes", classId));
+        if (!cSnap.exists()) continue;
+        const c = cSnap.data();
+        batch.update(doc(db, "classes", classId), {
+          booked_count: Math.max(0, (c.booked_count || 0) - d.booked),
+          waitlist_count: Math.max(0, (c.waitlist_count || 0) - d.wait),
+        });
+      }
+      for (const p of passes) batch.delete(doc(db, "passes", p.id));
+      for (const b of bookings) batch.delete(doc(db, "bookings", b.id));
+      batch.delete(mRef);
+      await batch.commit();
+      return { id, name: mSnap.data().name || "", passes: passes.length, bookings: bookings.length };
     }
 
     function shiftDays(dateStr, days) {
@@ -1327,7 +1398,7 @@
       let memberId = member?.id;
       if (!memberId) {
         const created = await addDoc(collection(db, "members"), {
-          program: ap.program, name: ap.name, phone: ap.phone,
+          program: ap.program, name: ap.name, phone: ap.phone, phone_last4: phoneLast4(ap.phone),
           memo: ap.experience || "", code: makeMemberCode(), created_at: now,
         });
         memberId = created.id;
@@ -1871,7 +1942,8 @@
               ])
             ),
             el("div", { class: "btn-row" }, [
-              el("button", { class: "btn btn-dark btn-sm", onClick: () => openGrantPassModal(m) }, ["+ 수강권 발급"]),
+              el("button", { class: "btn btn-dark btn-sm", style: "flex:1;", onClick: () => openGrantPassModal(m) }, ["+ 수강권 발급"]),
+              el("button", { class: "btn btn-sm", style: "flex:1;", onClick: () => openEditMemberModal(m) }, ["정보 수정"]),
             ]),
           ])
         );
@@ -1939,6 +2011,108 @@
               await refreshAll();
             }),
           }, ["수강권 발급"]),
+        ])
+      );
+    }
+
+    function openEditMemberModal(member) {
+      const nameIn = el("input", { type: "text", placeholder: "이름", value: member.name || "" });
+      const phoneIn = el("input", { type: "tel", placeholder: "010-0000-0000", value: member.phone || "" });
+      const codeIn = el("input", { type: "text", inputmode: "numeric", maxlength: "4", placeholder: "숫자 4자리", value: member.code || "" });
+      const memoIn = el("textarea", { placeholder: "메모 (선택)" });
+      memoIn.value = member.memo || "";
+      const passes = [...(member.passes || [])].sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
+      const passRows = passes.map((p) => {
+        const dateIn = el("input", { type: "date", value: p.expires_at || "" });
+        return { pass: p, dateIn };
+      });
+
+      openModal(
+        el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
+          el("div", { class: "section-head" }, [
+            el("span", { class: "section-title", text: "회원 정보 수정" }),
+            el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
+          ]),
+          el("div", { class: "field" }, [el("label", { text: "이름" }), nameIn]),
+          el("div", { class: "field" }, [el("label", { text: "연락처" }), phoneIn]),
+          el("div", { class: "field" }, [
+            el("label", { text: "회원코드 (숫자 4자리 · 회원 로그인용)" }), codeIn,
+          ]),
+          el("div", { class: "field" }, [el("label", { text: "메모" }), memoIn]),
+          passRows.length > 0
+            ? el("div", { class: "field" }, [
+                el("label", { text: "수강권 만료일" }),
+                ...passRows.map(({ pass, dateIn }) =>
+                  el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:10px;" }, [
+                    el("span", { class: "sub-text", text: `${pass.track} (${pass.remaining_count}/${pass.total_count}회)` }),
+                    el("div", { style: "width:150px;flex-shrink:0;" }, [dateIn]),
+                  ])
+                ),
+              ])
+            : null,
+          el("div", { class: "btn-row" }, [
+            el("button", {
+              class: "btn btn-primary",
+              onClick: () => guard(async () => {
+                for (const { pass, dateIn } of passRows) {
+                  if (dateIn.value !== (pass.expires_at || "") && !/^\d{4}-\d{2}-\d{2}$/.test(dateIn.value)) {
+                    throw new Error(`${pass.track} 수강권 만료일을 날짜로 입력해 주세요.`);
+                  }
+                }
+                await adminUpdateMember({
+                  id: member.id,
+                  name: nameIn.value,
+                  phone: phoneIn.value,
+                  memo: memoIn.value,
+                  code: codeIn.value,
+                });
+                for (const { pass, dateIn } of passRows) {
+                  if (dateIn.value && dateIn.value !== (pass.expires_at || "")) {
+                    await adminUpdatePass(pass.id, { expires_at: dateIn.value });
+                  }
+                }
+                closeModal();
+                showToast("회원 정보를 저장했어요.");
+                await refreshAll();
+              }),
+            }, ["저장"]),
+          ]),
+          el("button", {
+            class: "btn btn-danger",
+            onClick: () => openDeleteMemberConfirm(member),
+          }, ["회원 삭제"]),
+        ])
+      );
+    }
+
+    function openDeleteMemberConfirm(member) {
+      const passes = member.passes || [];
+      const activeCount = passes.filter((p) => (p.remaining_count || 0) > 0).length;
+      openModal(
+        el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
+          el("div", { class: "section-head" }, [
+            el("span", { class: "section-title", text: `${member.name} 님 회원 삭제` }),
+            el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
+          ]),
+          el("div", {
+            class: "sub-text",
+            text: passes.length > 0
+              ? `이 회원의 정보와 함께 수강권 ${passes.length}장(잔여 ${activeCount}장)과 예약 내역이 모두 삭제되고, 예약했던 수업 인원에서도 빠져요. 매출 기록과 신규 신청 내역은 그대로 남아요.`
+              : "이 회원의 정보와 예약 내역이 모두 삭제되고, 예약했던 수업 인원에서도 빠져요. 매출 기록과 신규 신청 내역은 그대로 남아요.",
+          }),
+          el("div", { class: "sub-text", text: "삭제 후에는 되돌릴 수 없어요." }),
+          el("div", { class: "btn-row" }, [
+            el("button", { class: "btn", onClick: () => openEditMemberModal(member) }, ["취소"]),
+            el("button", {
+              class: "btn btn-danger",
+              onClick: () => guard(async () => {
+                const r = await adminDeleteMember(member.id);
+                closeModal();
+                showToast(`${r.name || "회원"} 님을 삭제했어요.${r.bookings ? ` (예약 ${r.bookings}건 정리)` : ""}`);
+                await refreshAll();
+              }),
+            }, ["삭제하기"]),
+          ]),
         ])
       );
     }
