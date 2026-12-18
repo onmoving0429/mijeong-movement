@@ -1159,17 +1159,18 @@
     };
     function trackDescText(track) { return TRACK_DESC_TEXT[track] || ""; }
 
-    // 신규신청·안내 수강권 카드 공통 내용(제목+추천 배지 / 시간·회당 / 추천 대상 / 유효기간)
+    // 신규신청·안내 수강권 카드 공통 내용(제목+추천 배지 / (펑셔널만) 시간·회당 / 추천 대상 / 유효기간)
     function passCardInner(p, program) {
       const guide = passGuideText(p);
+      const isHandstand = (program || p.program) === "handstand";
       return [
         el("div", { class: "pass-title-row" }, [
           el("strong", { text: isUnlimitedPass(p) ? (p.label || `${p.track} 무제한`) : `${p.track} ${p.count}회` }),
           isRecommendedPass(p) ? el("span", { class: "badge badge-reco", text: "추천" }) : null,
         ]),
-        el("div", { class: "sub-text", text: isUnlimitedPass(p) ? `${p.duration} · 무제한` : `${p.duration} · 회당 ${formatWon(p.per)}` }),
+        isHandstand ? null : el("div", { class: "sub-text", text: isUnlimitedPass(p) ? `${p.duration} · 무제한` : `${p.duration} · 회당 ${formatWon(p.per)}` }),
         guide ? el("div", { class: "pass-guide", text: guide }) : null,
-        (program || p.program) === "handstand" ? el("div", { class: "sub-text", text: `유효기간 ${p.months}개월` }) : null,
+        isHandstand ? el("div", { class: "sub-text", text: `유효기간 ${p.months}개월` }) : null,
       ];
     }
 
