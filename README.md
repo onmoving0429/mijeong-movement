@@ -39,7 +39,7 @@
 - 기본 PIN: `0909` (강사 모드 → 안내/설정 탭에서 변경 가능)
 - 강사 모드 로그인 시 **자동 로그인** 체크(기본 꺼짐)를 켜면 이 브라우저에서 강사 모드가 유지되고, 끄면 탭/브라우저를 닫을 때 풀립니다.
 - 로그아웃: 상단 **로그아웃** 버튼(강사 모드 + 회원 로그인 모두 해제) 또는 `안내/설정` 탭의 **강사 모드 로그아웃** 버튼(강사 모드만 해제 후 회원 화면으로 복귀).
-- 강사 모드에서: 수업 추가/휴강, 명단·출석, 회원 등록(회원 코드 자동 발급), 회원 정보 수정(이름·연락처·회원코드·메모·수강권 만료일)·회원 삭제, 수강권 발급/조정/만료·환불·삭제, 신규신청 승인, 매출 기록, 공지·시퀀스 편집, 수업 시간표 자동 생성.
+- 강사 모드에서: 수업 추가/휴강, 명단·출석, 회원 등록(회원 코드 자동 발급), 회원 정보 수정(이름·연락처·회원코드·메모·수강권 시작일·종료일)·회원 삭제, 수강권 발급/조정/기간 수정·만료·환불·삭제, 신규신청 승인, 매출 기록, 공지·시퀀스 편집, 수업 시간표 자동 생성.
 
 ## 수업 시간표 자동 생성
 
@@ -47,11 +47,18 @@
 `안내/설정` 탭의 **수업 자동 생성** 버튼으로 언제든 다시 채울 수 있습니다. 29–31일은 만들지 않습니다.
 화요일 역삼 수업은 2027년 1월 1일부터만 생성합니다.
 
+## 읽기 횟수 절감 (Firestore 무료 Spark 플랜 대응)
+
+- 화면을 새로고침할 때 `classes`(오늘 이후만)·`notice`는 한 번만 읽어 회원/강사 화면이 함께 씁니다.
+- 수업 시간표 자동 생성은 `settings/schedule_until_handstand`·`settings/schedule_until_functional`에 마지막 생성일을 기록해, 그 날짜까지 이미 만들어져 있으면 전체 `classes`를 다시 읽지 않습니다. 강사 모드의 **수업 자동 생성** 버튼은 강제로 전체를 다시 확인합니다.
+- 2인 미만 자동 휴강 확인은 오늘 날짜 수업만 조회합니다(5분에 한 번).
+- `classes` 조회는 지난 날짜를 제외합니다(`date >= 오늘`, 지난 달력·지난 수업 출석은 표시되지 않음).
+
 ## Firestore 컬렉션
 
 | 컬렉션 | 문서 ID | 필드 |
 | --- | --- | --- |
-| `settings` | `notice_handstand` `notice_functional` `admin_pin` | `value` |
+| `settings` | `notice_handstand` `notice_functional` `admin_pin` `schedule_until_handstand` `schedule_until_functional` | `value` |
 | `classes` | `{program}_{YYYY-MM-DD}_{HH:MM}` | program, date, start, end, seq_start, location, title, capacity, status, booked_count, waitlist_count |
 | `members` | 자동 | program, name, phone, phone_last4, memo, code, created_at |
 | `passes` | 자동 | memberId, program, track, product_id, price, total_count, remaining_count, starts_at, expires_at, status(active/expired/refunded), refunded_amount, refunded_at, expired_at, created_at |

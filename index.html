@@ -1210,8 +1210,22 @@
       return !!localStorage.getItem(memberKey(program));
     }
 
+    // classes 조회는 오늘 이후(date >= today)만 읽는다. 지난 수업이 쌓여도 읽기 수가 늘지 않는다.
+    // program + date 범위는 복합 인덱스가 필요할 수 있어, 없으면 date 범위만 읽고 program을 걸러 낸다.
+    async function listFutureClasses(program, fromDate = todayStr()) {
+      try {
+        return await listDocs("classes", [["program", "==", program], ["date", ">=", fromDate]]);
+      } catch (e) {
+        if (e?.code === "failed-precondition") {
+          const rows = await listDocs("classes", [["date", ">=", fromDate]]);
+          return rows.filter((c) => c.program === program);
+        }
+        throw e;
+      }
+    }
+
     async function fetchClasses(program) {
-      const rows = await listDocs("classes", [["program", "==", program]]);
+      const rows = await listFutureClasses(program);
       return rows
         .map((c) => ({
           ...c,
@@ -1239,10 +1253,12 @@
       return { member, passes, bookings };
     }
 
-    async function fetchMe(program) {
+    async function fetchMe(program, shared = null) {
+      const noticeKey = program === "functional" ? "notice_functional" : "notice_handstand";
+      const useShared = !!shared && shared.program === program;
       const [classes, notice, memberData] = await Promise.all([
-        fetchClasses(program),
-        settingsValue(program === "functional" ? "notice_functional" : "notice_handstand"),
+        useShared && Array.isArray(shared.classes) ? shared.classes : fetchClasses(program),
+        useShared && shared.notice !== undefined ? shared.notice : settingsValue(noticeKey),
         fetchMemberData(program),
       ]);
       // 수업 시퀀스는 유효한 핸드스탠드 수강권을 보유한 회원(또는 강사)에게만 내려준다.
@@ -1252,8 +1268,11 @@
       );
       const canSeeSequences = program === "handstand" && (hasValidHandstandPass || state.role === "owner");
       const sequences = canSeeSequences
-        ? await listDocs("sequences", [["program", "==", "handstand"]])
+        ? (useShared && Array.isArray(shared.sequences)
+            ? shared.sequences
+            : await listDocs("sequences", [["program", "==", "handstand"]]))
         : [];
+      if (useShared && canSeeSequences) shared.sequences = sequences;
       const clientApps = await listDocs("applications", [["clientId", "==", clientId()]]);
       const memberApps = memberData.member
         ? await listDocs("applications", [["member_id", "==", memberData.member.id]])
@@ -1279,16 +1298,21 @@
       };
     }
 
-    async function fetchAdmin(program) {
+    async function fetchAdmin(program, shared = null) {
+      const noticeKey = program === "functional" ? "notice_functional" : "notice_handstand";
+      const useShared = !!shared && shared.program === program;
+      const shareClasses = useShared && Array.isArray(shared.classes);
+      const shareSeqs = useShared && program === "handstand" && Array.isArray(shared.sequences);
+      const shareNotice = useShared && shared.notice !== undefined;
       const [classes, members, passes, bookings, applications, sales, sequences, notice] = await Promise.all([
-        fetchClasses(program),
+        shareClasses ? shared.classes : fetchClasses(program),
         listDocs("members", [["program", "==", program]]),
         listDocs("passes", [["program", "==", program]]),
         listDocs("bookings", [["program", "==", program]]),
         listDocs("applications", [["program", "==", program]]),
         listDocs("sales"),
-        listDocs("sequences", [["program", "==", program]]),
-        settingsValue(program === "functional" ? "notice_functional" : "notice_handstand"),
+        shareSeqs ? shared.sequences : listDocs("sequences", [["program", "==", program]]),
+        shareNotice ? shared.notice : settingsValue(noticeKey),
       ]);
 
       const memberList = members
@@ -2276,14 +2300,20 @@
 
     /* ---------------- 수업 자동 생성 (매월 1–28일) ---------------- */
 
-    async function ensureSchedule(program, days = 75) {
+    // settings/schedule_until_{program}에 마지막으로 생성한 마지막 날짜를 기록해,
+    // 이미 그 날짜까지 만들어져 있으면 classes를 다시 읽지 않고 건너뛴다.
+    // (강사 모드 진입/탭 전환마다 전체 classes를 다시 읽던 것을 막아 읽기 할당량을 줄인다)
+    async function ensureSchedule(program, days = 75, { force = false } = {}) {
       const today = todayStr();
-      const existingDocs = await listDocs("classes", [["program", "==", program]]);
+      const lastDate = addDaysStr(today, days - 1);
+      const markerKey = `schedule_until_${program}`;
+      const marker = force ? "" : String((await settingsValue(markerKey)) || "");
+      if (marker && marker >= lastDate) return { created: 0, closed: 0 };
+
+      // 새로 만들어야 하는 구간만 조회한다(처음/수동 실행이면 오늘부터 전체).
+      const fromDate = marker && marker >= today ? addDaysStr(marker, 1) : today;
+      const existingDocs = await listFutureClasses(program, fromDate);
       const existing = new Set(existingDocs.map((c) => c.id));
-      const bookings = await listDocs("bookings", [["program", "==", program]]);
-      const bookedClassIds = new Set(
-        bookings.filter((b) => b.status !== "cancelled").map((b) => b.classId)
-      );
       const batch = writeBatch(db);
       let created = 0;
       let closed = 0;
@@ -2294,7 +2324,6 @@
         if (c.date < today) continue;
         if ((c.status || "open") !== "open") continue;
         if (c.manual_open) continue;
-        if (bookedClassIds.has(c.id)) continue;
         if ((c.booked_count || 0) > 0 || (c.waitlist_count || 0) > 0) continue;
         batch.update(doc(db, "classes", c.id), { status: "closed" });
         closed += 1;
@@ -2308,6 +2337,7 @@
         const day = Number(parts.day);
         if (day > 28) continue;
         const dateStr = `${parts.year}-${parts.month}-${parts.day}`;
+        if (dateStr < fromDate) continue;
         const wd = d.getDay();
         for (const tpl of CLASS_TEMPLATE) {
           if (tpl.program !== program || tpl.weekday !== wd) continue;
@@ -2326,6 +2356,11 @@
         }
       }
       if (created > 0 || closed > 0) await batch.commit();
+      try {
+        await setSetting(markerKey, lastDate);
+      } catch (e) {
+        console.warn("schedule marker save skipped", e);
+      }
       return { created, closed };
     }
 
@@ -2344,7 +2379,9 @@
 
     async function autoCloseUnderbookedClasses(program) {
       const now = Date.now();
-      const all = await listDocs("classes", [["program", "==", program]]);
+      // 2인 미만 자동 휴강은 '오늘' 수업의 시작 1시간 전~종료 시각 사이에만 해당하므로 오늘 날짜 수업만 읽는다.
+      // (매 화면 로드/복귀마다 전체 classes를 읽던 것을 오늘 수업 몇 개로 줄인다)
+      const all = await listDocs("classes", [["program", "==", program], ["date", "==", todayStr()]]);
       const targets = all.filter(
         (c) =>
           (c.status || "open") === "open" &&
@@ -2428,10 +2465,10 @@
     }
 
     // 수업 시간표 동기화: (강사 모드일 때) 자동 생성 + 공휴일 자동 휴강 + 2인 미만 자동 휴강
-    async function syncSchedule(program, { create = true } = {}) {
+    async function syncSchedule(program, { create = true, force = false } = {}) {
       const out = { created: 0, closed: 0, underClosed: 0, cancelled: 0, restored: 0 };
       if (create) {
-        const r = await ensureSchedule(program);
+        const r = await ensureSchedule(program, 75, { force });
         out.created = r.created;
         out.closed = r.closed;
       }
@@ -2689,18 +2726,28 @@
     }
 
     const DB_TIMEOUT_MSG = "데이터베이스 응답이 없어요. 잠시 후 다시 시도해 주세요.";
+    let lastRefreshAllAt = 0;
 
     async function refreshAll() {
       state.error = null;
       let lastErr = null;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          state.me = await withTimeout(fetchMe(state.program), 35000, DB_TIMEOUT_MSG);
+          const program = state.program;
+          const noticeKey = program === "functional" ? "notice_functional" : "notice_handstand";
+          // 한 번 새로고침에 classes·notice를 한 번만 읽어 회원/강사 화면이 함께 쓴다(읽기 할당량 절감).
+          const [classes, notice] = await withTimeout(
+            Promise.all([fetchClasses(program), settingsValue(noticeKey)]),
+            35000, DB_TIMEOUT_MSG
+          );
+          const shared = { program, classes, notice };
+          state.me = await withTimeout(fetchMe(program, shared), 35000, DB_TIMEOUT_MSG);
           if (state.role === "owner" && !state.previewAsMember) {
-            state.admin = await withTimeout(fetchAdmin(state.program), 35000, DB_TIMEOUT_MSG);
+            state.admin = await withTimeout(fetchAdmin(program, shared), 35000, DB_TIMEOUT_MSG);
           } else {
             state.admin = null;
           }
+          lastRefreshAllAt = Date.now();
           state.loading = false;
           render();
           return;
@@ -4045,7 +4092,7 @@
           el("button", {
             class: "btn btn-primary",
             onClick: () => guard(async () => {
-              const r = await syncSchedule(state.program);
+              const r = await syncSchedule(state.program, { force: true });
               const msgs = [];
               if (r.created > 0) msgs.push(`수업 ${r.created}개 생성`);
               if (r.closed > 0) msgs.push(`공휴일 수업 ${r.closed}개 휴강 처리`);
@@ -4412,10 +4459,12 @@
         const sorted = [...bookings].sort((a, b) => (a.created_at || "").localeCompare(b.created_at || ""));
         for (const b of sorted) {
           const cls = classes.find((c) => c.id === b.classId);
+          const idMatch = /^[^_]+_(\d{4}-\d{2}-\d{2})_(\d{2}:\d{2})$/.exec(String(b.classId || ""));
+          const fallbackLabel = idMatch ? `${idMatch[1]} ${idMatch[2]}` : b.classId;
           main.appendChild(
             el("div", { class: "card" }, [
               el("div", { class: "row-between" }, [
-                el("strong", { text: cls ? `${cls.date} ${cls.start} · ${cls.location}` : b.classId }),
+                el("strong", { text: cls ? `${cls.date} ${cls.start} · ${cls.location}` : fallbackLabel }),
                 el("span", {
                   class: `badge ${
                     b.status === "cancelled" || b.status === "noshow" ? "badge-red"
@@ -4848,6 +4897,7 @@
               state.tab = "schedule";
               closeModal();
               showToast(`강사 모드 시작${autoIn.checked ? " · 자동 로그인" : ""}`);
+              try { await ensureSeededOnce(); } catch (e) { console.warn("seed skipped", e); }
               await guard(async () => {
                 const r = await syncSchedule(state.program);
                 const closedCount = r.closed + r.underClosed;
@@ -4861,6 +4911,13 @@
     }
 
     /* ---------------- 첫 실행 시 기본 데이터 ---------------- */
+
+    // 기본 데이터 시드는 이 브라우저에서 처음 한 번만 확인한다(매 방문마다 settings·sequences를 읽지 않도록).
+    async function ensureSeededOnce() {
+      if (localStorage.getItem("om_seeded") === "1") return;
+      await withTimeout(bootstrapSeed(), 15000, "seed timeout");
+      localStorage.setItem("om_seeded", "1");
+    }
 
     async function bootstrapSeed() {
       const noticeHs = await settingsValue("notice_handstand");
@@ -4921,9 +4978,10 @@
 
     if (hasAdminSession()) state.role = "owner";
     let lastScheduleSyncAt = 0;
+    const SCHEDULE_SYNC_COOLDOWN_MS = 5 * 60 * 1000; // 자동 휴강 확인은 5분에 한 번만
     async function revalidateSchedule(force = false) {
       const now = Date.now();
-      if (!force && now - lastScheduleSyncAt < 60 * 1000) return;
+      if (!force && now - lastScheduleSyncAt < SCHEDULE_SYNC_COOLDOWN_MS) return;
       lastScheduleSyncAt = now;
       try {
         await withTimeout(
@@ -4937,12 +4995,15 @@
     document.addEventListener("visibilitychange", async () => {
       if (document.hidden) return;
       await revalidateSchedule();
+      // 앱을 잠깐 내렸다 돌아올 때마다 전체를 다시 읽지 않도록 20초 안의 재방문은 건너뛴다.
+      if (Date.now() - lastRefreshAllAt < 20 * 1000) return;
       await refreshAll();
     });
 
     (async () => {
+      // 기본 데이터 시드는 강사 모드에서 처음 한 번만 확인한다(회원 방문마다 settings·sequences를 읽지 않도록).
       try {
-        await withTimeout(bootstrapSeed(), 15000, "seed timeout");
+        if (state.role === "owner") await ensureSeededOnce();
       } catch (e) {
         console.warn("seed skipped", e);
       }
