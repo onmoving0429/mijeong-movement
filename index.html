@@ -3110,7 +3110,7 @@
               onClick: () => { state.applyTrackTab = "정규반"; state.selectedProductId = "reg-4"; render(); },
             }, ["정규반 (100–120분)"]),
             el("button", {
-              class: `seg-btn ${state.applyTrackTab === "시퀀스반" ? "active seq" : ""}`,
+              class: `seg-btn ${state.applyTrackTab === "시퀀스반" ? "active" : ""}`,
               onClick: () => { state.applyTrackTab = "시퀀스반"; state.selectedProductId = "seq-4"; render(); },
             }, ["시퀀스반 (60분)"]),
           ])
