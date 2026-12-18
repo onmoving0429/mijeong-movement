@@ -341,6 +341,22 @@
       flex: 1 1 0;
       min-width: 0;
     }
+    .btn-row.admin-class-actions {
+      flex-wrap: nowrap;
+      align-items: stretch;
+    }
+    .btn-row.admin-class-actions > .btn {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 0 6px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .btn-row.admin-class-actions > .btn.admin-class-del {
+      flex: 0 0 auto;
+      min-width: 48px;
+      padding: 0 11px;
+    }
 
     button.btn {
       display: inline-flex;
@@ -657,10 +673,37 @@
       background: transparent;
       color: rgba(255, 255, 255, 0.85);
     }
-    .cal-cell.closed .cal-loc {
-      background: transparent;
-      color: var(--danger);
-      text-decoration: line-through;
+    .cal-cell.closed {
+      background: rgba(220, 38, 38, 0.10);
+    }
+    .cal-cell.selected.closed {
+      background: #181B20;
+      border-color: #181B20;
+    }
+    .cal-loc.is-closed {
+      font-weight: 700;
+      color: #DC2626;
+      background: rgba(220, 38, 38, 0.10);
+      border-radius: 4px;
+      padding: 0 3px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cal-cell.selected .cal-loc.is-closed {
+      color: #FCA5A5;
+      background: rgba(252, 165, 165, 0.20);
+    }
+    .cal-loc.is-holiday {
+      font-size: 8.5px;
+      font-weight: 600;
+      color: #B42318;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cal-cell.selected .cal-loc.is-holiday {
+      color: #FCA5A5;
     }
 
     /* 펑셔널 요가 수강권 시작일 미니 캘린더 */
@@ -932,6 +975,58 @@
       { program: "functional", weekday: 6, start: "10:30", end: "11:30", location: "여의도", title: "펑셔널 요가", capacity: 8 },
       { program: "functional", weekday: 0, start: "10:00", end: "11:00", location: "여의도", title: "펑셔널 요가", capacity: 8 },
     ];
+
+    // 대한민국 법정공휴일 (관공서의 공휴일에 관한 규정 · 대체공휴일 포함, 일요일 제외)
+    // 2026년: 노동절(5/1)·제헌절(7/17) 공휴일 신설 및 6/3 전국동시지방선거일 반영
+    const KR_PUBLIC_HOLIDAYS = {
+      "2026-01-01": "신정",
+      "2026-02-16": "설날 연휴",
+      "2026-02-17": "설날",
+      "2026-02-18": "설날 연휴",
+      "2026-03-01": "삼일절",
+      "2026-03-02": "삼일절 대체공휴일",
+      "2026-05-01": "노동절",
+      "2026-05-05": "어린이날",
+      "2026-05-24": "부처님오신날",
+      "2026-05-25": "부처님오신날 대체공휴일",
+      "2026-06-03": "전국동시지방선거",
+      "2026-06-06": "현충일",
+      "2026-07-17": "제헌절",
+      "2026-08-15": "광복절",
+      "2026-08-17": "광복절 대체공휴일",
+      "2026-09-24": "추석 연휴",
+      "2026-09-25": "추석",
+      "2026-09-26": "추석 연휴",
+      "2026-10-03": "개천절",
+      "2026-10-05": "개천절 대체공휴일",
+      "2026-10-09": "한글날",
+      "2026-12-25": "성탄절",
+      "2027-01-01": "신정",
+      "2027-02-06": "설날 연휴",
+      "2027-02-07": "설날",
+      "2027-02-08": "설날 연휴",
+      "2027-02-09": "설날 대체공휴일",
+      "2027-03-01": "삼일절",
+      "2027-05-01": "노동절",
+      "2027-05-03": "노동절 대체공휴일",
+      "2027-05-05": "어린이날",
+      "2027-05-13": "부처님오신날",
+      "2027-06-06": "현충일",
+      "2027-07-17": "제헌절",
+      "2027-07-19": "제헌절 대체공휴일",
+      "2027-08-15": "광복절",
+      "2027-08-16": "광복절 대체공휴일",
+      "2027-09-14": "추석 연휴",
+      "2027-09-15": "추석",
+      "2027-09-16": "추석 연휴",
+      "2027-10-03": "개천절",
+      "2027-10-04": "개천절 대체공휴일",
+      "2027-10-09": "한글날",
+      "2027-10-11": "한글날 대체공휴일",
+      "2027-12-25": "성탄절",
+      "2027-12-27": "성탄절 대체공휴일",
+    };
+    function holidayName(dateStr) { return KR_PUBLIC_HOLIDAYS[dateStr] || ""; }
 
     const PASS_PRODUCTS = [
       { id: "reg-4", program: "handstand", track: "정규반", duration: "100–120분", count: 4, price: 240000, per: 60000, months: 2 },
@@ -1529,7 +1624,85 @@
     }
 
     async function adminSetClassStatus(classId, status) {
-      await updateDoc(doc(db, "classes", classId), { status });
+      const cRef = doc(db, "classes", classId);
+      const cSnap = await getDoc(cRef);
+      const payload = { status };
+      // 공휴일 수업을 강사가 직접 '수업 열기'로 되돌린 경우에는 자동 동기화가 다시 닫지 않도록 표시
+      if (cSnap.exists() && holidayName(cSnap.data().date)) {
+        payload.manual_open = status === "open";
+      }
+      await updateDoc(cRef, payload);
+    }
+
+    async function adminDeleteClass(classId) {
+      if (!classId) throw new Error("삭제할 수업이 없어요.");
+      const cRef = doc(db, "classes", classId);
+      const cSnap = await getDoc(cRef);
+      if (!cSnap.exists()) throw new Error("이미 삭제되었거나 없는 수업이에요.");
+      const bookings = await listDocs("bookings", [["classId", "==", classId]]);
+
+      // 예약완료(reserved) 예약은 수강권 횟수를 복구하고, 모든 연결 예약 문서는 정리한다.
+      const restoreByPass = {};
+      let restored = 0;
+      let cleared = 0;
+      for (const b of bookings) {
+        if (b.status !== "cancelled") cleared += 1;
+        if (b.status === "reserved" && b.passId) {
+          restoreByPass[b.passId] = (restoreByPass[b.passId] || 0) + 1;
+          restored += 1;
+        }
+      }
+
+      const passUpdates = [];
+      for (const [passId, count] of Object.entries(restoreByPass)) {
+        const pSnap = await getDoc(doc(db, "passes", passId));
+        if (!pSnap.exists()) continue;
+        passUpdates.push({ passId, remaining: (pSnap.data().remaining_count || 0) + count });
+      }
+
+      const batch = writeBatch(db);
+      for (const u of passUpdates) {
+        batch.update(doc(db, "passes", u.passId), { remaining_count: u.remaining });
+      }
+      for (const b of bookings) batch.delete(doc(db, "bookings", b.id));
+      batch.delete(cRef);
+      await batch.commit();
+      return { id: classId, cleared, restored };
+    }
+
+    function openDeleteClassConfirm(cls) {
+      const hol = holidayName(cls.date);
+      openModal(
+        el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
+          el("div", { class: "section-head" }, [
+            el("span", { class: "section-title", text: "수업 삭제 확인" }),
+            el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
+          ]),
+          el("div", { class: "card", style: "gap:6px;" }, [
+            el("strong", { text: `${cls.date.slice(5)} · ${cls.start} – ${cls.end} · ${cls.location}` }),
+            el("div", { class: "sub-text", text: `${cls.title || ""}${hol ? ` · 법정공휴일(${hol})` : ""}` }),
+            el("div", { class: "sub-text", text: "이 수업을 완전히 삭제할까요? 연결된 예약이 있으면 자동 취소되고 수강권 횟수가 복구됩니다." }),
+            el("div", { class: "sub-text", text: "되돌릴 수 없어요." }),
+          ]),
+          el("div", { class: "btn-row btn-pair" }, [
+            el("button", { class: "btn", onClick: closeModal }, ["취소"]),
+            el("button", {
+              class: "btn btn-danger",
+              onClick: () => guard(async () => {
+                const r = await adminDeleteClass(cls.id);
+                closeModal();
+                showToast(
+                  "수업을 삭제했어요." +
+                    (r.cleared > 0
+                      ? ` (예약 ${r.cleared}건 정리${r.restored > 0 ? ` · 수강권 ${r.restored}회 복구` : ""})`
+                      : "")
+                );
+                await refreshAll();
+              }),
+            }, ["삭제하기"]),
+          ]),
+        ])
+      );
     }
 
     async function adminSetAttendance(bookingId, status) {
@@ -2035,9 +2208,28 @@
 
     async function ensureSchedule(program, days = 75) {
       const today = todayStr();
-      const existing = new Set((await listDocs("classes", [["program", "==", program]])).map((c) => c.id));
+      const existingDocs = await listDocs("classes", [["program", "==", program]]);
+      const existing = new Set(existingDocs.map((c) => c.id));
+      const bookings = await listDocs("bookings", [["program", "==", program]]);
+      const bookedClassIds = new Set(
+        bookings.filter((b) => b.status !== "cancelled").map((b) => b.classId)
+      );
       const batch = writeBatch(db);
       let created = 0;
+      let closed = 0;
+
+      // 이미 열린 상태로 있는 공휴일 수업은 (예약자 0명 · 강사가 직접 연 수업 제외) 자동 휴강 처리
+      for (const c of existingDocs) {
+        if (!holidayName(c.date)) continue;
+        if (c.date < today) continue;
+        if ((c.status || "open") !== "open") continue;
+        if (c.manual_open) continue;
+        if (bookedClassIds.has(c.id)) continue;
+        if ((c.booked_count || 0) > 0 || (c.waitlist_count || 0) > 0) continue;
+        batch.update(doc(db, "classes", c.id), { status: "closed" });
+        closed += 1;
+      }
+
       const start = new Date(`${today}T00:00:00+09:00`);
       for (let i = 0; i < days; i++) {
         const d = new Date(start);
@@ -2051,18 +2243,19 @@
           if (tpl.program !== program || tpl.weekday !== wd) continue;
           const id = `${program}_${dateStr}_${tpl.start}`;
           if (existing.has(id)) continue;
+          const hol = holidayName(dateStr);
           batch.set(doc(db, "classes", id), {
             program, date: dateStr, start: tpl.start, end: tpl.end,
             seq_start: addOneHour(tpl.start), location: tpl.location,
-            title: tpl.title, capacity: tpl.capacity, status: "open",
+            title: tpl.title, capacity: tpl.capacity, status: hol ? "closed" : "open",
             booked_count: 0, waitlist_count: 0,
           });
           existing.add(id);
           created += 1;
         }
       }
-      if (created > 0) await batch.commit();
-      return { created };
+      if (created > 0 || closed > 0) await batch.commit();
+      return { created, closed };
     }
 
     /* ------------------------------------------------------------------
@@ -2360,6 +2553,9 @@
       state.viewMonth = Number(kstParts().month);
       document.getElementById("progHandstandBtn").classList.toggle("active", prog === "handstand");
       document.getElementById("progFunctionalBtn").classList.toggle("active", prog === "functional");
+      if (state.role === "owner" && !state.previewAsMember) {
+        try { await ensureSchedule(prog); } catch (e) { console.warn("schedule sync skipped", e); }
+      }
       await refreshAll();
     }
 
@@ -2457,14 +2653,28 @@
         const dStr = `${ymPrefix}-${String(day).padStart(2, "0")}`;
         const dayClasses = classes.filter((c) => c.date === dStr);
         const isSel = state.selectedDate === dStr;
-        const isClosed = dayClasses.length > 0 && dayClasses.every((c) => c.status !== "open");
+        const openClasses = dayClasses.filter((c) => c.status === "open");
+        const closedCount = dayClasses.length - openClasses.length;
+        const isClosed = dayClasses.length > 0 && closedCount === dayClasses.length;
+        const hol = holidayName(dStr);
+        const items = [];
+        if (isClosed) {
+          items.push(el("span", { class: "cal-loc is-closed", text: "휴강" }));
+          if (hol) items.push(el("span", { class: "cal-loc is-holiday", text: hol }));
+        } else {
+          for (const c of openClasses.slice(0, closedCount > 0 ? 1 : 2)) {
+            items.push(el("span", { class: "cal-loc", text: c.location }));
+          }
+          if (closedCount > 0) items.push(el("span", { class: "cal-loc is-closed", text: "휴강" }));
+        }
         grid.appendChild(
           el("button", {
             class: `cal-cell ${dayClasses.length ? "has-class" : ""} ${isSel ? "selected" : ""} ${isClosed ? "closed" : ""}`,
+            "aria-label": `${day}일${hol ? ` · 법정공휴일 ${hol}` : ""}${isClosed ? " · 휴강" : ""}`,
             onClick: () => { state.selectedDate = dStr; render(); },
           }, [
             el("span", { class: "cal-day-num", text: String(day) }),
-            ...dayClasses.slice(0, 2).map((c) => el("span", { class: "cal-loc", text: c.location })),
+            ...items,
           ])
         );
       }
@@ -2521,7 +2731,14 @@
                 ? `수업 시작 ${c.start} 입장 (60분)`
                 : `정규반 ${c.start} 입장 · 시퀀스반 ${c.seq_start} 입장`,
             }),
-            el("div", { class: "btn-row" }, [
+            holidayName(c.date)
+              ? el("div", {
+                  class: "sub-text",
+                  style: "color:var(--danger);font-weight:600;",
+                  text: `법정공휴일 · ${holidayName(c.date)}${c.status !== "open" ? " (휴강)" : ""}`,
+                })
+              : null,
+            el("div", { class: "btn-row admin-class-actions" }, [
               el("button", { class: "btn btn-dark", onClick: () => openRosterModal(c, list) }, [`명단 · 출석 (${list.length})`]),
               el("button", {
                 class: "btn",
@@ -2532,6 +2749,10 @@
                   await refreshAll();
                 }),
               }, [c.status === "open" ? "휴강 전환" : "수업 열기"]),
+              el("button", {
+                class: "btn btn-danger admin-class-del",
+                onClick: () => openDeleteClassConfirm(c),
+              }, ["삭제"]),
             ]),
           ])
         );
@@ -3564,13 +3785,16 @@
           }),
           el("div", {
             class: "sub-text",
-            text: "오늘부터 75일치 수업을 만들어요. 이미 있는 수업은 건드리지 않고, 29–31일은 만들지 않아요.",
+            text: "오늘부터 75일치 수업을 만들어요. 이미 있는 수업은 건드리지 않고, 29–31일은 만들지 않아요. 법정공휴일은 휴강으로 만들고, 공휴일인데 열려 있고 예약자가 없는 수업은 자동으로 휴강 처리해요.",
           }),
           el("button", {
             class: "btn btn-primary",
             onClick: () => guard(async () => {
               const r = await ensureSchedule(state.program);
-              showToast(r.created > 0 ? `수업 ${r.created}개를 생성했어요.` : "새로 만들 수업이 없어요.");
+              const msgs = [];
+              if (r.created > 0) msgs.push(`수업 ${r.created}개 생성`);
+              if (r.closed > 0) msgs.push(`공휴일 수업 ${r.closed}개 휴강 처리`);
+              showToast(msgs.length ? `${msgs.join(" · ")}했어요.` : "새로 만들 수업이 없어요.");
               await refreshAll();
             }),
           }, ["수업 자동 생성"]),
@@ -3705,13 +3929,16 @@
         const myBk = bookings.find((b) => b.classId === c.id && (b.status === "reserved" || b.status === "waitlist"));
         const remain = Math.max(0, c.capacity - c.booked_count);
         const myEntry = myBk && myBk.track === "시퀀스반" ? c.seq_start : c.start;
-        const subText = state.program === "functional"
-          ? `수업 시작 ${c.start} 입장 (60분)`
-          : myBk
-            ? (myBk.status === "waitlist"
-                ? `${myBk.track} 대기 중 · ${myEntry} 입장`
-                : `${myBk.track} · ${myEntry} 입장`)
-            : `정규반 ${c.start} 입장 · 시퀀스반 ${c.seq_start} 입장`;
+        const hol = holidayName(c.date);
+        const subText = c.status !== "open"
+          ? (hol ? `법정공휴일 · ${hol} (휴강)` : "휴강된 수업이에요.")
+          : state.program === "functional"
+            ? `수업 시작 ${c.start} 입장 (60분)`
+            : myBk
+              ? (myBk.status === "waitlist"
+                  ? `${myBk.track} 대기 중 · ${myEntry} 입장`
+                  : `${myBk.track} · ${myEntry} 입장`)
+              : `정규반 ${c.start} 입장 · 시퀀스반 ${c.seq_start} 입장`;
 
         const myBkBadge = c.status === "open" && myBk
           ? el("span", {
@@ -4131,6 +4358,7 @@
                 el("div", { class: "divider" }),
                 el("div", { class: "sub-text", text: "• 토 10:30 – 11:30 (60분)" }),
                 el("div", { class: "sub-text", text: "• 일 10:00 – 11:00 (60분)" }),
+                el("div", { class: "sub-text", style: "font-weight:700;color:var(--text);", text: "• 법정공휴일은 휴강입니다." }),
                 el("div", { class: "sub-text", text: "※ 기간 내 토·일 교차 수강 가능 · 장소는 변경될 수 있습니다." }),
               ]
             : [
@@ -4141,6 +4369,7 @@
                 el("div", { class: "sub-text", text: "• 수 14:00 – 16:00 · 동탄 (지호요가)" }),
                 el("div", { class: "sub-text", text: "• 목 14:00 – 16:00 · 여의도 (요가온스튜디오 여의도)" }),
                 el("div", { class: "sub-text", text: "• 토 · 일 12:00 – 14:00 · 여의도 (요가온스튜디오 여의도, 3월 말까지)" }),
+                el("div", { class: "sub-text", style: "font-weight:700;color:var(--text);", text: "• 법정공휴일은 휴강입니다." }),
                 el("div", { class: "sub-text", text: "※ 수업 장소는 상황에 따라 변경될 수 있습니다." }),
               ]
         )
@@ -4298,7 +4527,10 @@
               state.tab = "schedule";
               closeModal();
               showToast(`강사 모드 시작${autoIn.checked ? " · 자동 로그인" : ""}`);
-              await guard(async () => { await ensureSchedule(state.program); });
+              await guard(async () => {
+                const r = await ensureSchedule(state.program);
+                if (r.closed > 0) showToast(`강사 모드 시작 · 공휴일 수업 ${r.closed}개 휴강 처리`);
+              });
               await refreshAll();
             }),
           }, ["들어가기"]),
@@ -4376,6 +4608,9 @@
         await withTimeout(bootstrapSeed(), 15000, "seed timeout");
       } catch (e) {
         console.warn("seed skipped", e);
+      }
+      if (state.role === "owner") {
+        try { await withTimeout(ensureSchedule(state.program), 20000, "schedule sync timeout"); } catch (e) { console.warn("schedule sync skipped", e); }
       }
       await refreshAll();
     })();
