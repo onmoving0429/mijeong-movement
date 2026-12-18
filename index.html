@@ -1044,17 +1044,54 @@
       { id: "reg-6", program: "handstand", track: "정규반", duration: "100–120분", count: 6, price: 340000, per: 56667, months: 2 },
       { id: "reg-8", program: "handstand", track: "정규반", duration: "100–120분", count: 8, price: 440000, per: 55000, months: 2 },
       { id: "reg-12", program: "handstand", track: "정규반", duration: "100–120분", count: 12, price: 630000, per: 52500, months: 2 },
-      { id: "reg-16", program: "handstand", track: "정규반", duration: "100–120분", count: 16, price: 800000, per: 50000, months: 2 },
+      { id: "reg-unlimited", program: "handstand", track: "정규반", duration: "100–120분", count: 0, unlimited: true, label: "정규반 무제한", price: 750000, per: null, months: 2 },
       { id: "seq-4", program: "handstand", track: "시퀀스반", duration: "60분", count: 4, price: 150000, per: 37500, months: 2 },
       { id: "seq-6", program: "handstand", track: "시퀀스반", duration: "60분", count: 6, price: 220000, per: 36667, months: 2 },
       { id: "seq-8", program: "handstand", track: "시퀀스반", duration: "60분", count: 8, price: 280000, per: 35000, months: 2 },
-      { id: "seq-12", program: "handstand", track: "시퀀스반", duration: "60분", count: 12, price: 400000, per: 33333, months: 2 },
-      { id: "seq-16", program: "handstand", track: "시퀀스반", duration: "60분", count: 16, price: 480000, per: 30000, months: 2 },
       { id: "func-trial", program: "functional", track: "첫 방문 체험", duration: "60분", count: 1, price: 25000, per: 25000, months: 1 },
       { id: "func-1", program: "functional", track: "1회권(원데이)", duration: "60분", count: 1, price: 35000, per: 35000, months: 1 },
       { id: "func-4", program: "functional", track: "4회권", duration: "60분", count: 4, price: 120000, per: 30000, months: 2 },
       { id: "func-8", program: "functional", track: "8회권", duration: "60분", count: 8, price: 200000, per: 25000, months: 3 },
     ];
+
+    // 단종된 수강권 상품(기존 발급분 표시 · 환불 계산용). 판매 목록(PASS_PRODUCTS)에는 넣지 않는다.
+    const LEGACY_PASS_PRODUCTS = [
+      { id: "reg-16", program: "handstand", track: "정규반", duration: "100–120분", count: 16, price: 800000, per: 50000, months: 2 },
+      { id: "seq-12", program: "handstand", track: "시퀀스반", duration: "60분", count: 12, price: 400000, per: 33333, months: 2 },
+      { id: "seq-16", program: "handstand", track: "시퀀스반", duration: "60분", count: 16, price: 480000, per: 30000, months: 2 },
+    ];
+
+    // 무제한권 판정. Firestore에 저장된 새 필드(unlimited)뿐 아니라 예전 문서(product_id/이름)도 함께 본다.
+    function isUnlimitedPass(p) {
+      return Boolean(
+        p && (
+          p.unlimited === true ||
+          p.pass_id === "reg-unlimited" || p.pass_id === "seq-unlimited" ||
+          p.product_id === "reg-unlimited" || p.product_id === "seq-unlimited" ||
+          /무제한/.test(String(p.name || p.pass_name || p.label || ""))
+        )
+      );
+    }
+
+    function passProductName(prod) {
+      if (!prod) return "";
+      return prod.unlimited ? (prod.label || `${prod.track} 무제한`) : `${prod.track} ${prod.count}회`;
+    }
+
+    function passRemainingLabel(p) {
+      return isUnlimitedPass(p) ? "무제한" : `${p.remaining_count || 0}/${p.total_count || 0}회`;
+    }
+
+    // 무제한권 동시 예약 최대 3건
+    const UNLIMITED_MAX_ACTIVE_BOOKINGS = 3;
+    const UNLIMITED_LIMIT_MSG = "무제한권은 동시에 최대 3개 수업까지 예약할 수 있습니다.";
+
+    // classId(`{program}_{YYYY-MM-DD}_{HH:MM}`)에서 수업 시작 시각(ms)을 꺼낸다.
+    function classIdStartMs(classId) {
+      const m = /^[^_]+_(\d{4}-\d{2}-\d{2})_(\d{2}:\d{2})$/.exec(String(classId || ""));
+      if (!m) return null;
+      return classDateTime(m[1], m[2]).getTime();
+    }
 
     const DEFAULT_NOTICE_HANDSTAND = "정규반(100–120분)은 수업 시작 시간에 입장하고, 시퀀스반(60분)은 시작 1시간 뒤에 입장합니다. 신규 등록은 월초(1일) 시작만 가능해요.";
     const DEFAULT_NOTICE_FUNCTIONAL = "펑셔널 요가는 60분 수업으로 시작 시간에 맞춰 입장해 주세요. 토·일 교차 수강 가능하며, 이월 및 환불은 불가합니다.";
@@ -1115,7 +1152,7 @@
     // bookClass에서 `starts_at <= 수업일 <= expires_at`으로 판단하므로, 미래 시작일 수강권
     // 회원도 미리 로그인해 수업예약 탭에서 자기 시작월 달력을 보고 예약할 수 있어야 한다.
     function passUsableToday(p, today = todayStr()) {
-      return p.status === "active" && (p.remaining_count || 0) > 0 &&
+      return p.status === "active" && (isUnlimitedPass(p) || (p.remaining_count || 0) > 0) &&
         (!p.expires_at || p.expires_at >= today);
     }
     function thisMonthStr() { const p = kstParts(); return `${p.year}-${p.month}`; }
@@ -1386,7 +1423,7 @@
           (p) =>
             passMatches(p) &&
             p.status === "active" &&
-            (p.remaining_count || 0) > 0 &&
+            (isUnlimitedPass(p) || (p.remaining_count || 0) > 0) &&
             (p.starts_at || "0000-00-00") <= dateStr &&
             (p.expires_at || "9999-12-31") >= dateStr
         )
@@ -1396,12 +1433,28 @@
         const future = passes
           .filter(
             (p) =>
-              passMatches(p) && p.status === "active" && (p.remaining_count || 0) > 0 &&
+              passMatches(p) && p.status === "active" && (isUnlimitedPass(p) || (p.remaining_count || 0) > 0) &&
               (p.starts_at || "") > dateStr
           )
           .sort((a, b) => (a.starts_at || "").localeCompare(b.starts_at || ""))[0];
         if (future) throw new Error(`보유하신 ${passLabel(future)} 수강권은 ${future.starts_at}부터 예약 가능해요.`);
         throw new Error(`사용 가능한 ${passProgramLabel} 수강권이 없어요.`);
+      }
+
+      const usingUnlimited = isUnlimitedPass(eligible);
+      if (usingUnlimited) {
+        // 무제한권: 아직 시작하지 않은 예정된 예약(예약·대기)이 3건 이상이면 막는다.
+        const mine = await listDocs("bookings", [["memberId", "==", memberId]]);
+        const nowMs = Date.now();
+        const upcoming = mine.filter((b) => {
+          if (!["reserved", "waitlist"].includes(b.status)) return false;
+          if (b.program && b.program !== program) return false;
+          const startMs = classIdStartMs(b.classId);
+          return startMs !== null && startMs > nowMs;
+        });
+        if (upcoming.length >= UNLIMITED_MAX_ACTIVE_BOOKINGS) {
+          throw new Error(UNLIMITED_LIMIT_MSG);
+        }
       }
 
       const bookedTrack = passLabel(eligible);
@@ -1419,7 +1472,11 @@
         if (bNow.exists() && ["reserved", "waitlist", "attended"].includes(bNow.data().status)) {
           throw new Error("이미 예약(또는 대기) 중인 수업이에요.");
         }
-        if (!pNow.exists() || (pNow.data().remaining_count || 0) <= 0) {
+        if (!pNow.exists() || pNow.data().status !== "active") {
+          throw new Error(`사용 가능한 ${passProgramLabel} 수강권이 없어요.`);
+        }
+        const unlimited = isUnlimitedPass(pNow.data()) || usingUnlimited;
+        if (!unlimited && (pNow.data().remaining_count || 0) <= 0) {
           throw new Error(`사용 가능한 ${passProgramLabel} 수강권이 없어요.`);
         }
 
@@ -1441,7 +1498,7 @@
           booked_count: isFull ? booked : booked + 1,
           waitlist_count: isFull ? wait + 1 : wait,
         });
-        if (!isFull) {
+        if (!isFull && !unlimited) {
           tx.update(passRef, { remaining_count: (pNow.data().remaining_count || 0) - 1 });
         }
 
@@ -1497,7 +1554,7 @@
         tx.update(bRef, { status: "cancelled" });
         if (wasReserved) {
           booked = Math.max(0, booked - 1);
-          if (pNow && pNow.exists()) {
+          if (pNow && pNow.exists() && !isUnlimitedPass(pNow.data())) {
             tx.update(doc(db, "passes", data.passId), { remaining_count: (pNow.data().remaining_count || 0) + 1 });
           }
         } else {
@@ -1507,14 +1564,16 @@
         // 대기 1번 자동 승격
         if (wasReserved && wNow && wNow.exists() && wNow.data().status === "waitlist") {
           if (!wPass || wPass.exists()) {
-            const usable = !wPass || (wPass.data().remaining_count || 0) > 0;
+            const wData = wPass ? wPass.data() : null;
+            const wUnlimited = isUnlimitedPass(wData);
+            const usable = !wPass || wUnlimited || (wData.remaining_count || 0) > 0;
             if (usable) {
               tx.update(wRef, { status: "reserved" });
               booked += 1;
               wait = Math.max(0, wait - 1);
-              if (wPass && wPass.exists()) {
+              if (wPass && wPass.exists() && !wUnlimited) {
                 tx.update(doc(db, "passes", waitCandidate.passId), {
-                  remaining_count: (wPass.data().remaining_count || 0) - 1,
+                  remaining_count: (wData.remaining_count || 0) - 1,
                 });
               }
             }
@@ -1694,7 +1753,7 @@
       if (!cSnap.exists()) throw new Error("이미 삭제되었거나 없는 수업이에요.");
       const bookings = await listDocs("bookings", [["classId", "==", classId]]);
 
-      // 예약완료(reserved) 예약은 수강권 횟수를 복구하고, 모든 연결 예약 문서는 정리한다.
+      // 예약완료(reserved) 예약은 수강권 횟수를 복구하고(무제한권 제외), 모든 연결 예약 문서는 정리한다.
       const restoreByPass = {};
       let restored = 0;
       let cleared = 0;
@@ -1702,7 +1761,6 @@
         if (b.status !== "cancelled") cleared += 1;
         if (b.status === "reserved" && b.passId) {
           restoreByPass[b.passId] = (restoreByPass[b.passId] || 0) + 1;
-          restored += 1;
         }
       }
 
@@ -1710,7 +1768,9 @@
       for (const [passId, count] of Object.entries(restoreByPass)) {
         const pSnap = await getDoc(doc(db, "passes", passId));
         if (!pSnap.exists()) continue;
+        if (isUnlimitedPass(pSnap.data())) continue;
         passUpdates.push({ passId, remaining: (pSnap.data().remaining_count || 0) + count });
+        restored += count;
       }
 
       const batch = writeBatch(db);
@@ -1779,7 +1839,7 @@
       if (bk.status === "reserved" && status === "cancelled" && bk.passId) {
         const pRef = doc(db, "passes", bk.passId);
         const pSnap = await getDoc(pRef);
-        if (pSnap.exists()) {
+        if (pSnap.exists() && !isUnlimitedPass(pSnap.data())) {
           await updateDoc(pRef, { remaining_count: (pSnap.data().remaining_count || 0) + 1 });
         }
       }
@@ -1812,11 +1872,12 @@
           memberId: mRef.id, program, track: prod.track,
           product_id: prod.id, price: prod.price,
           total_count: prod.count, remaining_count: prod.count,
+          unlimited: Boolean(prod.unlimited),
           starts_at: startsAt, expires_at: exp, status: "active", created_at: now,
         });
         await addDoc(collection(db, "sales"), {
           program, sale_date: todayStr(), member_name: name.trim(),
-          title: `${prod.track} ${prod.count}회`, amount: prod.price,
+          title: passProductName(prod), amount: prod.price,
           payment_method: "계좌이체", memo: "회원 등록 자동 기록", created_at: now,
         });
       }
@@ -1916,30 +1977,31 @@
     const PASS_SESSION_PRICE = { "정규반": 70000, "시퀀스반": 45000 };
 
     function passUsable(p, today = todayStr()) {
-      return p.status === "active" && (p.remaining_count || 0) > 0 &&
+      return p.status === "active" && (isUnlimitedPass(p) || (p.remaining_count || 0) > 0) &&
         (!p.expires_at || p.expires_at >= today);
     }
 
     function passStatusInfo(p) {
       if (p.status === "refunded") return { label: "환불 완료", cls: "badge-red" };
       if (p.status === "expired") return { label: "만료됨", cls: "badge-red" };
-      if ((p.remaining_count || 0) <= 0) return { label: "횟수 소진", cls: "" };
       if (p.expires_at && p.expires_at < todayStr()) return { label: "기간 만료", cls: "badge-red" };
+      if (!isUnlimitedPass(p) && (p.remaining_count || 0) <= 0) return { label: "횟수 소진", cls: "" };
       return { label: "사용 중", cls: "badge-green" };
     }
 
     function passShortLabel(p) {
       const st = passStatusInfo(p);
-      return `${p.track} (${p.remaining_count || 0}/${p.total_count}회${st.label === "사용 중" ? "" : ` · ${st.label}`})`;
+      return `${p.track} (${passRemainingLabel(p)}${st.label === "사용 중" ? "" : ` · ${st.label}`})`;
     }
 
     function passProduct(p) {
       if (p.product_id) {
-        const byId = PASS_PRODUCTS.find((x) => x.id === p.product_id);
+        const byId = PASS_PRODUCTS.find((x) => x.id === p.product_id) ||
+          LEGACY_PASS_PRODUCTS.find((x) => x.id === p.product_id);
         if (byId) return byId;
       }
       return PASS_PRODUCTS.find(
-        (x) => x.program === p.program && x.track === p.track && Number(x.count) === Number(p.total_count)
+        (x) => !x.unlimited && x.program === p.program && x.track === p.track && Number(x.count) === Number(p.total_count)
       ) || null;
     }
 
@@ -1951,6 +2013,10 @@
 
     function passSessionPrice(p) {
       const prod = passProduct(p);
+      if (isUnlimitedPass(p)) {
+        if (PASS_SESSION_PRICE[p.track]) return PASS_SESSION_PRICE[p.track];
+        return prod ? Math.round(prod.price / 8) : 0;
+      }
       const total = Number(p.total_count) || 0;
       if (total <= 1) return passPaidAmount(p); // 1회권·체험권은 원결제액 기준
       if (p.program === "functional") return 35000;
@@ -1958,17 +2024,33 @@
       return prod ? Math.round(prod.price / Math.max(1, prod.count)) : 0;
     }
 
+    // 무제한권 이용 횟수: 이 수강권으로 출석/결석 처리된 예약 + 이미 시작한 지난 예약(예약완료 상태로 남은 것)
+    function countUsedSessionsForPass(pass) {
+      const nowMs = Date.now();
+      let used = 0;
+      for (const [classId, list] of Object.entries(state.admin?.bookings_by_class || {})) {
+        const startMs = classIdStartMs(classId);
+        for (const b of list) {
+          if (b.passId !== pass.id) continue;
+          if (b.status === "attended" || b.status === "noshow") used += 1;
+          else if (b.status === "reserved" && startMs !== null && startMs <= nowMs) used += 1;
+        }
+      }
+      return used;
+    }
+
     function calcRefund(p) {
       const paid = passPaidAmount(p);
+      const unlimited = isUnlimitedPass(p);
       const total = Number(p.total_count) || 0;
       const remaining = Math.max(0, Number(p.remaining_count) || 0);
-      const used = Math.max(0, total - remaining);
+      const used = unlimited ? countUsedSessionsForPass(p) : Math.max(0, total - remaining);
       const unit = passSessionPrice(p);
       const deduction = used * unit;
       const remainder = Math.max(0, paid - deduction);
       const penalty = Math.round(remainder * 0.1);
       const suggested = Math.max(0, remainder - penalty);
-      return { paid, total, remaining, used, unit, deduction, remainder, penalty, suggested };
+      return { paid, total, remaining, used, unit, deduction, remainder, penalty, suggested, unlimited };
     }
 
     function futureBookingsForPass(pass) {
@@ -2025,9 +2107,12 @@
             const pSnap = await getDoc(pRef);
             if (!pSnap.exists()) continue;
             const pd = pSnap.data();
-            if (pd.status !== "active" || (pd.remaining_count || 0) <= 0) continue;
+            const pdUnlimited = isUnlimitedPass(pd);
+            if (pd.status !== "active" || (!pdUnlimited && (pd.remaining_count || 0) <= 0)) continue;
             await updateDoc(doc(db, "bookings", cand.id), { status: "reserved" });
-            await updateDoc(pRef, { remaining_count: (pd.remaining_count || 0) - 1 });
+            if (!pdUnlimited) {
+              await updateDoc(pRef, { remaining_count: (pd.remaining_count || 0) - 1 });
+            }
             booked += 1;
             wait = Math.max(0, wait - 1);
             promoted += 1;
@@ -2148,6 +2233,7 @@
         memberId, program: prod.program, track: prod.track,
         product_id: prod.id, price: prod.price,
         total_count: prod.count, remaining_count: prod.count,
+        unlimited: Boolean(prod.unlimited),
         starts_at: startsAt, expires_at: exp,
         status: "active", created_at: now,
       });
@@ -2155,12 +2241,12 @@
         const m = mSnap.data();
         await addDoc(collection(db, "sales"), {
           program: m.program || prod.program, sale_date: todayStr(), member_name: m.name,
-          title: `${prod.track} ${prod.count}회`, amount: prod.price,
+          title: passProductName(prod), amount: prod.price,
           payment_method: "계좌이체", memo: "수강권 발급 자동 기록", created_at: now,
         });
       }
       return {
-        message: `${prod.track} ${prod.count}회 발급 완료${isFunc ? ` · ${startsAt.slice(5)}~${exp.slice(5)}` : ""}`,
+        message: `${passProductName(prod)} 발급 완료${isFunc || prod.unlimited ? ` · ${startsAt.slice(5)}~${exp.slice(5)}` : ""}`,
       };
     }
 
@@ -2168,6 +2254,7 @@
       const pRef = doc(db, "passes", passId);
       const pSnap = await getDoc(pRef);
       if (!pSnap.exists()) throw new Error("수강권을 찾을 수 없어요.");
+      if (isUnlimitedPass(pSnap.data())) throw new Error("무제한권은 횟수를 조정할 수 없어요.");
       const next = Math.max(0, (pSnap.data().remaining_count || 0) + delta);
       await updateDoc(pRef, { remaining_count: next });
       return { remaining_count: next };
@@ -2219,18 +2306,19 @@
         memberId, program: ap.program, track: prod.track,
         product_id: prod.id, price: prod.price,
         total_count: prod.count, remaining_count: prod.count,
+        unlimited: Boolean(prod.unlimited),
         starts_at: startsAt, expires_at: exp,
         status: "active", created_at: now,
       });
       await addDoc(collection(db, "sales"), {
         program: ap.program, sale_date: todayStr(), member_name: ap.name,
-        title: `${prod.track} ${prod.count}회`, amount: prod.price,
+        title: passProductName(prod), amount: prod.price,
         payment_method: ap.payment_method || "계좌이체",
         memo: "신규 신청 승인 자동 기록", created_at: now,
       });
       await updateDoc(aRef, { status: "approved", ...(isFunc ? { approved_start_date: startsAt } : {}) });
       return {
-        message: `${ap.name} 님 승인 완료 · ${prod.track} ${prod.count}회${isFunc ? ` (${startsAt.slice(5)}~${exp.slice(5)})` : ""}`,
+        message: `${ap.name} 님 승인 완료 · ${passProductName(prod)}${isFunc || prod.unlimited ? ` (${startsAt.slice(5)}~${exp.slice(5)})` : ""}`,
       };
     }
 
@@ -2251,7 +2339,7 @@
             el("strong", { text: `${app.name} · ${app.phone}` }),
             el("div", {
               class: "sub-text",
-              text: `${prod ? `${prod.track} ${prod.count}회 (${formatWon(prod.price)})` : app.product_id} · 신청일 ${app.created_at || "-"}`,
+              text: `${prod ? `${passProductName(prod)} (${formatWon(prod.price)})` : app.product_id} · 신청일 ${app.created_at || "-"}`,
             }),
             el("div", { class: "sub-text", text: "이 신청 내역을 삭제할까요? 이미 발급된 수강권·회원 정보는 유지됩니다." }),
             el("div", { class: "sub-text", text: "되돌릴 수 없어요." }),
@@ -2445,6 +2533,7 @@
               });
               cancelCount += 1;
               if (b.status === "reserved" && b.passId && passSnapById[b.passId]?.exists()) {
+                if (isUnlimitedPass(passSnapById[b.passId].data())) continue;
                 restoreByPass[b.passId] = (restoreByPass[b.passId] || 0) + 1;
                 restoreCount += 1;
               }
@@ -3074,7 +3163,7 @@
           (p) =>
             p.program === program &&
             p.status === "active" &&
-            (p.remaining_count || 0) > 0 &&
+            (isUnlimitedPass(p) || (p.remaining_count || 0) > 0) &&
             (p.starts_at || "0000-00-00") <= dateStr &&
             (p.expires_at || "9999-12-31") >= dateStr &&
             (isFunctional || p.track === track)
@@ -3096,7 +3185,7 @@
         if (bNow.exists() && ["reserved", "waitlist", "attended"].includes(bNow.data().status)) {
           throw new Error("이미 이 수업 명단에 있는 회원이에요.");
         }
-        if (!pNow.exists() || pNow.data().status !== "active" || (pNow.data().remaining_count || 0) <= 0) {
+        if (!pNow.exists() || pNow.data().status !== "active" || (!isUnlimitedPass(pNow.data()) && (pNow.data().remaining_count || 0) <= 0)) {
           throw new Error("유효 수강권이 없어요. 수강권 발급 후 추가해 주세요.");
         }
         const c = cNow.data();
@@ -3117,15 +3206,16 @@
           booked_count: isFull ? booked : booked + 1,
           waitlist_count: isFull ? wait + 1 : wait,
         });
-        if (!isFull) {
+        const unlimited = isUnlimitedPass(pNow.data()) || isUnlimitedPass(eligible);
+        if (!isFull && !unlimited) {
           tx.update(passRef, { remaining_count: (pNow.data().remaining_count || 0) - 1 });
         }
-        const left = (pNow.data().remaining_count || 0) - (isFull ? 0 : 1);
+        const left = (pNow.data().remaining_count || 0) - (isFull || unlimited ? 0 : 1);
         return {
           status,
           message: isFull
             ? `${member.name} 님을 예약 대기에 추가했어요.`
-            : `${member.name} 님 명단 추가 · ${bookedTrack} (잔여 ${left}회)`,
+            : `${member.name} 님 명단 추가 · ${bookedTrack} (${unlimited ? "무제한" : `잔여 ${left}회`})`,
         };
       });
     }
@@ -3202,7 +3292,7 @@
             (p) =>
               p.program === program &&
               p.status === "active" &&
-              (p.remaining_count || 0) > 0 &&
+              (isUnlimitedPass(p) || (p.remaining_count || 0) > 0) &&
               (p.starts_at || "0000-00-00") <= cls.date &&
               (p.expires_at || "9999-12-31") >= cls.date
           )
@@ -3246,7 +3336,7 @@
                         openRosterModal(freshCls, freshList);
                       }),
                     },
-                    [isFunc ? `추가 (${ps.track} ${ps.remaining_count}회 남음)` : `${key} 추가 (${ps.remaining_count}회 남음)`]
+                    [isFunc ? `추가 (${ps.track} ${isUnlimitedPass(ps) ? "무제한" : `${ps.remaining_count}회 남음`})` : `${key} 추가 (${isUnlimitedPass(ps) ? "무제한" : `${ps.remaining_count}회 남음`})`]
                   )
                 )
               ),
@@ -3302,7 +3392,7 @@
             el("span", {
               class: `badge ${usablePasses.length ? "badge-yellow" : ""}`,
               text: usablePasses.length
-                ? usablePasses.map((p) => `${p.track} ${p.remaining_count}회`).join(" · ")
+                ? usablePasses.map((p) => isUnlimitedPass(p) ? `${p.track} 무제한` : `${p.track} ${p.remaining_count}회`).join(" · ")
                 : allPasses.length ? "사용 가능 수강권 없음" : "수강권 없음",
             }),
           ]),
@@ -3315,12 +3405,12 @@
           card.appendChild(
             el("div", { style: "display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px dashed var(--border);" }, [
               el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;" }, [
-                el("span", { style: "font-size:13px;min-width:0;word-break:break-word;", text: `${p.track} (${p.remaining_count || 0}/${p.total_count}회 · ${p.starts_at || "-"} ~ ${p.expires_at || "-"})` }),
+                el("span", { style: "font-size:13px;min-width:0;word-break:break-word;", text: `${p.track} (${passRemainingLabel(p)} · ${p.starts_at || "-"} ~ ${p.expires_at || "-"})` }),
                 el("span", { class: `badge ${st.cls}`, style: "font-size:11px;padding:2px 8px;", text: st.label }),
               ]),
               el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;" }, [
-                terminal ? null : el("button", { class: "btn btn-sm", style: "flex:1;", onClick: () => guard(async () => { await adminAdjustPass(p.id, -1); await refreshAll(); }) }, ["-1"]),
-                terminal ? null : el("button", { class: "btn btn-sm", style: "flex:1;", onClick: () => guard(async () => { await adminAdjustPass(p.id, 1); await refreshAll(); }) }, ["+1"]),
+                terminal || isUnlimitedPass(p) ? null : el("button", { class: "btn btn-sm", style: "flex:1;", onClick: () => guard(async () => { await adminAdjustPass(p.id, -1); await refreshAll(); }) }, ["-1"]),
+                terminal || isUnlimitedPass(p) ? null : el("button", { class: "btn btn-sm", style: "flex:1;", onClick: () => guard(async () => { await adminAdjustPass(p.id, 1); await refreshAll(); }) }, ["+1"]),
                 el("button", { class: "btn btn-sm btn-dark", style: "flex:1;", onClick: () => openManagePassModal(m, p) }, ["관리"]),
               ]),
             ])
@@ -3345,7 +3435,7 @@
       const prodSel = el("select", {}, [
         el("option", { value: "", text: "수강권 나중에 발급" }),
         ...(state.admin?.products || []).map((p) =>
-          el("option", { value: p.id, text: `${p.track} ${p.count}회 (${formatWon(p.price)})` })
+          el("option", { value: p.id, text: `${passProductName(p)} (${formatWon(p.price)})` })
         ),
       ]);
       let desiredStart = nextFunctionalClassDate();
@@ -3406,7 +3496,7 @@
     function openGrantPassModal(member) {
       const isFunc = state.program === "functional";
       const prodSel = el("select", {}, (state.admin?.products || []).map((p) =>
-        el("option", { value: p.id, text: `${p.track} ${p.count}회 (${formatWon(p.price)})` })
+        el("option", { value: p.id, text: `${passProductName(p)} (${formatWon(p.price)})` })
       ));
       let desiredStart = nextFunctionalClassDate();
       const picker = isFunc
@@ -3482,7 +3572,7 @@
                 el("label", { text: "수강권 기간 (시작일 · 종료일)" }),
                 ...passRows.map(({ pass, startIn, endIn }) =>
                   el("div", { style: "display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px dashed var(--border);" }, [
-                    el("span", { class: "sub-text", style: "font-weight:600;color:var(--text);", text: `${pass.track} (${pass.remaining_count || 0}/${pass.total_count}회)` }),
+                    el("span", { class: "sub-text", style: "font-weight:600;color:var(--text);", text: `${pass.track} (${isUnlimitedPass(pass) ? "무제한" : `${pass.remaining_count || 0}/${pass.total_count}회`})` }),
                     el("div", { style: "display:flex;gap:8px;align-items:flex-end;" }, [
                       dateCol("시작일", startIn),
                       dateCol("종료일", endIn),
@@ -3534,7 +3624,7 @@
 
     function openDeleteMemberConfirm(member) {
       const passes = member.passes || [];
-      const activeCount = passes.filter((p) => (p.remaining_count || 0) > 0).length;
+      const activeCount = passes.filter((p) => passUsable(p)).length;
       openModal(
         el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
           el("div", { class: "section-head" }, [
@@ -3580,10 +3670,10 @@
       box.appendChild(
         el("div", { class: "card", style: "gap:6px;" }, [
           el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;" }, [
-            el("strong", { text: `${pass.track} ${pass.total_count}회` }),
+            el("strong", { text: `${pass.track} ${isUnlimitedPass(pass) ? "무제한" : `${pass.total_count}회`}` }),
             el("span", { class: `badge ${st.cls}`, text: st.label }),
           ]),
-          el("div", { class: "sub-text", text: `잔여 ${pass.remaining_count || 0}회 / 총 ${pass.total_count}회 · ${pass.starts_at || "-"} ~ ${pass.expires_at || "-"}` }),
+          el("div", { class: "sub-text", text: isUnlimitedPass(pass) ? `무제한 · ${pass.starts_at || "-"} ~ ${pass.expires_at || "-"}` : `잔여 ${pass.remaining_count || 0}회 / 총 ${pass.total_count}회 · ${pass.starts_at || "-"} ~ ${pass.expires_at || "-"}` }),
           el("div", { class: "sub-text", text: `결제 원가 ${fmtNum(calc.paid)}원 · 1회 정가 ${fmtNum(calc.unit)}원` }),
           future.length ? el("div", { class: "sub-text", text: `아직 시작하지 않은 미래 예약 ${future.length}건(예약 ${future.filter((b) => b.status === "reserved").length} · 대기 ${future.filter((b) => b.status === "waitlist").length})` }) : null,
           pass.status === "expired" && pass.expired_at ? el("div", { class: "sub-text", text: `만료 처리 ${pass.expired_at}` }) : null,
@@ -3645,6 +3735,7 @@
             line("위약금 10%", `-${fmtNum(calc.penalty)}원`),
             el("div", { class: "divider" }),
             line("권장 환불액", `${fmtNum(calc.suggested)}원`, true),
+            calc.unlimited ? el("div", { class: "sub-text", text: "무제한권은 이용(출석) 횟수 × 1회 정가로 차감한 예상 금액이에요. 아래에서 금액을 직접 수정할 수 있어요." }) : null,
           ])
         );
 
@@ -3708,8 +3799,8 @@
             el("button", { class: "btn btn-sm", onClick: () => openManagePassModal(member, pass) }, ["돌아가기"]),
           ]),
           el("div", { class: "card", style: "gap:6px;" }, [
-            el("strong", { text: `${member.name} 님 · ${pass.track} (잔여 ${pass.remaining_count || 0}/${pass.total_count}회)` }),
-            el("div", { class: "sub-text", text: `수강권을 지금(${todayStr()}) 만료 처리해요. 잔여 횟수는 0으로 정리되고, 회원 화면에서 이 수강권으로 예약할 수 없어요.` }),
+            el("strong", { text: `${member.name} 님 · ${pass.track} (${isUnlimitedPass(pass) ? "무제한" : `잔여 ${pass.remaining_count || 0}/${pass.total_count}회`})` }),
+            el("div", { class: "sub-text", text: isUnlimitedPass(pass) ? `수강권을 지금(${todayStr()}) 만료 처리해요. 만료되면 회원 화면에서 이 수강권으로 예약할 수 없어요.` : `수강권을 지금(${todayStr()}) 만료 처리해요. 잔여 횟수는 0으로 정리되고, 회원 화면에서 이 수강권으로 예약할 수 없어요.` }),
             el("div", { class: "sub-text", text: describeFutureBookings(future) }),
             el("div", { class: "sub-text", text: "매출 기록은 그대로 남아요. 되돌릴 수 없어요." }),
           ]),
@@ -3738,7 +3829,7 @@
           ]),
           el("div", { class: "card", style: "gap:6px;" }, [
             el("strong", { text: `${member.name} 님 · ${pass.track} 환불 ${formatWon(amount)}` }),
-            el("div", { class: "sub-text", text: `잔여 ${pass.remaining_count || 0}회는 0으로 정리되고 상태가 '환불 완료'로 바뀌어요.` }),
+            el("div", { class: "sub-text", text: isUnlimitedPass(pass) ? "수강권이 '환불 완료'로 정리돼요." : `잔여 ${pass.remaining_count || 0}회는 0으로 정리되고 상태가 '환불 완료'로 바뀌어요.` }),
             el("div", { class: "sub-text", text: "회원의 '내 신청 내역'에는 기존 승인 이력은 그대로 두고 '환불 완료' 이력이 새로 추가돼요." }),
             el("div", { class: "sub-text", text: describeFutureBookings(future) }),
             el("div", { class: "sub-text", text: amount > 0 ? `매출에 ${fmtNum(-amount)}원을 오늘 날짜로 기록해 합계에서 차감해요.` : "환불 금액이 0원이라 매출 차감 기록은 추가하지 않아요." }),
@@ -3807,7 +3898,7 @@
             el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
           ]),
             el("div", { class: "card", style: "gap:6px;" }, [
-            el("strong", { text: `${prod.track} ${prod.count}회 (${formatWon(prod.price)})` }),
+            el("strong", { text: `${passProductName(prod)} (${formatWon(prod.price)})` }),
             el("div", { class: "sub-text", text: `결제: ${app.payment_method || "계좌이체"} · 신청일 ${app.created_at || "-"}` }),
             el("div", { class: "sub-text", text: `단톡방 초대: ${app.group_chat_invite || "-"}` }),
             isFunctionalClassDate(desired)
@@ -3864,7 +3955,7 @@
             ]),
             el("div", {
               class: "sub-text",
-              text: `${prod ? `${prod.track} ${prod.count}회 (${formatWon(prod.price)})` : a.product_id}${desiredText} · 결제: ${a.payment_method || "계좌이체"}`,
+              text: `${prod ? `${passProductName(prod)} (${formatWon(prod.price)})` : a.product_id}${desiredText} · 결제: ${a.payment_method || "계좌이체"}`,
             }),
             a.experience ? el("div", { class: "sub-text", text: `메모: ${a.experience}` }) : null,
             a.group_chat_invite ? el("div", { class: "sub-text", text: `단톡방 초대: ${a.group_chat_invite}` }) : null,
@@ -4202,7 +4293,7 @@
     // 회원 로그인이 없는 순수 강사 미리보기에서만 둘 다 보여 준다.
     function handstandTracksForClass(classDate) {
       const passes = (state.me?.passes || []).filter(
-        (p) => p.program === "handstand" && p.status === "active" && (p.remaining_count || 0) > 0
+        (p) => p.program === "handstand" && p.status === "active" && (isUnlimitedPass(p) || (p.remaining_count || 0) > 0)
       );
       if (state.previewAsMember && !(state.me?.member && passes.length > 0)) return { normal: true, seq: true };
       const usableForDate = (p) =>
@@ -4453,7 +4544,7 @@
                 ]),
                 el("span", { class: "sub-text", text: `${p.starts_at || "-"} ~ ${p.expires_at || "-"}` }),
               ]),
-              el("div", { class: "class-time", text: `잔여 ${p.remaining_count || 0}회 / 총 ${p.total_count}회` }),
+              el("div", { class: "class-time", text: isUnlimitedPass(p) ? "무제한" : `잔여 ${p.remaining_count || 0}회 / 총 ${p.total_count}회` }),
               p.status === "refunded"
                 ? el("div", { class: "sub-text", text: `환불 완료 · 환불액 ${formatWon(p.refunded_amount || 0)}${p.refunded_at ? ` (${p.refunded_at})` : ""}` })
                 : p.status === "expired"
@@ -4530,8 +4621,8 @@
             onClick: () => { state.selectedProductId = p.id; render(); },
           }, [
             el("div", {}, [
-              el("strong", { text: `${p.track} ${p.count}회` }),
-              el("div", { class: "sub-text", text: `${p.duration} · 회당 ${formatWon(p.per)}` }),
+              el("strong", { text: isUnlimitedPass(p) ? (p.label || `${p.track} 무제한`) : `${p.track} ${p.count}회` }),
+              el("div", { class: "sub-text", text: isUnlimitedPass(p) ? `${p.duration} · 무제한` : `${p.duration} · 회당 ${formatWon(p.per)}` }),
               p.program === "handstand" ? el("div", { class: "sub-text", text: `유효기간 ${p.months}개월` }) : null,
             ]),
             el("strong", { text: formatWon(p.price) }),
@@ -4764,8 +4855,9 @@
             el("div", { class: "sub-text", text: "• 정규반 (100–120분): 수업 시작 시간에 입장" }),
             el("div", { class: "sub-text", text: "• 시퀀스반 (60분): 수업 시작 1시간 뒤 입장" }),
             el("div", { class: "divider" }),
-            el("div", { class: "sub-text", text: "• 정규반: 4회 240,000원 · 6회 340,000원 · 8회 440,000원 · 12회 630,000원 (회당 52,500원) · 16회 800,000원" }),
-            el("div", { class: "sub-text", text: "• 시퀀스반: 4회 150,000원 · 6회 220,000원 · 8회 280,000원 · 12회 400,000원 · 16회 480,000원" }),
+            el("div", { class: "sub-text", text: "• 정규반: 4회 240,000원 · 6회 340,000원 · 8회 440,000원 · 12회 630,000원 (회당 52,500원) · 2개월 무제한 750,000원" }),
+            el("div", { class: "sub-text", text: "• 시퀀스반: 4회 150,000원 · 6회 220,000원 · 8회 280,000원" }),
+            el("div", { class: "sub-text", text: "• 무제한권은 동시에 최대 3개 수업까지 예약 가능합니다." }),
           ])
         );
       }
@@ -4797,7 +4889,7 @@
           }),
           state.program === "functional"
             ? el("div", { class: "sub-text", text: "• 체험·1회권(원데이): 당일 환불 및 이월 불가" })
-            : null,
+            : el("div", { class: "sub-text", text: "• 무제한권 환불: 시작 후 [이용 횟수 × 1회 정가(정규반 70,000원)] 및 [잔여 금액 10% 위약금] 공제 후 환불 (유효기간 만료 시 소멸)" }),
         ])
       );
 
