@@ -561,6 +561,61 @@
       background: rgba(243, 255, 0, 0.22);
       box-shadow: none;
     }
+    .price-item.pass-static { cursor: default; }
+    .pass-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .pass-title-row > strong { min-width: 0; }
+    .badge-reco {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #111111;
+      color: #F3FF00;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.5;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    @media (prefers-color-scheme: dark) {
+      .badge-reco { background: #F3FF00; color: #111111; }
+    }
+    .pass-guide {
+      margin-top: 2px;
+      font-size: 12px;
+      line-height: 1.45;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .track-desc {
+      font-size: 12.5px;
+      line-height: 1.45;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      background: rgba(243, 255, 0, 0.22);
+      border-radius: 10px;
+      padding: 8px 10px;
+      word-break: keep-all;
+    }
+    .track-desc strong { display: block; font-weight: 700; }
+    .pass-group-title {
+      margin-top: 2px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: -0.01em;
+    }
 
     .seg-tabs {
       display: grid;
@@ -1084,13 +1139,62 @@
       return prod.unlimited ? (prod.label || `${prod.track} 무제한`) : `${prod.track} ${prod.count}회`;
     }
 
+    // 핸드스탠드 수강권별 한 줄 추천 대상 안내와 8회권 추천 배지
+    const PASS_GUIDE_TEXT = {
+      "reg-4": "자주 오기 힘드신 분",
+      "reg-6": "부담 없이 경험해 보고 싶으신 분",
+      "reg-8": "매주 1회 연습 · 권장",
+      "reg-unlimited": "언제든 연습하고 싶으신 분",
+      "seq-4": "자주 오기 힘드신 분",
+      "seq-6": "부담 없이 경험해 보고 싶으신 분",
+      "seq-8": "매주 1회 연습 · 권장",
+    };
+    function passGuideText(p) { return p && PASS_GUIDE_TEXT[p.id] ? PASS_GUIDE_TEXT[p.id] : ""; }
+    function isRecommendedPass(p) { return Boolean(p && (p.id === "reg-8" || p.id === "seq-8")); }
+
+    // 정규반·시퀀스반 선택 시 상단 한 줄 설명
+    const TRACK_DESC_TEXT = {
+      "정규반": "근력·모빌리티 워밍업 + 핸드스탠드 연습이 모두 포함된 수업이에요.",
+      "시퀀스반": "모빌리티 없이 핸드스탠드 시퀀스만 집중 연습하는 수업이에요.",
+    };
+    function trackDescText(track) { return TRACK_DESC_TEXT[track] || ""; }
+
+    // 신규신청·안내 수강권 카드 공통 내용(제목+추천 배지 / 시간·회당 / 추천 대상 / 유효기간)
+    function passCardInner(p, program) {
+      const guide = passGuideText(p);
+      return [
+        el("div", { class: "pass-title-row" }, [
+          el("strong", { text: isUnlimitedPass(p) ? (p.label || `${p.track} 무제한`) : `${p.track} ${p.count}회` }),
+          isRecommendedPass(p) ? el("span", { class: "badge badge-reco", text: "추천" }) : null,
+        ]),
+        el("div", { class: "sub-text", text: isUnlimitedPass(p) ? `${p.duration} · 무제한` : `${p.duration} · 회당 ${formatWon(p.per)}` }),
+        guide ? el("div", { class: "pass-guide", text: guide }) : null,
+        (program || p.program) === "handstand" ? el("div", { class: "sub-text", text: `유효기간 ${p.months}개월` }) : null,
+      ];
+    }
+
+    // 안내 탭 반 구성 카드: 정규반·시퀀스반 수강권 카드 목록(배지·한 줄 가이드 포함)
+    function handstandPassGuideNodes(products) {
+      const nodes = [];
+      for (const [track, dur] of [["정규반", "100–120분"], ["시퀀스반", "60분"]]) {
+        const list = products.filter((p) => p.track === track);
+        if (!list.length) continue;
+        nodes.push(el("div", { class: "pass-group-title", text: `${track} 수강권 · ${dur}` }));
+        for (const p of list) {
+          nodes.push(
+            el("div", { class: "price-item pass-static" }, [
+              el("div", {}, passCardInner(p, "handstand")),
+              el("strong", { text: formatWon(p.price) }),
+            ])
+          );
+        }
+      }
+      return nodes;
+    }
+
     function passRemainingLabel(p) {
       return isUnlimitedPass(p) ? "무제한" : `${p.remaining_count || 0}/${p.total_count || 0}회`;
     }
-
-    // 무제한권 동시 예약 최대 3건
-    const UNLIMITED_MAX_ACTIVE_BOOKINGS = 3;
-    const UNLIMITED_LIMIT_MSG = "무제한권은 동시에 최대 3개 수업까지 예약할 수 있습니다.";
 
     // classId(`{program}_{YYYY-MM-DD}_{HH:MM}`)에서 수업 시작 시각(ms)을 꺼낸다.
     function classIdStartMs(classId) {
@@ -1461,20 +1565,6 @@
       }
 
       const usingUnlimited = isUnlimitedPass(eligible);
-      if (usingUnlimited) {
-        // 무제한권: 아직 시작하지 않은 예정된 예약(예약·대기)이 3건 이상이면 막는다.
-        const mine = await listDocs("bookings", [["memberId", "==", memberId]]);
-        const nowMs = Date.now();
-        const upcoming = mine.filter((b) => {
-          if (!["reserved", "waitlist"].includes(b.status)) return false;
-          if (b.program && b.program !== program) return false;
-          const startMs = classIdStartMs(b.classId);
-          return startMs !== null && startMs > nowMs;
-        });
-        if (upcoming.length >= UNLIMITED_MAX_ACTIVE_BOOKINGS) {
-          throw new Error(UNLIMITED_LIMIT_MSG);
-        }
-      }
 
       const bookedTrack = passLabel(eligible);
       const bookingRef = doc(db, "bookings", `${classId}__${memberId}`);
@@ -4726,7 +4816,8 @@
               class: `seg-btn ${state.applyTrackTab === "시퀀스반" ? "active" : ""}`,
               onClick: () => { state.applyTrackTab = "시퀀스반"; state.selectedProductId = "seq-4"; render(); },
             }, ["시퀀스반 (60분)"]),
-          ])
+          ]),
+          el("div", { class: "track-desc", text: trackDescText(state.applyTrackTab) })
         );
       }
 
@@ -4741,11 +4832,7 @@
             class: `price-item ${state.selectedProductId === p.id ? "selected" : ""}`,
             onClick: () => { state.selectedProductId = p.id; render(); },
           }, [
-            el("div", {}, [
-              el("strong", { text: isUnlimitedPass(p) ? (p.label || `${p.track} 무제한`) : `${p.track} ${p.count}회` }),
-              el("div", { class: "sub-text", text: isUnlimitedPass(p) ? `${p.duration} · 무제한` : `${p.duration} · 회당 ${formatWon(p.per)}` }),
-              p.program === "handstand" ? el("div", { class: "sub-text", text: `유효기간 ${p.months}개월` }) : null,
-            ]),
+            el("div", {}, passCardInner(p, p.program)),
             el("strong", { text: formatWon(p.price) }),
           ])
         );
@@ -4970,14 +5057,22 @@
           ])
         );
       } else {
+        const handstandProducts = (data.products || []).filter((p) => (p.program || "handstand") === "handstand");
         main.appendChild(
           el("div", { class: "card" }, [
             el("strong", { text: "반 구성 & 입장 안내" }),
+            el("div", { class: "track-desc" }, [
+              el("strong", { text: "정규반 (100–120분)" }),
+              el("div", { text: TRACK_DESC_TEXT["정규반"] }),
+            ]),
+            el("div", { class: "track-desc" }, [
+              el("strong", { text: "시퀀스반 (60분)" }),
+              el("div", { text: TRACK_DESC_TEXT["시퀀스반"] }),
+            ]),
             el("div", { class: "sub-text", text: "• 정규반 (100–120분): 수업 시작 시간에 입장" }),
             el("div", { class: "sub-text", text: "• 시퀀스반 (60분): 수업 시작 1시간 뒤 입장" }),
             el("div", { class: "divider" }),
-            el("div", { class: "sub-text", text: "• 정규반: 4회 240,000원 · 6회 340,000원 · 8회 420,000원 · 2개월 무제한 750,000원" }),
-            el("div", { class: "sub-text", text: "• 시퀀스반: 4회 160,000원 · 6회 220,000원 · 8회 260,000원" }),
+            ...handstandPassGuideNodes(handstandProducts),
           ])
         );
       }
@@ -5001,7 +5096,7 @@
           el("strong", { text: "예약 취소 · 환불 규정" }),
           el("div", { class: "sub-text", text: "• 수업 취소·변경: 수업 시작 1시간 전까지 가능 (이후 취소·노쇼 시 1회 차감)" }),
           el("div", { class: "sub-text", text: "• 2인 미만 예약 시 휴강: 수업 시작 1시간 전 확정 (취소된 예약은 수강권 1회 자동 복구)" }),
-          state.program === "functional" ? null : el("div", { class: "sub-text", text: "• 무제한권은 동시에 최대 3개 수업까지 예약 가능합니다." }),
+          state.program === "functional" ? null : el("div", { class: "sub-text", text: "• 무제한권은 2개월 동안 횟수 제한 없이 자유롭게 수강할 수 있습니다." }),
           el("div", {
             class: "sub-text",
             text: state.program === "functional"
