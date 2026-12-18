@@ -103,6 +103,7 @@
       font-weight: 600;
       letter-spacing: 0.06em;
       color: var(--muted);
+      white-space: nowrap;
     }
     .program-bar {
       position: sticky;
@@ -165,6 +166,12 @@
       background: var(--accent);
       color: var(--accent-ink);
       border-color: #111111;
+    }
+
+    @media (max-width: 430px) {
+      header.topbar { padding: 12px 12px; gap: 8px; }
+      .brand { gap: 7px; }
+      .mode-btn { padding: 0 9px; font-size: 12px; min-height: 34px; }
     }
 
     main {
