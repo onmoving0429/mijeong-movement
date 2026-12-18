@@ -1521,7 +1521,7 @@
       const cur = await getDoc(ref);
       await setDoc(ref, {
         program, date, start, end, seq_start: addOneHour(start),
-        location, title: title || (program === "functional" ? "펑셔널 요가" : "핸드스탠드 무브먼트"),
+        location, title: String(title || "").trim() || (program === "functional" ? "펑셔널 요가" : "핸드스탠드 무브먼트"),
         capacity: Number(capacity || 8), status: "open",
         booked_count: cur.exists() ? cur.data().booked_count || 0 : 0,
         waitlist_count: cur.exists() ? cur.data().waitlist_count || 0 : 0,
@@ -2540,6 +2540,8 @@
     }
 
     function openAddClassModal() {
+      const defaultTitle = state.program === "functional" ? "펑셔널 요가" : "핸드스탠드 무브먼트";
+      const titleInput = el("input", { type: "text", placeholder: "수업 이름을 입력해 주세요", value: defaultTitle });
       const dateInput = el("input", { type: "date", value: state.selectedDate || todayStr() });
       const startInput = el("input", { type: "time", value: "14:00" });
       const endInput = el("input", { type: "time", value: "16:00" });
@@ -2552,6 +2554,7 @@
             el("span", { class: "section-title", text: "새 수업 추가" }),
             el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
           ]),
+          el("div", { class: "field" }, [el("label", { text: "수업 이름" }), titleInput]),
           el("div", { class: "field" }, [el("label", { text: "날짜" }), dateInput]),
           el("div", { class: "field" }, [el("label", { text: "시작 시간" }), startInput]),
           el("div", { class: "field" }, [el("label", { text: "종료 시간" }), endInput]),
@@ -2562,6 +2565,7 @@
             onClick: () => guard(async () => {
               await adminAddClass({
                 program: state.program,
+                title: titleInput.value.trim() || defaultTitle,
                 date: dateInput.value,
                 start: startInput.value,
                 end: endInput.value,
