@@ -541,10 +541,20 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       padding: 10px 12px;
       border-radius: 12px;
       border: 1px solid var(--border);
       cursor: pointer;
+    }
+    .price-item > div {
+      flex: 1;
+      min-width: 0;
+    }
+    .price-item > strong:last-child {
+      flex-shrink: 0;
+      white-space: nowrap;
+      text-align: right;
     }
     .price-item.selected {
       border: 1.5px solid #181B20;
@@ -4519,7 +4529,8 @@
           }, [
             el("div", {}, [
               el("strong", { text: `${p.track} ${p.count}회` }),
-              el("div", { class: "sub-text", text: `${p.duration} · 회당 ${formatWon(p.per)}${p.program === "handstand" ? ` · 유효기간 ${p.months}개월` : ""}` }),
+              el("div", { class: "sub-text", text: `${p.duration} · 회당 ${formatWon(p.per)}` }),
+              p.program === "handstand" ? el("div", { class: "sub-text", text: `유효기간 ${p.months}개월` }) : null,
             ]),
             el("strong", { text: formatWon(p.price) }),
           ])
