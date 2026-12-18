@@ -21,6 +21,9 @@
       --ink-card-text: #FFFFFF;
       --danger: #D9383A;
       --success: #16794F;
+      --done-bg: #DCFCE7;
+      --done-ink: #166534;
+      --done-border: #86EFAC;
       --radius: 16px;
       --tab-h: 64px;
     }
@@ -294,10 +297,15 @@
       color: #111111;
       border: 1.5px solid #111111;
     }
-    .badge-green {
+    .badge-lime {
       background: rgba(243, 255, 0, 0.22);
       color: #181B20;
       border: 1px solid rgba(210, 222, 0, 0.65);
+    }
+    .badge-green {
+      background: var(--done-bg);
+      color: var(--done-ink);
+      border: 1.5px solid var(--done-border);
     }
     .badge-red {
       background: rgba(217, 56, 58, 0.14);
@@ -310,6 +318,12 @@
       font-weight: 700;
       letter-spacing: 0.01em;
     }
+    .class-meta {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: -0.01em;
+    }
     .class-title { font-size: 16px; font-weight: 700; }
     .sub-text { font-size: 13px; color: var(--muted); }
     .card-ink .sub-text { color: rgba(255, 255, 255, 0.68); }
@@ -319,6 +333,13 @@
       gap: 8px;
       flex-wrap: wrap;
       margin-top: 4px;
+    }
+    .btn-row.btn-pair {
+      flex-wrap: nowrap;
+    }
+    .btn-row.btn-pair > .btn {
+      flex: 1 1 0;
+      min-width: 0;
     }
 
     button.btn {
@@ -355,6 +376,13 @@
       color: var(--danger);
       border-color: transparent;
     }
+    button.btn-done {
+      background: var(--done-bg);
+      color: var(--done-ink);
+      border: 1.5px solid var(--done-border);
+      cursor: default;
+    }
+    button.btn-done:active { transform: none; }
     button.btn-sm {
       min-height: 36px;
       padding: 0 10px;
@@ -620,19 +648,18 @@
     .cal-loc {
       font-size: 9.5px;
       font-weight: 600;
-      padding: 1px 4px;
-      border-radius: 999px;
-      background: #E5E9F0;
-      color: #2B3442;
+      padding: 1px 2px;
+      background: transparent;
+      color: var(--muted);
       white-space: nowrap;
       letter-spacing: -0.03em;
     }
     .cal-cell.selected .cal-loc {
-      background: rgba(243, 255, 0, 0.35);
-      color: #FFFFFF;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.85);
     }
     .cal-cell.closed .cal-loc {
-      background: rgba(217, 56, 58, 0.16);
+      background: transparent;
       color: var(--danger);
       text-decoration: line-through;
     }
@@ -2024,9 +2051,9 @@
         grid.appendChild(
           el("div", { class: "card" }, [
             el("div", { class: "row-between" }, [
-              el("span", { class: "badge badge-yellow", text: `${c.date.slice(5)} · ${c.location}` }),
+              el("span", { class: "class-meta", text: `${c.date.slice(5)} · ${c.location}` }),
               el("span", {
-                class: `badge ${c.status === "open" ? "badge-green" : "badge-red"}`,
+                class: `badge ${c.status === "open" ? "badge-lime" : "badge-red"}`,
                 text: c.status === "open" ? `예약 ${c.booked_count}/${c.capacity} · 대기 ${c.waitlist_count}` : "휴강",
               }),
             ]),
@@ -2106,12 +2133,13 @@
         box.appendChild(el("div", { class: "empty-box", text: "아직 예약자가 없어요." }));
       } else {
         for (const b of list) {
-          const statusLabel = b.status === "attended" ? "출석" : b.status === "noshow" ? "결석" : b.status === "waitlist" ? "대기" : "예약";
+          const statusLabel = b.status === "attended" ? "출석완료" : b.status === "noshow" ? "결석" : b.status === "waitlist" ? "예약대기" : "예약완료";
+          const statusCls = b.status === "noshow" ? "badge-red" : b.status === "waitlist" ? "badge-lime" : "badge-green";
           box.appendChild(
             el("div", { class: "card" }, [
               el("div", { class: "row-between" }, [
                 el("strong", { text: `${b.member_name} (${b.track})` }),
-                el("span", { class: "badge badge-yellow", text: statusLabel }),
+                el("span", { class: `badge ${statusCls}`, text: statusLabel }),
               ]),
               el("div", { class: "sub-text", text: b.member_phone }),
               el("div", { class: "btn-row" }, [
@@ -2586,7 +2614,7 @@
       for (const a of apps) {
         const prod = products.find((p) => p.id === a.product_id);
         const statusBadge = a.status === "pending"
-          ? el("span", { class: "badge badge-yellow", text: "대기 중" })
+          ? el("span", { class: "badge badge-lime", text: "대기 중" })
           : a.status === "approved"
           ? el("span", { class: "badge badge-green", text: "승인됨" })
           : el("span", { class: "badge badge-red", text: "보류/반려" });
@@ -2934,43 +2962,45 @@
       for (const c of dayClasses) {
         const myBk = bookings.find((b) => b.classId === c.id && (b.status === "reserved" || b.status === "waitlist"));
         const remain = Math.max(0, c.capacity - c.booked_count);
+        const myEntry = myBk && myBk.track === "시퀀스반" ? c.seq_start : c.start;
+        const subText = state.program === "functional"
+          ? `수업 시작 ${c.start} 입장 (60분)`
+          : myBk
+            ? (myBk.status === "waitlist"
+                ? `${myBk.track} 대기 중 · ${myEntry} 입장`
+                : `${myBk.track} · ${myEntry} 입장`)
+            : `정규반 ${c.start} 입장 · 시퀀스반 ${c.seq_start} 입장`;
 
         const card = el("div", { class: "card" }, [
           el("div", { class: "row-between" }, [
-            el("span", { class: "badge badge-yellow", text: `${c.date.slice(5)} · ${c.location}` }),
+            el("span", { class: "class-meta", text: `${c.date.slice(5)} · ${c.location}` }),
             el("span", {
-              class: `badge ${c.status !== "open" ? "badge-red" : remain > 0 ? "badge-green" : ""}`,
+              class: `badge ${c.status !== "open" ? "badge-red" : remain > 0 ? "badge-lime" : ""}`,
               text: c.status !== "open" ? "휴강" : remain > 0 ? `남은 자리 ${remain}/${c.capacity}` : `정원 마감 (대기 ${c.waitlist_count}명)`,
             }),
           ]),
           el("div", { class: "class-time", text: `${c.start} – ${c.end}` }),
           el("div", { class: "class-title", text: c.title }),
-          el("div", {
-            class: "sub-text",
-            text: state.program === "functional"
-              ? `수업 시작 ${c.start} 입장 (60분)`
-              : `정규반 ${c.start} 입장 · 시퀀스반 ${c.seq_start} 입장`,
-          }),
+          el("div", { class: "sub-text", text: subText }),
         ]);
 
         if (c.status === "open") {
           if (myBk) {
+            const isWait = myBk.status === "waitlist";
             card.appendChild(
-              el("div", { class: "btn-row" }, [
-                el("span", {
-                  class: "badge badge-green",
-                  text: state.program === "functional"
-                    ? (myBk.status === "waitlist" ? "예약 대기 중" : "예약됨")
-                    : (myBk.status === "waitlist" ? `${myBk.track} 대기 중` : `${myBk.track} 예약됨`),
-                }),
+              el("div", { class: "btn-row btn-pair" }, [
                 el("button", {
-                  class: "btn btn-danger btn-sm",
+                  class: `btn ${isWait ? "btn-seq" : "btn-done"}`,
+                  onClick: () => showToast(isWait ? "예약 대기 중인 수업이에요." : "예약완료된 수업이에요."),
+                }, [isWait ? "예약대기" : "예약완료"]),
+                el("button", {
+                  class: "btn btn-danger",
                   onClick: () => guard(async () => {
                     const r = await cancelBooking(myBk.id);
                     showToast(r?.message || "예약이 취소되었어요.");
                     await refreshAll();
                   }),
-                }, ["예약 취소"]),
+                }, ["예약취소"]),
               ])
             );
           } else {
@@ -3075,7 +3105,7 @@
               el("div", { class: "row-between", style: "flex-wrap:wrap;" }, [
                 el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center;" }, [
                   el("span", { class: "badge badge-yellow", text: p.track }),
-                  st.label !== "사용 중" ? el("span", { class: "badge badge-yellow", text: st.label }) : null,
+                  st.label !== "사용 중" ? el("span", { class: `badge ${st.cls || ""}`, text: st.label }) : null,
                 ]),
                 el("span", { class: "sub-text", text: `${p.starts_at || ""} ~ ${p.expires_at}` }),
               ]),
@@ -3102,8 +3132,12 @@
               el("div", { class: "row-between" }, [
                 el("strong", { text: cls ? `${cls.date} ${cls.start} · ${cls.location}` : b.classId }),
                 el("span", {
-                  class: "badge badge-yellow",
-                  text: b.status === "waitlist" ? "대기" : b.status === "attended" ? "출석" : b.status === "noshow" ? "결석" : "예약됨",
+                  class: `badge ${
+                    b.status === "noshow" ? "badge-red"
+                    : b.status === "waitlist" ? "badge-lime"
+                    : "badge-green"
+                  }`,
+                  text: b.status === "waitlist" ? "예약대기" : b.status === "attended" ? "출석완료" : b.status === "noshow" ? "결석" : "예약완료",
                 }),
               ]),
               el("div", { class: "sub-text", text: `${cls?.title || ""} (${b.track})` }),
@@ -3223,7 +3257,7 @@
               el("div", { class: "row-between" }, [
                 el("strong", { text: `${a.track} 신청 (${a.created_at})` }),
                 el("span", {
-                  class: "badge badge-yellow",
+                  class: `badge ${a.status === "pending" ? "badge-lime" : a.status === "approved" ? "badge-green" : "badge-red"}`,
                   text: a.status === "pending" ? "확인 중" : a.status === "approved" ? "승인 완료" : "보류",
                 }),
               ]),
