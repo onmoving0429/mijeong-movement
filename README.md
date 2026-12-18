@@ -1,0 +1,61 @@
+# 온무빙 · ON MOVING — 웹 예약 사이트
+
+미자리님의 요가·무브먼트 스튜디오 **온무빙(ON MOVING)** 예약 사이트입니다.
+피클 앱 없이도 일반 브라우저에서 실시간 예약·신규신청·회원관리·매출관리·시퀀스 열람이 됩니다.
+
+- 배포 주소: https://alwjd2925-cyber.github.io/on_moving/
+- 데이터베이스: Firebase Cloud Firestore 프로젝트 `on-moving-studio` (무료 Spark 플랜)
+
+## 구성
+
+| 파일 | 설명 |
+| --- | --- |
+| `index.html` | 사이트 전체 (HTML + CSS + JS, Firebase SDK) |
+| `firestore.rules` | Firestore 보안 규칙 (참고용 사본) |
+
+## 프로그램
+
+- **핸드스탠드 무브먼트**: 화 18:00–20:00(역삼) · 수 14:00–16:00(동탄) · 목 14:00–16:00(여의도) · 토·일 12:00–14:00(여의도) · 정원 8명
+  - 정규반(100–120분): 4회 240,000 / 8회 440,000 / 12회 650,000 / 16회 800,000원
+  - 시퀀스반(60분, 시작 1시간 뒤 입장): 4회 150,000 / 8회 280,000 / 12회 400,000 / 16회 480,000원
+  - 신규 등록은 매월 1일 시작만 가능
+- **펑셔널 요가**: 토 10:30–11:30 · 일 10:00–11:00 (요가온스튜디오 여의도)
+  - 첫 방문 체험 25,000 / 1회권 35,000 / 4회권 120,000 / 8회권 200,000원
+  - 상시 등록 및 월 중간 합류 가능
+- 두 프로그램 모두 수업은 매월 1–28일까지만 진행하고 29–31일은 휴강합니다.
+- 취소·변경은 수업 시작 1시간 전까지 (이후 취소 버튼이 잠깁니다).
+
+## 회원 화면
+
+- `내 수강권` 탭에서 **이름 + 연락처 뒷자리** 또는 **강사가 발급한 4자리 회원 코드**로 로그인합니다.
+- 유효한 수강권이 있어야 예약 달력이 열립니다. 없으면 신규신청으로 안내합니다.
+
+## 강사 모드
+
+- `안내` 탭 맨 아래의 작은 **강사 모드** 링크 → PIN 입력.
+- 기본 PIN: `0909` (강사 모드 → 안내/설정 탭에서 변경 가능)
+- 강사 모드에서: 수업 추가/휴강, 명단·출석, 회원 등록(회원 코드 자동 발급), 수강권 발급/조정, 신규신청 승인, 매출 기록, 공지·시퀀스 편집, 수업 시간표 자동 생성.
+
+## 수업 시간표 자동 생성
+
+강사 모드로 들어가면 오늘부터 75일치 수업이 자동으로 만들어집니다(이미 있는 수업은 그대로).
+`안내/설정` 탭의 **수업 자동 생성** 버튼으로 언제든 다시 채울 수 있습니다. 29–31일은 만들지 않습니다.
+
+## Firestore 컬렉션
+
+| 컬렉션 | 문서 ID | 필드 |
+| --- | --- | --- |
+| `settings` | `notice_handstand` `notice_functional` `admin_pin` | `value` |
+| `classes` | `{program}_{YYYY-MM-DD}_{HH:MM}` | program, date, start, end, seq_start, location, title, capacity, status, booked_count, waitlist_count |
+| `members` | 자동 | program, name, phone, memo, code, created_at |
+| `passes` | 자동 | memberId, program, track, total_count, remaining_count, starts_at, expires_at, status, created_at |
+| `bookings` | `{classId}__{memberId}` | classId, memberId, program, passId, track, status, created_at |
+| `applications` | 자동 | program, clientId, name, phone, track, product_id, payment_method, start_month, experience, status, created_at |
+| `sales` | 자동 | program, sale_date, member_name, title, amount, payment_method, memo, created_at |
+| `sequences` | 자동 | program, level, title, content, updated_at |
+
+## 주의
+
+- Firestore 규칙이 공개 읽기·쓰기입니다. 강사 기능은 앱 안의 PIN으로만 막혀 있으므로,
+  회원 이름·연락처가 공개 데이터베이스에 저장된다는 점을 감안해 운영해 주세요.
+  (필요하면 Firebase Authentication + 규칙 강화로 바꿀 수 있습니다.)

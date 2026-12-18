@@ -1,0 +1,2775 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>온무빙 · ON MOVING</title>
+  <meta name="description" content="온무빙 · ON MOVING — 핸드스탠드 무브먼트 · 펑셔널 요가 예약 및 수강권 관리" />
+  <style>
+    :root {
+      --bg: #F5F6F8;
+      --surface: #FFFFFF;
+      --surface-2: #EEF0F4;
+      --text: #181B20;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+      --primary: #1F2937;
+      --primary-ink: #FFFFFF;
+      --accent: #F3FF00;
+      --accent-ink: #111111;
+      --ink-card: #1B222C;
+      --ink-card-text: #FFFFFF;
+      --danger: #D9383A;
+      --success: #16794F;
+      --radius: 16px;
+      --tab-h: 64px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #101215;
+        --surface: #181B20;
+        --surface-2: #23272F;
+        --text: #F3F4F6;
+        --muted: #9CA3AF;
+        --border: #2B303A;
+        --primary: #F3F4F6;
+        --primary-ink: #111827;
+        --ink-card: #1F2630;
+        --ink-card-text: #FFFFFF;
+      }
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 960px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 24px);
+    }
+
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 1.5px solid #111111;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-family: "Barlow Condensed", sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .program-bar {
+      position: sticky;
+      top: 56px;
+      z-index: 19;
+      background: var(--bg);
+      padding: 0 16px 10px;
+    }
+    .program-tabs {
+      max-width: 680px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .program-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .program-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .mode-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1;
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: #111111;
+    }
+
+    main {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .notice-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .date-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      min-width: 0;
+      scrollbar-width: none;
+    }
+    .date-strip::-webkit-scrollbar { display: none; }
+
+    .date-pill {
+      min-width: 58px;
+      min-height: 60px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .date-pill.selected {
+      background: var(--ink-card);
+      color: var(--ink-card-text);
+      border-color: var(--ink-card);
+    }
+    .date-pill .wd { font-size: 11px; opacity: 0.72; }
+    .date-pill .day {
+      font-family: "Barlow Condensed", "Pretendard", sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .date-pill .has-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: 2px;
+    }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 720px) {
+      .grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-ink {
+      background: var(--ink-card);
+      color: var(--ink-card-text);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .badge-yellow {
+      background: #FFFFFF;
+      color: #111111;
+      border: 1.5px solid #111111;
+    }
+    .card-ink .badge-yellow {
+      background: #FFFFFF;
+      color: #111111;
+      border: 1.5px solid #111111;
+    }
+    .badge-green {
+      background: rgba(243, 255, 0, 0.22);
+      color: #181B20;
+      border: 1px solid rgba(210, 222, 0, 0.65);
+    }
+    .badge-red {
+      background: rgba(217, 56, 58, 0.14);
+      color: var(--danger);
+    }
+
+    .class-time {
+      font-family: "Barlow Condensed", "Pretendard", sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .class-title { font-size: 16px; font-weight: 700; }
+    .sub-text { font-size: 13px; color: var(--muted); }
+    .card-ink .sub-text { color: rgba(255, 255, 255, 0.68); }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    button.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.2;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      flex: 1;
+      min-width: 110px;
+    }
+    button.btn:active { transform: scale(0.98); }
+    button.btn-primary {
+      background: var(--primary);
+      color: var(--primary-ink);
+      border-color: var(--primary);
+    }
+    button.btn-dark {
+      background: var(--ink-card);
+      color: var(--ink-card-text);
+      border-color: var(--ink-card);
+    }
+    button.btn-danger {
+      background: rgba(217, 56, 58, 0.12);
+      color: var(--danger);
+      border-color: transparent;
+    }
+    button.btn-sm {
+      min-height: 36px;
+      padding: 0 10px;
+      font-size: 13px;
+      flex: 0 0 auto;
+      min-width: auto;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+    }
+    .field textarea { min-height: 84px; resize: vertical; }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .section-title { font-size: 17px; font-weight: 700; }
+
+    nav.tabbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+    }
+    .tabbar-inner {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      gap: 4px;
+    }
+    .tab-btn {
+      flex: 1;
+      min-height: 50px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      border-radius: 12px;
+      position: relative;
+    }
+    .tab-btn.active {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+    .tab-badge {
+      position: absolute;
+      top: 4px;
+      right: 18%;
+      background: var(--accent);
+      color: #111111;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; }
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 16px);
+      transform: translateX(-50%);
+      z-index: 60;
+      background: #111111;
+      color: #F3FF00;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; }
+
+    .price-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .price-item.selected {
+      border: 1.5px solid #181B20;
+      background: rgba(243, 255, 0, 0.22);
+      box-shadow: none;
+    }
+
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .seg-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: #1F2937;
+      color: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+    .seg-btn.active.seq {
+      background: rgba(243, 255, 0, 0.30);
+      color: #181B20;
+      border: 1.5px solid #181B20;
+      box-shadow: none;
+    }
+    button.btn-seq {
+      background: rgba(243, 255, 0, 0.24);
+      color: #181B20;
+      border: 1.5px solid #181B20;
+    }
+
+    .divider { height: 1px; background: var(--border); margin: 4px 0; }
+    .empty-box {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+    .empty-state {
+      padding: 22px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+    }
+    .month-label {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .cal-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 10px;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .cal-wd {
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      padding-bottom: 6px;
+    }
+    .cal-cell {
+      min-height: 58px;
+      padding: 5px 2px;
+      border-radius: 10px;
+      border: 1.5px solid transparent;
+      background: transparent;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .cal-cell.empty { cursor: default; }
+    .cal-cell.has-class { background: var(--surface-2); }
+    .cal-cell.selected {
+      background: #181B20;
+      color: #FFFFFF;
+      border: 1.5px solid #181B20;
+      box-shadow: none;
+    }
+    .cal-day-num {
+      font-family: "Barlow Condensed", "Pretendard", sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .cal-loc {
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 1px 4px;
+      border-radius: 999px;
+      background: #E5E9F0;
+      color: #2B3442;
+      white-space: nowrap;
+      letter-spacing: -0.03em;
+    }
+    .cal-cell.selected .cal-loc {
+      background: rgba(243, 255, 0, 0.35);
+      color: #FFFFFF;
+    }
+    .cal-cell.closed .cal-loc {
+      background: rgba(217, 56, 58, 0.16);
+      color: var(--danger);
+      text-decoration: line-through;
+    }
+
+    .admin-link {
+      margin-top: 4px;
+      padding: 16px 0 4px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      width: 100%;
+    }
+    .loading-box {
+      padding: 60px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-title">온무빙</span>
+        <span class="brand-sub">ON MOVING</span>
+      </div>
+      <button id="modeToggleBtn" class="mode-btn" style="display:none;">회원 화면 보기</button>
+    </header>
+
+    <div class="program-bar">
+      <div class="program-tabs" role="tablist" aria-label="수업 프로그램">
+        <button id="progHandstandBtn" class="program-btn active" type="button">핸드스탠드 무브먼트</button>
+        <button id="progFunctionalBtn" class="program-btn" type="button">펑셔널 요가</button>
+      </div>
+    </div>
+
+    <main id="mainContent">
+      <div class="loading-box">불러오는 중…</div>
+    </main>
+  </div>
+
+  <nav class="tabbar">
+    <div id="tabBarInner" class="tabbar-inner"></div>
+  </nav>
+
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div id="modalSheet" class="modal-sheet"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";    import {
+      getFirestore, collection, doc, getDoc, getDocs, query, where,
+      setDoc, addDoc, updateDoc, deleteDoc, runTransaction, writeBatch,
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+    /* ------------------------------------------------------------------
+       오류 표시 (화면이 비었을 때 원인을 볼 수 있게)
+       ------------------------------------------------------------------ */
+    function showFatal(message) {
+      const main = document.getElementById("mainContent");
+      if (!main) return;
+      main.replaceChildren();
+      const box = document.createElement("div");
+      box.className = "card";
+      box.innerHTML = `<strong>화면을 불러오지 못했어요</strong><div class="sub-text" style="white-space:pre-wrap;word-break:break-word;"></div>`;
+      box.querySelector(".sub-text").textContent = String(message);
+      const retry = document.createElement("button");
+      retry.className = "btn btn-primary";
+      retry.textContent = "다시 시도";
+      retry.addEventListener("click", () => location.reload());
+      box.appendChild(retry);
+      main.appendChild(box);
+    }
+    window.addEventListener("error", (e) => showFatal(e.message || "알 수 없는 오류"));
+    window.addEventListener("unhandledrejection", (e) => showFatal(e.reason?.message || e.reason || "알 수 없는 오류"));
+
+    /* ------------------------------------------------------------------
+       Firebase 설정 (Firebase 콘솔 > 프로젝트 설정 > 내 앱 > SDK 설정)
+       ------------------------------------------------------------------ */
+    const firebaseConfig = {
+      apiKey: "AIzaSyCCzNir9xco2Ji2lgyGKQhRsqJ05tFXelM",
+      authDomain: "on-moving-studio.firebaseapp.com",
+      projectId: "on-moving-studio",
+      storageBucket: "on-moving-studio.firebasestorage.app",
+      messagingSenderId: "177925036480",
+      appId: "1:177925036480:web:00b32006d96dc55d37d025",
+    };
+    const fbApp = initializeApp(firebaseConfig);
+    const db = getFirestore(fbApp);
+
+    /* ------------------------------------------------------------------
+       운영 설정 (시간표·수강권·규정)
+       ------------------------------------------------------------------ */
+    const STUDIO_NAME = "온무빙";
+
+    // 요일: 일0 월1 화2 수3 목4 금5 토6
+    const CLASS_TEMPLATE = [
+      { program: "handstand", weekday: 2, start: "18:00", end: "20:00", location: "역삼", title: "핸드스탠드 무브먼트", capacity: 8 },
+      { program: "handstand", weekday: 3, start: "14:00", end: "16:00", location: "동탄", title: "핸드스탠드 무브먼트", capacity: 8 },
+      { program: "handstand", weekday: 4, start: "14:00", end: "16:00", location: "여의도", title: "핸드스탠드 무브먼트", capacity: 8 },
+      { program: "handstand", weekday: 6, start: "12:00", end: "14:00", location: "여의도", title: "핸드스탠드 무브먼트", capacity: 8 },
+      { program: "handstand", weekday: 0, start: "12:00", end: "14:00", location: "여의도", title: "핸드스탠드 무브먼트", capacity: 8 },
+      { program: "functional", weekday: 6, start: "10:30", end: "11:30", location: "여의도", title: "펑셔널 요가", capacity: 8 },
+      { program: "functional", weekday: 0, start: "10:00", end: "11:00", location: "여의도", title: "펑셔널 요가", capacity: 8 },
+    ];
+
+    const PASS_PRODUCTS = [
+      { id: "reg-4", program: "handstand", track: "정규반", duration: "100–120분", count: 4, price: 240000, per: 60000, months: 2 },
+      { id: "reg-8", program: "handstand", track: "정규반", duration: "100–120분", count: 8, price: 440000, per: 55000, months: 3 },
+      { id: "reg-12", program: "handstand", track: "정규반", duration: "100–120분", count: 12, price: 650000, per: 54167, months: 4 },
+      { id: "reg-16", program: "handstand", track: "정규반", duration: "100–120분", count: 16, price: 800000, per: 50000, months: 5 },
+      { id: "seq-4", program: "handstand", track: "시퀀스반", duration: "60분", count: 4, price: 150000, per: 37500, months: 2 },
+      { id: "seq-8", program: "handstand", track: "시퀀스반", duration: "60분", count: 8, price: 280000, per: 35000, months: 3 },
+      { id: "seq-12", program: "handstand", track: "시퀀스반", duration: "60분", count: 12, price: 400000, per: 33333, months: 4 },
+      { id: "seq-16", program: "handstand", track: "시퀀스반", duration: "60분", count: 16, price: 480000, per: 30000, months: 5 },
+      { id: "func-trial", program: "functional", track: "첫 방문 체험", duration: "60분", count: 1, price: 25000, per: 25000, months: 1 },
+      { id: "func-1", program: "functional", track: "1회권(원데이)", duration: "60분", count: 1, price: 35000, per: 35000, months: 1 },
+      { id: "func-4", program: "functional", track: "4회권", duration: "60분", count: 4, price: 120000, per: 30000, months: 2 },
+      { id: "func-8", program: "functional", track: "8회권", duration: "60분", count: 8, price: 200000, per: 25000, months: 3 },
+    ];
+
+    const DEFAULT_NOTICE_HANDSTAND = "정규반(100–120분)은 수업 시작 시간에 입장하고, 시퀀스반(60분)은 시작 1시간 뒤에 입장합니다. 신규 등록은 월초(1일) 시작만 가능해요.";
+    const DEFAULT_NOTICE_FUNCTIONAL = "펑셔널 요가는 60분 수업으로 시작 시간에 맞춰 입장해 주세요. 토·일 교차 수강 가능하며, 이월 및 환불은 불가합니다.";
+    const DEFAULT_ADMIN_PIN = "0909";
+
+    const SEED_SEQUENCES = [
+      {
+        level: "비기너",
+        title: "P3 - Beginner",
+        content: `1. 할로우바디 홀드 등면 발아래 블럭 두고 엉덩이 들기 20s*5set
+2. 손목들기 50번
+3. 플랭크 숄더 슈러그 5*5set (좁은 파이크 자세에서)
+4. 무릎내렸다가 좁은 파이크 (배허벅지 밀착) 8-10*5set
+5. tempo kick up 10set (탈출X)
+6. Walking to wall 1*5set
+7. HS hold (under) 20*5set
+8. Cartwheel 5min`,
+      },
+      {
+        level: "인터미디엇",
+        title: "P3 - Intermediate",
+        content: `1. 할로우바디 홀드 등면 발아래 블럭 두고 엉덩이 들기 20s*5set
+2. 무릎내렸다가 좁은 파이크 (배허벅지 밀착) 5*5set
+3. tempo kick up 10set (탈출X)
+4. Walking to wall 1*5set
+5. HS split hold 5 attempt
+6. HS straddle hold 5set 20s*5set
+7. play time (10 minutes) - HS straddle up 3~5*5set`,
+      },
+    ];
+
+    /* ------------------------------------------------------------------
+       날짜·시간 (Asia/Seoul)
+       ------------------------------------------------------------------ */
+    function kstParts(d = new Date()) {
+      const fmt = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+      });
+      const out = {};
+      for (const p of fmt.formatToParts(d)) out[p.type] = p.value;
+      return out;
+    }
+    function todayStr() { const p = kstParts(); return `${p.year}-${p.month}-${p.day}`; }
+    function nowStr() { const p = kstParts(); return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`; }
+    function thisMonthStr() { const p = kstParts(); return `${p.year}-${p.month}`; }
+    function classDateTime(dateStr, timeStr) { return new Date(`${dateStr}T${timeStr}:00+09:00`); }
+    function addOneHour(hhmm) {
+      const [h, m] = hhmm.split(":").map(Number);
+      return `${String((h + 1) % 24).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+    function addDays(dateStr, days) {
+      const d = new Date(`${dateStr}T00:00:00+09:00`);
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10).replace(/^(\d+)-(\d+)-(\d+)$/, (m, y, mo, da) => `${y}-${mo}-${da}`);
+    }
+
+    const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+    function formatWon(n) { return Number(n).toLocaleString("ko-KR") + "원"; }
+    function fmtNum(n) { return Number(n).toLocaleString("ko-KR"); }
+    function programLabel(p) { return p === "functional" ? "펑셔널 요가" : "핸드스탠드 무브먼트"; }
+
+    /* ------------------------------------------------------------------
+       Firestore 데이터 계층
+       ------------------------------------------------------------------ */
+    const settingsRef = (key) => doc(db, "settings", key);
+
+    async function settingsValue(key) {
+      const snap = await getDoc(settingsRef(key));
+      return snap.exists() ? snap.data().value : null;
+    }
+    async function setSetting(key, value) {
+      await setDoc(settingsRef(key), { value }, { merge: true });
+    }
+
+    async function listDocs(name, filters = []) {
+      const ref = collection(db, name);
+      const q = filters.length ? query(ref, ...filters.map(([f, op, v]) => where(f, op, v))) : ref;
+      const snap = await getDocs(q);
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    }
+
+    const byClassOrder = (a, b) =>
+      (a.date + a.start).localeCompare(b.date + b.start);
+
+    function clientId() {
+      let id = localStorage.getItem("om_client_id");
+      if (!id) {
+        id = "c_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        localStorage.setItem("om_client_id", id);
+      }
+      return id;
+    }
+    function memberKey(program) { return "om_member_" + program; }
+    function storedMemberId(program) { return localStorage.getItem(memberKey(program)); }
+
+    async function fetchClasses(program) {
+      const rows = await listDocs("classes", [["program", "==", program]]);
+      return rows
+        .map((c) => ({
+          ...c,
+          seq_start: c.seq_start || addOneHour(c.start),
+          booked_count: c.booked_count || 0,
+          waitlist_count: c.waitlist_count || 0,
+          capacity: c.capacity || 8,
+          status: c.status || "open",
+        }))
+        .sort(byClassOrder);
+    }
+
+    async function fetchMemberData(program) {
+      const memberId = storedMemberId(program);
+      if (!memberId) return { member: null, passes: [], bookings: [] };
+      const mSnap = await getDoc(doc(db, "members", memberId));
+      if (!mSnap.exists()) return { member: null, passes: [], bookings: [] };
+      const member = { id: mSnap.id, ...mSnap.data() };
+      const passes = (await listDocs("passes", [["memberId", "==", member.id]])).sort(
+        (a, b) => (b.created_at || "").localeCompare(a.created_at || "")
+      );
+      const bookings = (await listDocs("bookings", [["memberId", "==", member.id]])).filter(
+        (b) => b.program === program
+      );
+      return { member, passes, bookings };
+    }
+
+    async function fetchMe(program) {
+      const [classes, notice, memberData, sequences] = await Promise.all([
+        fetchClasses(program),
+        settingsValue(program === "functional" ? "notice_functional" : "notice_handstand"),
+        fetchMemberData(program),
+        program === "handstand" ? listDocs("sequences", [["program", "==", "handstand"]]) : Promise.resolve([]),
+      ]);
+      const applications = (await listDocs("applications", [["clientId", "==", clientId()]]))
+        .filter((a) => a.program === program)
+        .sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
+
+      return {
+        role: isAdmin() ? "owner" : "member",
+        program,
+        notice: notice || "",
+        classes,
+        products: PASS_PRODUCTS.filter((p) => p.program === program),
+        member: memberData.member,
+        passes: memberData.passes,
+        bookings: memberData.bookings,
+        applications,
+        sequences: sequences.map((s) => ({ ...s, title: s.title || "" })),
+      };
+    }
+
+    async function fetchAdmin(program) {
+      const [classes, members, passes, bookings, applications, sales, sequences, notice] = await Promise.all([
+        fetchClasses(program),
+        listDocs("members", [["program", "==", program]]),
+        listDocs("passes", [["program", "==", program]]),
+        listDocs("bookings", [["program", "==", program]]),
+        listDocs("applications", [["program", "==", program]]),
+        listDocs("sales"),
+        listDocs("sequences", [["program", "==", program]]),
+        settingsValue(program === "functional" ? "notice_functional" : "notice_handstand"),
+      ]);
+
+      const memberList = members
+        .sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""))
+        .map((m) => ({ ...m, passes: passes.filter((p) => p.memberId === m.id) }));
+
+      const nameById = {};
+      for (const m of members) nameById[m.id] = m;
+
+      const bookingsByClass = {};
+      for (const b of bookings) {
+        if (b.status === "cancelled") continue;
+        const withMember = {
+          ...b,
+          member_name: nameById[b.memberId]?.name || "(삭제된 회원)",
+          member_phone: nameById[b.memberId]?.phone || "",
+        };
+        (bookingsByClass[b.classId] ||= []).push(withMember);
+      }
+
+      return {
+        program,
+        classes,
+        bookings_by_class: bookingsByClass,
+        members: memberList,
+        applications: applications.sort((a, b) => (b.created_at || "").localeCompare(a.created_at || "")),
+        sales: sales.sort((a, b) => (b.sale_date || "").localeCompare(a.sale_date || "")),
+        sequences: sequences.sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || "")),
+        products: PASS_PRODUCTS.filter((p) => p.program === program),
+        notice: notice || "",
+      };
+    }
+
+    /* ---------------- 예약 / 취소 ---------------- */
+
+    async function bookClass(classId, track) {
+      const program = state.program;
+      const memberId = storedMemberId(program);
+      if (!memberId) throw new Error("먼저 회원 연결(로그인)이 필요해요.");
+
+      const classRef = doc(db, "classes", classId);
+      const cSnap = await getDoc(classRef);
+      if (!cSnap.exists()) throw new Error("수업 정보를 찾을 수 없어요.");
+      const cls = cSnap.data();
+      if ((cls.status || "open") !== "open") throw new Error("예약할 수 없는 수업이에요.");
+
+      const dateStr = cls.date;
+      const passes = await listDocs("passes", [["memberId", "==", memberId]]);
+      const eligible = passes
+        .filter(
+          (p) =>
+            p.track === track &&
+            p.status === "active" &&
+            (p.remaining_count || 0) > 0 &&
+            (p.starts_at || "0000-00-00") <= dateStr &&
+            (p.expires_at || "9999-12-31") >= dateStr
+        )
+        .sort((a, b) => (a.expires_at || "").localeCompare(b.expires_at || ""))[0];
+
+      if (!eligible) {
+        const future = passes
+          .filter(
+            (p) =>
+              p.track === track && p.status === "active" && (p.remaining_count || 0) > 0 &&
+              (p.starts_at || "") > dateStr
+          )
+          .sort((a, b) => (a.starts_at || "").localeCompare(b.starts_at || ""))[0];
+        if (future) throw new Error(`보유하신 ${track} 수강권은 ${future.starts_at}부터 예약 가능해요.`);
+        throw new Error(`사용 가능한 ${track} 수강권이 없어요.`);
+      }
+
+      const bookingRef = doc(db, "bookings", `${classId}__${memberId}`);
+      const passRef = doc(db, "passes", eligible.id);
+
+      return runTransaction(db, async (tx) => {
+        const cNow = await tx.get(classRef);
+        const bNow = await tx.get(bookingRef);
+        const pNow = await tx.get(passRef);
+
+        if (!cNow.exists()) throw new Error("수업 정보를 찾을 수 없어요.");
+        const cur = cNow.data();
+        if ((cur.status || "open") !== "open") throw new Error("예약할 수 없는 수업이에요.");
+        if (bNow.exists() && ["reserved", "waitlist", "attended"].includes(bNow.data().status)) {
+          throw new Error("이미 예약(또는 대기) 중인 수업이에요.");
+        }
+        if (!pNow.exists() || (pNow.data().remaining_count || 0) <= 0) {
+          throw new Error(`사용 가능한 ${track} 수강권이 없어요.`);
+        }
+
+        const capacity = cur.capacity || 8;
+        const booked = cur.booked_count || 0;
+        const wait = cur.waitlist_count || 0;
+        const isFull = booked >= capacity;
+        const newStatus = isFull ? "waitlist" : "reserved";
+
+        tx.set(
+          bookingRef,
+          {
+            classId, memberId, program, passId: eligible.id, track,
+            status: newStatus, created_at: nowStr(),
+          },
+          { merge: true }
+        );
+        tx.update(classRef, {
+          booked_count: isFull ? booked : booked + 1,
+          waitlist_count: isFull ? wait + 1 : wait,
+        });
+        if (!isFull) {
+          tx.update(passRef, { remaining_count: (pNow.data().remaining_count || 0) - 1 });
+        }
+
+        return {
+          status: newStatus,
+          message: isFull ? "정원이 차서 예약 대기로 등록되었어요." : `${track} 수업 예약이 완료되었어요!`,
+        };
+      });
+    }
+
+    async function cancelBooking(bookingId) {
+      const bRef = doc(db, "bookings", bookingId);
+      const bSnap = await getDoc(bRef);
+      if (!bSnap.exists()) throw new Error("취소할 수 있는 예약이 아니에요.");
+      const bk = bSnap.data();
+      if (!["reserved", "waitlist"].includes(bk.status)) throw new Error("취소할 수 있는 예약이 아니에요.");
+
+      const cSnap = await getDoc(doc(db, "classes", bk.classId));
+      if (cSnap.exists()) {
+        const cls = cSnap.data();
+        const startAt = classDateTime(cls.date, cls.start);
+        if (bk.status === "reserved" && Date.now() >= startAt.getTime() - 60 * 60 * 1000) {
+          throw new Error("수업 시작 1시간 전까지만 취소·변경이 가능해요.");
+        }
+      }
+
+      return runTransaction(db, async (tx) => {
+        const cur = await tx.get(bRef);
+        if (!cur.exists() || !["reserved", "waitlist"].includes(cur.data().status)) {
+          throw new Error("취소할 수 있는 예약이 아니에요.");
+        }
+        const data = cur.data();
+        const wasReserved = data.status === "reserved";
+        tx.update(bRef, { status: "cancelled" });
+
+        const cRef = doc(db, "classes", data.classId);
+        const cNow = await tx.get(cRef);
+        let booked = cNow.exists() ? cNow.data().booked_count || 0 : 0;
+        let wait = cNow.exists() ? cNow.data().waitlist_count || 0 : 0;
+        if (wasReserved) booked = Math.max(0, booked - 1);
+        else wait = Math.max(0, wait - 1);
+
+        if (wasReserved && data.passId) {
+          const pRef = doc(db, "passes", data.passId);
+          const pNow = await tx.get(pRef);
+          if (pNow.exists()) {
+            tx.update(pRef, { remaining_count: (pNow.data().remaining_count || 0) + 1 });
+          }
+        }
+        if (cNow.exists()) tx.update(cRef, { booked_count: booked, waitlist_count: wait });
+      });
+    }
+
+    /* ---------------- 회원 등록 / 연결 / 신청 ---------------- */
+
+    function makeMemberCode() {
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
+
+    async function loginMember(program, nameInput, codeOrPhone) {
+      const name = (nameInput || "").trim();
+      const key = (codeOrPhone || "").trim().replace(/[^0-9]/g, "");
+      if (!key || (!name && key.length < 4)) {
+        throw new Error("이름과 연락처 뒷자리(또는 회원 코드)를 입력해 주세요.");
+      }
+      const members = await listDocs("members", [["program", "==", program]]);
+      const normName = name.replace(/\s/g, "");
+      const codeMatch = members.find((m) => (m.code || "") === key && key.length >= 4);
+      const found =
+        codeMatch ||
+        members.find((m) => {
+          if (!normName) return false;
+          const sameName = (m.name || "").replace(/\s/g, "") === normName;
+          const phone = (m.phone || "").replace(/[^0-9]/g, "");
+          return sameName && (phone === key || (key.length >= 4 && phone.endsWith(key)));
+        });
+      if (!found) throw new Error("일치하는 회원을 찾지 못했어요. 신규 신청을 이용해 주세요.");
+      localStorage.setItem(memberKey(program), found.id);
+      return { id: found.id, name: found.name };
+    }
+
+    function logoutMember(program) {
+      localStorage.removeItem(memberKey(program));
+    }
+
+    function nextAvailableStartMonths(program) {
+      const now = new Date();
+      const p = kstParts(now);
+      let y = Number(p.year);
+      let m = Number(p.month);
+      const day = Number(p.day);
+      const offsetStart = program === "handstand" && day > 1 ? 1 : 0;
+      const months = [];
+      for (let off = offsetStart; off < offsetStart + 3; off++) {
+        let nm = m + off;
+        let ny = y + Math.floor((nm - 1) / 12);
+        nm = ((nm - 1) % 12) + 1;
+        months.push(`${ny}-${String(nm).padStart(2, "0")}`);
+      }
+      return months;
+    }
+
+    async function submitApplication(payload) {
+      const prod = PASS_PRODUCTS.find((p) => p.id === payload.product_id);
+      if (!payload.name || !payload.phone || !prod) {
+        throw new Error("이름, 연락처, 희망 수강권을 모두 입력해 주세요.");
+      }
+      const allowed = nextAvailableStartMonths(payload.program);
+      let startMonth = payload.start_month;
+      if (payload.program === "handstand") {
+        if (!allowed.includes(startMonth)) {
+          throw new Error(`핸드스탠드 무브먼트는 월 중간 합류가 어려워 ${allowed[0]}-01 월초 시작만 신청할 수 있어요.`);
+        }
+      } else if (!startMonth) {
+        startMonth = thisMonthStr();
+      }
+      const payment = ["계좌이체", "방문 후 카드결제"].includes(payload.payment_method)
+        ? payload.payment_method : "계좌이체";
+      await addDoc(collection(db, "applications"), {
+        program: payload.program,
+        clientId: clientId(),
+        name: payload.name.trim(),
+        phone: payload.phone.trim(),
+        track: prod.track,
+        product_id: prod.id,
+        payment_method: payment,
+        start_month: startMonth,
+        experience: (payload.experience || "").trim(),
+        status: "pending",
+        created_at: nowStr(),
+      });
+      return { message: `${startMonth}-01 시작 신규 등록 신청이 접수되었어요!` };
+    }
+
+    /* ---------------- 관리자(강사) 기능 ---------------- */
+
+    async function adminAddClass({ program, date, start, end, location, title, capacity }) {
+      if (!date || !start || !end || !location) throw new Error("날짜, 시간, 장소를 모두 입력해 주세요.");
+      const id = `${program}_${date}_${start}`;
+      const ref = doc(db, "classes", id);
+      const cur = await getDoc(ref);
+      await setDoc(ref, {
+        program, date, start, end, seq_start: addOneHour(start),
+        location, title: title || (program === "functional" ? "펑셔널 요가" : "핸드스탠드 무브먼트"),
+        capacity: Number(capacity || 8), status: "open",
+        booked_count: cur.exists() ? cur.data().booked_count || 0 : 0,
+        waitlist_count: cur.exists() ? cur.data().waitlist_count || 0 : 0,
+      }, { merge: true });
+    }
+
+    async function adminSetClassStatus(classId, status) {
+      await updateDoc(doc(db, "classes", classId), { status });
+    }
+
+    async function adminSetAttendance(bookingId, status) {
+      const bRef = doc(db, "bookings", bookingId);
+      const bSnap = await getDoc(bRef);
+      if (!bSnap.exists()) throw new Error("예약을 찾을 수 없어요.");
+      const bk = bSnap.data();
+      if (bk.status === status) return;
+      await updateDoc(bRef, { status });
+      const cRef = doc(db, "classes", bk.classId);
+      const cSnap = await getDoc(cRef);
+      if (!cSnap.exists()) return;
+      const cls = cSnap.data();
+      let booked = cls.booked_count || 0;
+      let wait = cls.waitlist_count || 0;
+      if (bk.status === "reserved" && status !== "reserved") booked = Math.max(0, booked - 1);
+      if (bk.status !== "reserved" && status === "reserved") booked = booked + 1;
+      if (bk.status === "waitlist" && status !== "waitlist") wait = Math.max(0, wait - 1);
+      if (bk.status !== "waitlist" && status === "waitlist") wait = wait + 1;
+      await updateDoc(cRef, { booked_count: booked, waitlist_count: wait });
+      if (bk.status === "reserved" && status === "cancelled" && bk.passId) {
+        const pRef = doc(db, "passes", bk.passId);
+        const pSnap = await getDoc(pRef);
+        if (pSnap.exists()) {
+          await updateDoc(pRef, { remaining_count: (pSnap.data().remaining_count || 0) + 1 });
+        }
+      }
+    }
+
+    async function adminAddMember({ program, name, phone, memo, product_id }) {
+      if (!name || !phone) throw new Error("이름과 연락처를 입력해 주세요.");
+      const now = nowStr();
+      const code = makeMemberCode();
+      const mRef = await addDoc(collection(db, "members"), {
+        program, name: name.trim(), phone: phone.trim(), memo: (memo || "").trim(),
+        code, created_at: now,
+      });
+      const prod = PASS_PRODUCTS.find((p) => p.id === product_id);
+      if (prod) {
+        const startsAt = todayStr();
+        const exp = shiftDays(startsAt, 30 * prod.months);
+        await addDoc(collection(db, "passes"), {
+          memberId: mRef.id, program, track: prod.track,
+          total_count: prod.count, remaining_count: prod.count,
+          starts_at: startsAt, expires_at: exp, status: "active", created_at: now,
+        });
+        await addDoc(collection(db, "sales"), {
+          program, sale_date: todayStr(), member_name: name.trim(),
+          title: `${prod.track} ${prod.count}회`, amount: prod.price,
+          payment_method: "계좌이체", memo: "회원 등록 자동 기록", created_at: now,
+        });
+      }
+      return { id: mRef.id, code };
+    }
+
+    function shiftDays(dateStr, days) {
+      const d = new Date(`${dateStr}T00:00:00+09:00`);
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    async function adminGrantPass(memberId, productId) {
+      const prod = PASS_PRODUCTS.find((p) => p.id === productId);
+      if (!memberId || !prod) throw new Error("회원과 수강권을 선택해 주세요.");
+      const mSnap = await getDoc(doc(db, "members", memberId));
+      const now = nowStr();
+      const startsAt = todayStr();
+      await addDoc(collection(db, "passes"), {
+        memberId, program: prod.program, track: prod.track,
+        total_count: prod.count, remaining_count: prod.count,
+        starts_at: startsAt, expires_at: shiftDays(startsAt, 30 * prod.months),
+        status: "active", created_at: now,
+      });
+      if (mSnap.exists()) {
+        const m = mSnap.data();
+        await addDoc(collection(db, "sales"), {
+          program: m.program || prod.program, sale_date: todayStr(), member_name: m.name,
+          title: `${prod.track} ${prod.count}회`, amount: prod.price,
+          payment_method: "계좌이체", memo: "수강권 발급 자동 기록", created_at: now,
+        });
+      }
+      return { message: `${prod.track} ${prod.count}회 수강권이 발급되었어요.` };
+    }
+
+    async function adminAdjustPass(passId, delta) {
+      const pRef = doc(db, "passes", passId);
+      const pSnap = await getDoc(pRef);
+      if (!pSnap.exists()) throw new Error("수강권을 찾을 수 없어요.");
+      const next = Math.max(0, (pSnap.data().remaining_count || 0) + delta);
+      await updateDoc(pRef, { remaining_count: next });
+      return { remaining_count: next };
+    }
+
+    async function adminResolveApplication(appId, action) {
+      const aRef = doc(db, "applications", appId);
+      const aSnap = await getDoc(aRef);
+      if (!aSnap.exists()) throw new Error("신청을 찾을 수 없어요.");
+      const ap = aSnap.data();
+      if (ap.status !== "pending") throw new Error("대기 중인 신청이 아니에요.");
+      if (action === "reject") {
+        await updateDoc(aRef, { status: "rejected" });
+        return { message: "신청을 보류/반려 처리했어요." };
+      }
+      const prod = PASS_PRODUCTS.find((p) => p.id === ap.product_id);
+      if (!prod) throw new Error("수강권 상품을 찾을 수 없어요.");
+
+      const now = nowStr();
+      const members = await listDocs("members", [["program", "==", ap.program]]);
+      let member = members.find(
+        (m) => m.phone.replace(/[^0-9]/g, "") === (ap.phone || "").replace(/[^0-9]/g, "") ||
+               (m.name === ap.name && (m.phone || "").endsWith((ap.phone || "").slice(-4)))
+      );
+      let memberId = member?.id;
+      if (!memberId) {
+        const created = await addDoc(collection(db, "members"), {
+          program: ap.program, name: ap.name, phone: ap.phone,
+          memo: ap.experience || "", code: makeMemberCode(), created_at: now,
+        });
+        memberId = created.id;
+      }
+
+      const startsAt = ap.start_month ? `${ap.start_month}-01` : todayStr();
+      await addDoc(collection(db, "passes"), {
+        memberId, program: ap.program, track: prod.track,
+        total_count: prod.count, remaining_count: prod.count,
+        starts_at: startsAt, expires_at: shiftDays(startsAt, 30 * prod.months),
+        status: "active", created_at: now,
+      });
+      await addDoc(collection(db, "sales"), {
+        program: ap.program, sale_date: todayStr(), member_name: ap.name,
+        title: `${prod.track} ${prod.count}회`, amount: prod.price,
+        payment_method: ap.payment_method || "계좌이체",
+        memo: "신규 신청 승인 자동 기록", created_at: now,
+      });
+      await updateDoc(aRef, { status: "approved" });
+      return { message: `${ap.name} 님 승인 및 ${prod.track} ${prod.count}회 발급 완료!` };
+    }
+
+    async function adminSaveNotice(program, notice) {
+      await setSetting(program === "functional" ? "notice_functional" : "notice_handstand", notice);
+    }
+
+    async function adminAddSale(payload) {
+      if (!payload.title || Number(payload.amount) <= 0) {
+        throw new Error("항목과 금액(0원 초과)을 입력해 주세요.");
+      }
+      await addDoc(collection(db, "sales"), {
+        program: payload.program || "handstand",
+        sale_date: payload.sale_date || todayStr(),
+        member_name: payload.member_name || "",
+        title: payload.title,
+        amount: Number(payload.amount),
+        payment_method: payload.payment_method || "계좌이체",
+        memo: payload.memo || "",
+        created_at: nowStr(),
+      });
+      return { message: "매출이 기록되었어요." };
+    }
+
+    async function adminDeleteSale(id) { await deleteDoc(doc(db, "sales", id)); }
+
+    async function adminSaveSequence({ id, program, level, title, content }) {
+      if (!title || !content) throw new Error("시퀀스 제목과 내용을 모두 입력해 주세요.");
+      const payload = { program, level, title, content, updated_at: nowStr() };
+      if (id) await updateDoc(doc(db, "sequences", id), payload);
+      else await addDoc(collection(db, "sequences"), payload);
+      return { message: "시퀀스가 저장되었어요." };
+    }
+    async function adminDeleteSequence(id) { await deleteDoc(doc(db, "sequences", id)); }
+
+    async function adminChangePin(next) {
+      if (!/^\d{4,8}$/.test(next)) throw new Error("4~8자리 숫자로 입력해 주세요.");
+      await setSetting("admin_pin", next);
+      return { message: "강사 PIN이 변경되었어요." };
+    }
+
+    /* ---------------- 수업 자동 생성 (매월 1–28일) ---------------- */
+
+    async function ensureSchedule(program, days = 75) {
+      const today = todayStr();
+      const existing = new Set((await listDocs("classes", [["program", "==", program]])).map((c) => c.id));
+      const batch = writeBatch(db);
+      let created = 0;
+      const start = new Date(`${today}T00:00:00+09:00`);
+      for (let i = 0; i < days; i++) {
+        const d = new Date(start);
+        d.setDate(d.getDate() + i);
+        const parts = kstParts(d);
+        const day = Number(parts.day);
+        if (day > 28) continue;
+        const dateStr = `${parts.year}-${parts.month}-${parts.day}`;
+        const wd = d.getDay();
+        for (const tpl of CLASS_TEMPLATE) {
+          if (tpl.program !== program || tpl.weekday !== wd) continue;
+          const id = `${program}_${dateStr}_${tpl.start}`;
+          if (existing.has(id)) continue;
+          batch.set(doc(db, "classes", id), {
+            program, date: dateStr, start: tpl.start, end: tpl.end,
+            seq_start: addOneHour(tpl.start), location: tpl.location,
+            title: tpl.title, capacity: tpl.capacity, status: "open",
+            booked_count: 0, waitlist_count: 0,
+          });
+          existing.add(id);
+          created += 1;
+        }
+      }
+      if (created > 0) await batch.commit();
+      return { created };
+    }
+
+    /* ------------------------------------------------------------------
+       상태 · UI
+       ------------------------------------------------------------------ */
+    const state = {
+      program: "handstand",
+      role: "member",
+      previewAsMember: false,
+      tab: "schedule",
+      selectedDate: null,
+      viewYear: Number(kstParts().year),
+      viewMonth: Number(kstParts().month),
+      scheduleViewMode: "calendar",
+      me: null,
+      admin: null,
+      memberSearch: "",
+      salesMonth: thisMonthStr(),
+      seqLevelTab: "비기너",
+      applyTrackTab: "정규반",
+      selectedProductId: "reg-4",
+      loading: true,
+      error: null,
+    };
+
+    const isAdmin = () => state.role === "owner" && !state.previewAsMember;
+
+    function el(tag, attrs = {}, children = []) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v === null || v === undefined) continue;
+        if (k === "class") node.className = v;
+        else if (k === "text") node.textContent = v;
+        else if (k === "style") node.setAttribute("style", v);
+        else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+        else node.setAttribute(k, v);
+      }
+      for (const c of children) {
+        if (c == null) continue;
+        node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+      return node;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function openModal(contentNode) {
+      const sheet = document.getElementById("modalSheet");
+      sheet.replaceChildren(...(Array.isArray(contentNode) ? contentNode : [contentNode]));
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+    document.getElementById("modalBackdrop").addEventListener("click", (e) => {
+      if (e.target.id === "modalBackdrop") closeModal();
+    });
+
+    async function guard(fn) {
+      try {
+        await fn();
+      } catch (e) {
+        showToast(e.message || "요청을 처리하지 못했어요.");
+      }
+    }
+
+    async function refreshAll() {
+      try {
+        state.error = null;
+        state.me = await fetchMe(state.program);
+        if (state.role === "owner" && !state.previewAsMember) {
+          state.admin = await fetchAdmin(state.program);
+        } else {
+          state.admin = null;
+        }
+      } catch (e) {
+        state.error = e.message || "데이터를 불러오지 못했어요.";
+      }
+      state.loading = false;
+      render();
+    }
+
+    function syncModeToggle() {
+      const toggle = document.getElementById("modeToggleBtn");
+      if (state.role === "owner") {
+        toggle.style.display = "inline-flex";
+        toggle.textContent = state.previewAsMember ? "강사 관리로 돌아가기" : "회원 화면 보기";
+        toggle.classList.toggle("active", state.previewAsMember);
+      } else {
+        toggle.style.display = "none";
+      }
+    }
+
+    async function switchProgram(prog) {
+      if (state.program === prog) return;
+      state.program = prog;
+      state.selectedDate = null;
+      state.memberSearch = "";
+      state.selectedProductId = prog === "functional" ? "func-4" : "reg-4";
+      state.viewYear = Number(kstParts().year);
+      state.viewMonth = Number(kstParts().month);
+      document.getElementById("progHandstandBtn").classList.toggle("active", prog === "handstand");
+      document.getElementById("progFunctionalBtn").classList.toggle("active", prog === "functional");
+      await refreshAll();
+    }
+
+    document.getElementById("progHandstandBtn").addEventListener("click", () => switchProgram("handstand"));
+    document.getElementById("progFunctionalBtn").addEventListener("click", () => switchProgram("functional"));
+    document.getElementById("modeToggleBtn").addEventListener("click", async () => {
+      state.previewAsMember = !state.previewAsMember;
+      state.tab = "schedule";
+      await refreshAll();
+    });
+
+    function renderTabs() {
+      const inner = document.getElementById("tabBarInner");
+      const tabs = isAdmin()
+        ? [
+            { id: "schedule", label: "스케줄" },
+            { id: "members", label: "회원관리" },
+            { id: "requests", label: "신규신청", badge: (state.admin?.applications || []).filter((a) => a.status === "pending").length },
+            { id: "sales", label: "매출" },
+            { id: "settings", label: "안내/설정" },
+          ]
+        : [
+            { id: "schedule", label: "수업예약" },
+            { id: "my", label: "내 수강권" },
+            { id: "apply", label: "신규신청" },
+            { id: "guide", label: "안내" },
+          ];
+      if (!tabs.some((t) => t.id === state.tab)) state.tab = tabs[0].id;
+      inner.style.gridTemplateColumns = `repeat(${tabs.length}, minmax(0, 1fr))`;
+      inner.replaceChildren(
+        ...tabs.map((t) =>
+          el("button", {
+            class: `tab-btn ${state.tab === t.id ? "active" : ""}`,
+            onClick: () => { state.tab = t.id; render(); },
+          }, [
+            el("span", { text: t.label }),
+            t.badge > 0 ? el("span", { class: "tab-badge", text: String(t.badge) }) : null,
+          ])
+        )
+      );
+    }
+
+    function renderMonthCalendar(classes) {
+      const y = state.viewYear;
+      const m = state.viewMonth;
+      const ymPrefix = `${y}-${String(m).padStart(2, "0")}`;
+
+      if (!state.selectedDate || !state.selectedDate.startsWith(ymPrefix)) {
+        const firstInMonth = classes.find((c) => c.date.startsWith(ymPrefix) && c.date >= todayStr());
+        state.selectedDate = firstInMonth ? firstInMonth.date : `${ymPrefix}-01`;
+      }
+
+      const wrap = el("div", { style: "display:flex;flex-direction:column;gap:10px;" });
+
+      const shiftMonth = (delta) => {
+        let nm = state.viewMonth + delta;
+        let ny = state.viewYear;
+        if (nm < 1) { nm = 12; ny -= 1; }
+        if (nm > 12) { nm = 1; ny += 1; }
+        state.viewYear = ny;
+        state.viewMonth = nm;
+        state.selectedDate = null;
+        render();
+      };
+
+      wrap.appendChild(
+        el("div", { class: "month-bar" }, [
+          el("button", { class: "btn btn-sm", onClick: () => shiftMonth(-1) }, ["‹ 이전달"]),
+          el("span", { class: "month-label", text: `${y}년 ${m}월` }),
+          el("div", { style: "display:flex;gap:6px;" }, [
+            el("button", {
+              class: "btn btn-sm",
+              onClick: () => {
+                state.scheduleViewMode = state.scheduleViewMode === "calendar" ? "list" : "calendar";
+                render();
+              },
+            }, [state.scheduleViewMode === "calendar" ? "목록표" : "달력표"]),
+            el("button", { class: "btn btn-sm", onClick: () => shiftMonth(1) }, ["다음달 ›"]),
+          ]),
+        ])
+      );
+
+      if (state.scheduleViewMode === "list") return wrap;
+
+      const calBox = el("div", { class: "cal-wrap" });
+      const grid = el("div", { class: "cal-grid" });
+      for (const wd of WEEKDAYS) grid.appendChild(el("div", { class: "cal-wd", text: wd }));
+
+      const firstDay = new Date(y, m - 1, 1).getDay();
+      const daysInMonth = new Date(y, m, 0).getDate();
+      for (let i = 0; i < firstDay; i++) grid.appendChild(el("div", { class: "cal-cell empty" }));
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dStr = `${ymPrefix}-${String(day).padStart(2, "0")}`;
+        const dayClasses = classes.filter((c) => c.date === dStr);
+        const isSel = state.selectedDate === dStr;
+        const isClosed = dayClasses.length > 0 && dayClasses.every((c) => c.status !== "open");
+        grid.appendChild(
+          el("button", {
+            class: `cal-cell ${dayClasses.length ? "has-class" : ""} ${isSel ? "selected" : ""} ${isClosed ? "closed" : ""}`,
+            onClick: () => { state.selectedDate = dStr; render(); },
+          }, [
+            el("span", { class: "cal-day-num", text: String(day) }),
+            ...dayClasses.slice(0, 2).map((c) => el("span", { class: "cal-loc", text: c.location })),
+          ])
+        );
+      }
+
+      calBox.appendChild(grid);
+      wrap.appendChild(calBox);
+      return wrap;
+    }
+
+    /* ---------------- 강사(관리자) 화면 ---------------- */
+
+    function renderAdminSchedule(main) {
+      const classes = state.admin?.classes || [];
+      const bookingsByClass = state.admin?.bookings_by_class || {};
+
+      main.appendChild(
+        el("div", { class: "section-head" }, [
+          el("span", { class: "section-title", text: "월별 수업 스케줄 & 예약" }),
+          el("button", { class: "btn btn-primary btn-sm", onClick: () => openAddClassModal() }, ["+ 수업 추가"]),
+        ])
+      );
+      main.appendChild(renderMonthCalendar(classes));
+
+      const ymPrefix = `${state.viewYear}-${String(state.viewMonth).padStart(2, "0")}`;
+      const dayClasses = state.scheduleViewMode === "list"
+        ? classes.filter((c) => c.date.startsWith(ymPrefix))
+        : classes.filter((c) => c.date === state.selectedDate);
+
+      if (dayClasses.length === 0) {
+        main.appendChild(el("div", {
+          class: "empty-box",
+          text: state.scheduleViewMode === "list" ? "이 달에 등록된 수업이 없어요." : `${state.selectedDate}에는 등록된 수업이 없어요.`,
+        }));
+        return;
+      }
+
+      const grid = el("div", { class: "grid-cards" });
+      for (const c of dayClasses) {
+        const list = bookingsByClass[String(c.id)] || [];
+        grid.appendChild(
+          el("div", { class: "card" }, [
+            el("div", { class: "row-between" }, [
+              el("span", { class: "badge badge-yellow", text: `${c.date.slice(5)} · ${c.location}` }),
+              el("span", {
+                class: `badge ${c.status === "open" ? "badge-green" : "badge-red"}`,
+                text: c.status === "open" ? `예약 ${c.booked_count}/${c.capacity} · 대기 ${c.waitlist_count}` : "휴강",
+              }),
+            ]),
+            el("div", { class: "class-time", text: `${c.start} – ${c.end}` }),
+            el("div", { class: "class-title", text: c.title }),
+            el("div", {
+              class: "sub-text",
+              text: state.program === "functional"
+                ? `수업 시작 ${c.start} 입장 (60분)`
+                : `정규반 ${c.start} 입장 · 시퀀스반 ${c.seq_start} 입장`,
+            }),
+            el("div", { class: "btn-row" }, [
+              el("button", { class: "btn btn-dark", onClick: () => openRosterModal(c, list) }, [`명단 · 출석 (${list.length})`]),
+              el("button", {
+                class: "btn",
+                onClick: () => guard(async () => {
+                  const next = c.status === "open" ? "closed" : "open";
+                  await adminSetClassStatus(c.id, next);
+                  showToast(next === "closed" ? "휴강 처리했어요." : "수업을 다시 열었어요.");
+                  await refreshAll();
+                }),
+              }, [c.status === "open" ? "휴강 전환" : "수업 열기"]),
+            ]),
+          ])
+        );
+      }
+      main.appendChild(grid);
+    }
+
+    function openAddClassModal() {
+      const dateInput = el("input", { type: "date", value: state.selectedDate || todayStr() });
+      const startInput = el("input", { type: "time", value: "14:00" });
+      const endInput = el("input", { type: "time", value: "16:00" });
+      const locInput = el("input", { type: "text", placeholder: "예: 여의도 / 동탄 / 역삼", value: "여의도" });
+      const capInput = el("input", { type: "number", value: "8", min: "1", max: "30" });
+
+      openModal(
+        el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
+          el("div", { class: "section-head" }, [
+            el("span", { class: "section-title", text: "새 수업 추가" }),
+            el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
+          ]),
+          el("div", { class: "field" }, [el("label", { text: "날짜" }), dateInput]),
+          el("div", { class: "field" }, [el("label", { text: "시작 시간" }), startInput]),
+          el("div", { class: "field" }, [el("label", { text: "종료 시간" }), endInput]),
+          el("div", { class: "field" }, [el("label", { text: "장소" }), locInput]),
+          el("div", { class: "field" }, [el("label", { text: "정원" }), capInput]),
+          el("button", {
+            class: "btn btn-primary",
+            onClick: () => guard(async () => {
+              await adminAddClass({
+                program: state.program,
+                date: dateInput.value,
+                start: startInput.value,
+                end: endInput.value,
+                location: locInput.value,
+                capacity: Number(capInput.value || 8),
+              });
+              closeModal();
+              showToast("수업이 추가되었어요.");
+              await refreshAll();
+            }),
+          }, ["수업 등록하기"]),
+        ])
+      );
+    }
+
+    function openRosterModal(cls, list) {
+      const box = el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
+        el("div", { class: "section-head" }, [
+          el("span", { class: "section-title", text: `${cls.date} ${cls.start} (${cls.location})` }),
+          el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
+        ]),
+      ]);
+
+      if (!list || list.length === 0) {
+        box.appendChild(el("div", { class: "empty-box", text: "아직 예약자가 없어요." }));
+      } else {
+        for (const b of list) {
+          const statusLabel = b.status === "attended" ? "출석" : b.status === "noshow" ? "결석" : b.status === "waitlist" ? "대기" : "예약";
+          box.appendChild(
+            el("div", { class: "card" }, [
+              el("div", { class: "row-between" }, [
+                el("strong", { text: `${b.member_name} (${b.track})` }),
+                el("span", { class: "badge badge-yellow", text: statusLabel }),
+              ]),
+              el("div", { class: "sub-text", text: b.member_phone }),
+              el("div", { class: "btn-row" }, [
+                el("button", {
+                  class: "btn btn-sm btn-primary",
+                  onClick: () => guard(async () => {
+                    await adminSetAttendance(b.id, "attended");
+                    closeModal();
+                    showToast(`${b.member_name} 님 출석 처리했어요.`);
+                    await refreshAll();
+                  }),
+                }, ["출석"]),
+                el("button", {
+                  class: "btn btn-sm",
+                  onClick: () => guard(async () => {
+                    await adminSetAttendance(b.id, "noshow");
+                    closeModal();
+                    showToast("결석 처리했어요.");
+                    await refreshAll();
+                  }),
+                }, ["결석"]),
+                el("button", {
+                  class: "btn btn-sm btn-danger",
+                  onClick: () => guard(async () => {
+                    await adminSetAttendance(b.id, "cancelled");
+                    closeModal();
+                    showToast("예약 취소 및 횟수 복구했어요.");
+                    await refreshAll();
+                  }),
+                }, ["취소/복구"]),
+              ]),
+            ])
+          );
+        }
+      }
+      openModal(box);
+    }
+
+    function renderAdminMembers(main) {
+      const members = state.admin?.members || [];
+      const searchInput = el("input", {
+        type: "search",
+        placeholder: "회원 이름 또는 연락처 검색",
+        value: state.memberSearch,
+        onInput: (e) => { state.memberSearch = e.target.value; render(); },
+      });
+
+      main.appendChild(
+        el("div", { class: "section-head" }, [
+          el("span", { class: "section-title", text: `회원 관리 (${members.length}명)` }),
+          el("button", { class: "btn btn-primary btn-sm", onClick: openAddMemberModal }, ["+ 회원 등록"]),
+        ])
+      );
+      main.appendChild(el("div", { class: "field" }, [searchInput]));
+
+      const q = state.memberSearch.trim().toLowerCase();
+      const filtered = members.filter((m) => !q || m.name.toLowerCase().includes(q) || (m.phone || "").includes(q));
+      if (filtered.length === 0) {
+        main.appendChild(el("div", { class: "empty-box", text: "등록된 회원이 없어요." }));
+        return;
+      }
+
+      const grid = el("div", { class: "grid-cards" });
+      for (const m of filtered) {
+        const activePasses = (m.passes || []).filter((p) => (p.remaining_count || 0) > 0);
+        grid.appendChild(
+          el("div", { class: "card" }, [
+            el("div", { class: "row-between" }, [
+              el("strong", { text: m.name }),
+              el("span", {
+                class: `badge ${activePasses.length ? "badge-yellow" : ""}`,
+                text: activePasses.length
+                  ? activePasses.map((p) => `${p.track} ${p.remaining_count}회`).join(" · ")
+                  : "수강권 없음",
+              }),
+            ]),
+            el("div", { class: "sub-text", text: `${m.phone}${m.code ? ` · 회원코드 ${m.code}` : ""}` }),
+            m.memo ? el("div", { class: "sub-text", text: m.memo }) : null,
+            ...(m.passes || []).slice(0, 3).map((p) =>
+              el("div", { class: "row-between", style: "font-size:13px;padding-top:4px;" }, [
+                el("span", { text: `${p.track} (${p.remaining_count}/${p.total_count}회 · ~${p.expires_at})` }),
+                el("div", { style: "display:flex;gap:6px;" }, [
+                  el("button", { class: "btn btn-sm", onClick: () => guard(async () => { await adminAdjustPass(p.id, -1); await refreshAll(); }) }, ["-1"]),
+                  el("button", { class: "btn btn-sm", onClick: () => guard(async () => { await adminAdjustPass(p.id, 1); await refreshAll(); }) }, ["+1"]),
+                ]),
+              ])
+            ),
+            el("div", { class: "btn-row" }, [
+              el("button", { class: "btn btn-dark btn-sm", onClick: () => openGrantPassModal(m) }, ["+ 수강권 발급"]),
+            ]),
+          ])
+        );
+      }
+      main.appendChild(grid);
+    }
+
+    function openAddMemberModal() {
+      const nameIn = el("input", { type: "text", placeholder: "이름" });
+      const phoneIn = el("input", { type: "tel", placeholder: "010-0000-0000" });
+      const memoIn = el("input", { type: "text", placeholder: "메모 (선택)" });
+      const prodSel = el("select", {}, [
+        el("option", { value: "", text: "수강권 나중에 발급" }),
+        ...(state.admin?.products || []).map((p) =>
+          el("option", { value: p.id, text: `${p.track} ${p.count}회 (${formatWon(p.price)})` })
+        ),
+      ]);
+
+      openModal(
+        el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
+          el("div", { class: "section-head" }, [
+            el("span", { class: "section-title", text: "새 회원 등록" }),
+            el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
+          ]),
+          el("div", { class: "field" }, [el("label", { text: "이름" }), nameIn]),
+          el("div", { class: "field" }, [el("label", { text: "연락처" }), phoneIn]),
+          el("div", { class: "field" }, [el("label", { text: "첫 수강권" }), prodSel]),
+          el("div", { class: "field" }, [el("label", { text: "메모" }), memoIn]),
+          el("button", {
+            class: "btn btn-primary",
+            onClick: () => guard(async () => {
+              const r = await adminAddMember({
+                program: state.program,
+                name: nameIn.value,
+                phone: phoneIn.value,
+                product_id: prodSel.value,
+                memo: memoIn.value,
+              });
+              closeModal();
+              showToast(`회원이 등록되었어요. (회원코드 ${r.code})`);
+              await refreshAll();
+            }),
+          }, ["등록하기"]),
+        ])
+      );
+    }
+
+    function openGrantPassModal(member) {
+      const prodSel = el("select", {}, (state.admin?.products || []).map((p) =>
+        el("option", { value: p.id, text: `${p.track} ${p.count}회 (${formatWon(p.price)})` })
+      ));
+      openModal(
+        el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
+          el("div", { class: "section-head" }, [
+            el("span", { class: "section-title", text: `${member.name} 님 수강권 발급` }),
+            el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
+          ]),
+          el("div", { class: "field" }, [el("label", { text: "수강권 선택" }), prodSel]),
+          el("button", {
+            class: "btn btn-primary",
+            onClick: () => guard(async () => {
+              const r = await adminGrantPass(member.id, prodSel.value);
+              closeModal();
+              showToast(r.message);
+              await refreshAll();
+            }),
+          }, ["수강권 발급"]),
+        ])
+      );
+    }
+
+    function renderAdminRequests(main) {
+      const apps = state.admin?.applications || [];
+      main.appendChild(el("div", { class: "section-title", text: "신규 등록 · 수강권 신청" }));
+      if (apps.length === 0) {
+        main.appendChild(el("div", { class: "empty-box", text: "아직 들어온 신규 신청이 없어요." }));
+        return;
+      }
+      const products = state.admin?.products || [];
+      for (const a of apps) {
+        const prod = products.find((p) => p.id === a.product_id);
+        const statusBadge = a.status === "pending"
+          ? el("span", { class: "badge badge-yellow", text: "대기 중" })
+          : a.status === "approved"
+          ? el("span", { class: "badge badge-green", text: "승인됨" })
+          : el("span", { class: "badge badge-red", text: "보류/반려" });
+
+        main.appendChild(
+          el("div", { class: "card" }, [
+            el("div", { class: "row-between" }, [
+              el("strong", { text: `${a.name} · ${a.phone}` }),
+              statusBadge,
+            ]),
+            el("div", {
+              class: "sub-text",
+              text: `${prod ? `${prod.track} ${prod.count}회 (${formatWon(prod.price)})` : a.product_id}${a.start_month ? ` · ${a.start_month}-01 시작` : ""} · 결제: ${a.payment_method || "계좌이체"}`,
+            }),
+            a.experience ? el("div", { class: "sub-text", text: `메모: ${a.experience}` }) : null,
+            el("div", { class: "sub-text", text: `신청일: ${a.created_at}` }),
+            a.status === "pending"
+              ? el("div", { class: "btn-row" }, [
+                  el("button", {
+                    class: "btn btn-primary",
+                    onClick: () => guard(async () => {
+                      const r = await adminResolveApplication(a.id, "approve");
+                      showToast(r.message);
+                      await refreshAll();
+                    }),
+                  }, ["승인 & 수강권 발급"]),
+                  el("button", {
+                    class: "btn btn-danger",
+                    onClick: () => guard(async () => {
+                      await adminResolveApplication(a.id, "reject");
+                      showToast("보류 처리했어요.");
+                      await refreshAll();
+                    }),
+                  }, ["보류"]),
+                ])
+              : null,
+          ])
+        );
+      }
+    }
+
+    function renderAdminSales(main) {
+      const sales = state.admin?.sales || [];
+      const monthPrefix = state.salesMonth || thisMonthStr();
+      const monthSales = sales.filter((s) => (s.sale_date || "").startsWith(monthPrefix));
+
+      const sum = (arr) => arr.reduce((acc, s) => acc + (s.amount || 0), 0);
+      const totalAmt = sum(monthSales);
+      const hsAmt = sum(monthSales.filter((s) => s.program !== "functional"));
+      const fnAmt = sum(monthSales.filter((s) => s.program === "functional"));
+      const transferAmt = sum(monthSales.filter((s) => (s.payment_method || "").includes("계좌")));
+      const cardAmt = sum(monthSales.filter((s) => (s.payment_method || "").includes("카드")));
+
+      main.appendChild(
+        el("div", { class: "row-between" }, [
+          el("div", { class: "section-title", text: "매출 기록" }),
+          el("button", { class: "btn btn-primary btn-sm", onClick: () => openAddSaleModal() }, ["+ 매출 추가"]),
+        ])
+      );
+
+      const monthInput = el("input", {
+        type: "month",
+        value: monthPrefix,
+        style: "max-width:150px;",
+        onChange: (e) => { state.salesMonth = e.target.value; render(); },
+      });
+
+      main.appendChild(
+        el("div", { class: "card card-ink" }, [
+          el("div", { class: "row-between" }, [
+            el("span", { class: "badge badge-yellow", text: `${monthPrefix} 합계` }),
+            monthInput,
+          ]),
+          el("div", { style: "font-size:28px;font-weight:700;margin-top:4px;", text: `${fmtNum(totalAmt)}원` }),
+          el("div", { class: "sub-text", text: `핸드스탠드 ${fmtNum(hsAmt)}원 · 펑셔널 요가 ${fmtNum(fnAmt)}원` }),
+          el("div", { class: "sub-text", text: `계좌이체 ${fmtNum(transferAmt)}원 · 카드결제 ${fmtNum(cardAmt)}원 (${monthSales.length}건)` }),
+        ])
+      );
+
+      if (monthSales.length === 0) {
+        main.appendChild(el("div", {
+          class: "empty-state",
+          text: `${monthPrefix}에 기록된 매출이 아직 없어요. 수강권을 발급/승인하거나 '+ 매출 추가'로 기록할 수 있어요.`,
+        }));
+        return;
+      }
+
+      for (const s of monthSales) {
+        const progLabel = s.program === "functional" ? "펑셔널 요가" : "핸드스탠드";
+        main.appendChild(
+          el("div", { class: "card" }, [
+            el("div", { class: "row-between" }, [
+              el("strong", { text: `${s.title}${s.member_name ? ` · ${s.member_name}` : ""}` }),
+              el("strong", { text: `${fmtNum(s.amount)}원` }),
+            ]),
+            el("div", { class: "sub-text", text: `${s.sale_date} · ${progLabel} · ${s.payment_method}` }),
+            s.memo ? el("div", { class: "sub-text", text: s.memo }) : null,
+            el("div", { class: "btn-row" }, [
+              el("button", {
+                class: "btn btn-sm btn-danger",
+                onClick: () => guard(async () => {
+                  await adminDeleteSale(s.id);
+                  showToast("매출 기록을 삭제했어요.");
+                  await refreshAll();
+                }),
+              }, ["삭제"]),
+            ]),
+          ])
+        );
+      }
+    }
+
+    function openAddSaleModal() {
+      const dateIn = el("input", { type: "date", value: todayStr() });
+      const progSel = el("select", {}, [
+        el("option", { value: "handstand", text: "핸드스탠드 무브먼트" }),
+        el("option", { value: "functional", text: "펑셔널 요가" }),
+      ]);
+      progSel.value = state.program;
+      const memberIn = el("input", { placeholder: "회원 이름 (선택)" });
+      const titleIn = el("input", { placeholder: "예: 정규반 8회 / 1:1 개인수업" });
+      const amtIn = el("input", { type: "number", placeholder: "금액 (원, 숫자만)" });
+      const paySel = el("select", {}, [
+        el("option", { value: "계좌이체", text: "계좌이체" }),
+        el("option", { value: "방문 후 카드결제", text: "방문 후 카드결제" }),
+        el("option", { value: "현금", text: "현금" }),
+      ]);
+      const memoIn = el("input", { placeholder: "메모 (선택)" });
+
+      openModal(
+        el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
+          el("div", { class: "section-head" }, [
+            el("span", { class: "section-title", text: "매출 기록 추가" }),
+            el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
+          ]),
+          el("div", { class: "field" }, [el("label", { text: "날짜" }), dateIn]),
+          el("div", { class: "field" }, [el("label", { text: "프로그램" }), progSel]),
+          el("div", { class: "field" }, [el("label", { text: "회원명" }), memberIn]),
+          el("div", { class: "field" }, [el("label", { text: "항목" }), titleIn]),
+          el("div", { class: "field" }, [el("label", { text: "금액 (원)" }), amtIn]),
+          el("div", { class: "field" }, [el("label", { text: "결제 수단" }), paySel]),
+          el("div", { class: "field" }, [el("label", { text: "메모" }), memoIn]),
+          el("button", {
+            class: "btn btn-primary",
+            onClick: () => guard(async () => {
+              await adminAddSale({
+                sale_date: dateIn.value,
+                program: progSel.value,
+                member_name: memberIn.value,
+                title: titleIn.value,
+                amount: Number(amtIn.value || 0),
+                payment_method: paySel.value,
+                memo: memoIn.value,
+              });
+              closeModal();
+              showToast("매출이 기록되었어요.");
+              await refreshAll();
+            }),
+          }, ["저장하기"]),
+        ])
+      );
+    }
+
+    function renderAdminSettings(main) {
+      const noticeIn = el("textarea", {}, []);
+      noticeIn.value = state.admin?.notice || "";
+      const progLabel = programLabel(state.program);
+
+      main.appendChild(el("div", { class: "section-title", text: `${progLabel} 안내 · 공지` }));
+      main.appendChild(
+        el("div", { class: "card" }, [
+          el("div", { class: "field" }, [el("label", { text: `${progLabel} 상단 공지사항` }), noticeIn]),
+          el("button", {
+            class: "btn btn-primary",
+            onClick: () => guard(async () => {
+              await adminSaveNotice(state.program, noticeIn.value);
+              showToast("공지사항이 저장되었어요.");
+              await refreshAll();
+            }),
+          }, ["공지 저장"]),
+        ])
+      );
+
+      if (state.program === "handstand") {
+        main.appendChild(
+          el("div", { class: "row-between" }, [
+            el("div", { class: "section-title", text: `${progLabel} 시퀀스 노트` }),
+            el("button", { class: "btn btn-primary btn-sm", onClick: () => openSequenceModal(null) }, ["+ 시퀀스 추가"]),
+          ])
+        );
+        const seqs = state.admin?.sequences || [];
+        if (seqs.length === 0) {
+          main.appendChild(el("div", {
+            class: "empty-state",
+            text: "등록된 시퀀스가 없어요. '+ 시퀀스 추가'로 비기너·인터미디엇 시퀀스를 적어 둘 수 있어요.",
+          }));
+        } else {
+          for (const sq of seqs) {
+            main.appendChild(
+              el("div", { class: "card" }, [
+                el("div", { class: "row-between" }, [
+                  el("strong", { text: sq.title }),
+                  el("span", { class: "badge", text: sq.level }),
+                ]),
+                el("div", { class: "sub-text", style: "white-space:pre-wrap;line-height:1.5;", text: sq.content }),
+                el("div", { class: "btn-row" }, [
+                  el("button", { class: "btn btn-sm", onClick: () => openSequenceModal(sq) }, ["수정"]),
+                  el("button", {
+                    class: "btn btn-sm btn-danger",
+                    onClick: () => guard(async () => {
+                      await adminDeleteSequence(sq.id);
+                      showToast("시퀀스를 삭제했어요.");
+                      await refreshAll();
+                    }),
+                  }, ["삭제"]),
+                ]),
+              ])
+            );
+          }
+        }
+      }
+
+      // 수업 자동 생성
+      main.appendChild(el("div", { class: "section-title", text: "수업 시간표 자동 생성" }));
+      main.appendChild(
+        el("div", { class: "card" }, [
+          el("strong", { text: `${programLabel(state.program)} · 매월 1–28일` }),
+          el("div", {
+            class: "sub-text",
+            text: state.program === "functional"
+              ? "토 10:30–11:30 · 일 10:00–11:00 (여의도) · 정원 8명"
+              : "화 18:00–20:00(역삼) · 수 14:00–16:00(동탄) · 목 14:00–16:00(여의도) · 토·일 12:00–14:00(여의도) · 정원 8명",
+          }),
+          el("div", {
+            class: "sub-text",
+            text: "오늘부터 75일치 수업을 만들어요. 이미 있는 수업은 건드리지 않고, 29–31일은 만들지 않아요.",
+          }),
+          el("button", {
+            class: "btn btn-primary",
+            onClick: () => guard(async () => {
+              const r = await ensureSchedule(state.program);
+              showToast(r.created > 0 ? `수업 ${r.created}개를 생성했어요.` : "새로 만들 수업이 없어요.");
+              await refreshAll();
+            }),
+          }, ["수업 자동 생성"]),
+        ])
+      );
+
+      // 강사 PIN 변경
+      const pinIn = el("input", { type: "password", inputmode: "numeric", placeholder: "새 PIN (4~8자리 숫자)" });
+      main.appendChild(el("div", { class: "section-title", text: "강사 모드 PIN" }));
+      main.appendChild(
+        el("div", { class: "card" }, [
+          el("div", { class: "sub-text", text: "회원이 강사 화면으로 들어오지 못하도록 PIN을 걸어 두세요. PIN은 이 기기에서만 쓰이고, 바꾸면 새 PIN으로 들어옵니다." }),
+          el("div", { class: "field" }, [el("label", { text: "새 PIN" }), pinIn]),
+          el("div", { class: "btn-row" }, [
+            el("button", {
+              class: "btn btn-primary",
+              onClick: () => guard(async () => {
+                const r = await adminChangePin(pinIn.value.trim());
+                pinIn.value = "";
+                showToast(r.message);
+              }),
+            }, ["PIN 변경"]),
+            el("button", {
+              class: "btn",
+              onClick: () => { sessionStorage.removeItem("om_admin"); state.role = "member"; state.previewAsMember = false; state.tab = "schedule"; refreshAll(); },
+            }, ["강사 모드 종료"]),
+          ]),
+        ])
+      );
+
+      main.appendChild(
+        el("div", { class: "card" }, [
+          el("strong", { text: "회원에게 보내는 링크" }),
+          el("div", {
+            class: "sub-text",
+            text: "아래 주소를 기존 회원·신규 회원에게 보내면, 상대방은 앱 설치 없이 브라우저에서 '수업 예약 · 내 수강권 · 신규 신청'을 바로 쓸 수 있습니다.",
+          }),
+          el("div", { class: "sub-text mono", text: "https://alwjd2925-cyber.github.io/on_moving/" }),
+        ])
+      );
+    }
+
+    /* ---------------- 회원 화면 ---------------- */
+
+    function hasValidPass() {
+      const today = todayStr();
+      return (state.me?.passes || []).some(
+        (p) => p.status === "active" && (p.remaining_count || 0) > 0 &&
+          (!p.starts_at || p.starts_at <= today) &&
+          (!p.expires_at || p.expires_at >= today)
+      );
+    }
+
+    function renderMemberSchedule(main) {
+      const data = state.me;
+      if (!data) return;
+      const today = todayStr();
+      const classes = (data.classes || []).filter((c) => c.date >= today);
+      const bookings = data.bookings || [];
+
+      if (data.notice) main.appendChild(el("div", { class: "notice-bar", text: data.notice }));
+
+      if (!hasValidPass()) {
+        const progName = programLabel(state.program);
+        main.appendChild(el("div", { class: "section-title", text: `${progName} 수업 예약` }));
+        main.appendChild(
+          el("div", { class: "card" }, [
+            el("strong", { text: "수강권 보유 회원 전용 화면이에요" }),
+            el("div", {
+              class: "sub-text",
+              text: `${progName} 유효한 수강권이 있어야 수업 시간표와 예약 현황을 볼 수 있어요. 기존 회원이시면 아래에서 회원 연결(로그인)을, 처음이시면 신규 수강권을 신청해 주세요.`,
+            }),
+            el("div", { class: "btn-row" }, [
+              el("button", { class: "btn btn-dark", onClick: () => { state.tab = "my"; render(); } }, ["기존 회원 로그인"]),
+              el("button", { class: "btn btn-primary", onClick: () => { state.tab = "apply"; render(); } }, ["신규 수강권 신청"]),
+            ]),
+          ])
+        );
+        return;
+      }
+
+      main.appendChild(el("div", {
+        class: "section-title",
+        text: state.program === "functional" ? "펑셔널 요가 월별 예약" : "핸드스탠드 월별 예약",
+      }));
+      main.appendChild(renderMonthCalendar(classes));
+
+      const ymPrefix = `${state.viewYear}-${String(state.viewMonth).padStart(2, "0")}`;
+      const dayClasses = state.scheduleViewMode === "list"
+        ? classes.filter((c) => c.date.startsWith(ymPrefix))
+        : classes.filter((c) => c.date === state.selectedDate);
+
+      if (dayClasses.length === 0) {
+        main.appendChild(el("div", {
+          class: "empty-box",
+          text: state.scheduleViewMode === "list" ? "이 달에 등록된 수업이 없어요." : `${state.selectedDate}에는 수업이 없어요.`,
+        }));
+        return;
+      }
+
+      const grid = el("div", { class: "grid-cards" });
+      for (const c of dayClasses) {
+        const myBk = bookings.find((b) => b.classId === c.id && (b.status === "reserved" || b.status === "waitlist"));
+        const remain = Math.max(0, c.capacity - c.booked_count);
+
+        const card = el("div", { class: "card" }, [
+          el("div", { class: "row-between" }, [
+            el("span", { class: "badge badge-yellow", text: `${c.date.slice(5)} · ${c.location}` }),
+            el("span", {
+              class: `badge ${c.status !== "open" ? "badge-red" : remain > 0 ? "badge-green" : ""}`,
+              text: c.status !== "open" ? "휴강" : remain > 0 ? `남은 자리 ${remain}/${c.capacity}` : `정원 마감 (대기 ${c.waitlist_count}명)`,
+            }),
+          ]),
+          el("div", { class: "class-time", text: `${c.start} – ${c.end}` }),
+          el("div", { class: "class-title", text: c.title }),
+          el("div", {
+            class: "sub-text",
+            text: state.program === "functional"
+              ? `수업 시작 ${c.start} 입장 (60분)`
+              : `정규반 ${c.start} 입장 · 시퀀스반 ${c.seq_start} 입장`,
+          }),
+        ]);
+
+        if (c.status === "open") {
+          if (myBk) {
+            card.appendChild(
+              el("div", { class: "btn-row" }, [
+                el("span", { class: "badge badge-green", text: myBk.status === "waitlist" ? `${myBk.track} 대기 중` : `${myBk.track} 예약됨` }),
+                el("button", {
+                  class: "btn btn-danger btn-sm",
+                  onClick: () => guard(async () => {
+                    const r = await cancelBooking(myBk.id);
+                    showToast(r?.message || "예약이 취소되었어요.");
+                    await refreshAll();
+                  }),
+                }, ["예약 취소"]),
+              ])
+            );
+          } else {
+            const bookTrack = (track) => guard(async () => {
+              const r = await bookClass(c.id, track);
+              showToast(r.message);
+              await refreshAll();
+            });
+            card.appendChild(
+              el("div", { class: "btn-row" },
+                state.program === "functional"
+                  ? [el("button", { class: "btn btn-primary", onClick: () => bookTrack("펑셔널요가") }, [remain > 0 ? "수업 예약하기" : "예약 대기하기"])]
+                  : [
+                      el("button", { class: "btn btn-primary", onClick: () => bookTrack("정규반") }, [remain > 0 ? "정규반 예약" : "정규반 대기"]),
+                      el("button", { class: "btn btn-seq", onClick: () => bookTrack("시퀀스반") }, [remain > 0 ? "시퀀스반 예약" : "시퀀스반 대기"]),
+                    ]
+              )
+            );
+          }
+        }
+        grid.appendChild(card);
+      }
+      main.appendChild(grid);
+    }
+
+    function renderMemberMy(main) {
+      const member = state.me?.member;
+      const passes = state.me?.passes || [];
+      const bookings = (state.me?.bookings || []).filter((b) => b.status !== "cancelled");
+      const classes = state.me?.classes || [];
+
+      if (!member) {
+        const nameIn = el("input", { type: "text", placeholder: "등록된 이름" });
+        const phoneIn = el("input", { type: "tel", placeholder: "연락처 뒷 4자리 또는 회원 코드" });
+        main.appendChild(
+          el("div", { class: "card" }, [
+            el("div", { class: "section-title", text: "기존 회원 로그인" }),
+            el("div", {
+              class: "sub-text",
+              text: "이미 강사님께 등록된 회원이면 이름과 연락처 뒷자리로 수강권을 바로 불러올 수 있어요. 강사님이 알려 준 회원 코드만으로도 로그인됩니다.",
+            }),
+            el("div", { class: "field" }, [el("label", { text: "이름" }), nameIn]),
+            el("div", { class: "field" }, [el("label", { text: "연락처 뒷자리 / 회원 코드" }), phoneIn]),
+            el("button", {
+              class: "btn btn-primary",
+              onClick: () => guard(async () => {
+                const r = await loginMember(state.program, nameIn.value, phoneIn.value);
+                showToast(`${r.name} 님 환영합니다.`);
+                await refreshAll();
+              }),
+            }, ["내 수강권 불러오기"]),
+            el("button", { class: "btn", onClick: () => { state.tab = "apply"; render(); } }, ["처음이에요 (신규 신청하기)"]),
+          ])
+        );
+        return;
+      }
+
+      main.appendChild(
+        el("div", { class: "row-between" }, [
+          el("div", { class: "section-title", text: `${member.name} 님의 수강권` }),
+          el("button", {
+            class: "btn btn-sm",
+            onClick: () => { logoutMember(state.program); refreshAll(); },
+          }, ["로그아웃"]),
+        ])
+      );
+
+      if (passes.length === 0) {
+        main.appendChild(el("div", { class: "empty-box", text: "보유 중인 수강권이 없어요." }));
+      } else {
+        for (const p of passes) {
+          main.appendChild(
+            el("div", { class: "card-ink" }, [
+              el("div", { class: "row-between" }, [
+                el("span", { class: "badge badge-yellow", text: p.track }),
+                el("span", { class: "sub-text", text: `${p.starts_at || ""} ~ ${p.expires_at}` }),
+              ]),
+              el("div", { class: "class-time", text: `잔여 ${p.remaining_count}회 / 총 ${p.total_count}회` }),
+            ])
+          );
+        }
+      }
+
+      main.appendChild(el("div", { class: "section-title", text: "내 예약 내역" }));
+      if (bookings.length === 0) {
+        main.appendChild(el("div", { class: "empty-box", text: "예약된 수업이 없어요." }));
+      } else {
+        const sorted = [...bookings].sort((a, b) => (a.created_at || "").localeCompare(b.created_at || ""));
+        for (const b of sorted) {
+          const cls = classes.find((c) => c.id === b.classId);
+          main.appendChild(
+            el("div", { class: "card" }, [
+              el("div", { class: "row-between" }, [
+                el("strong", { text: cls ? `${cls.date} ${cls.start} · ${cls.location}` : b.classId }),
+                el("span", {
+                  class: "badge badge-yellow",
+                  text: b.status === "waitlist" ? "대기" : b.status === "attended" ? "출석" : b.status === "noshow" ? "결석" : "예약됨",
+                }),
+              ]),
+              el("div", { class: "sub-text", text: `${cls?.title || ""} (${b.track})` }),
+            ])
+          );
+        }
+      }
+    }
+
+    function renderMemberApply(main) {
+      const products = (state.me?.products || []).filter((p) => p.program === state.program);
+      main.appendChild(el("div", {
+        class: "section-title",
+        text: state.program === "functional" ? "펑셔널 요가 신규 등록" : "신규 등록 & 수강권 안내",
+      }));
+
+      let filteredProducts = products;
+      const listCardChildren = [el("strong", { text: "원하시는 수강권을 선택해 주세요" })];
+      if (state.program === "handstand") {
+        filteredProducts = products.filter((p) => p.track === state.applyTrackTab);
+        listCardChildren.push(
+          el("div", { class: "seg-tabs" }, [
+            el("button", {
+              class: `seg-btn ${state.applyTrackTab === "정규반" ? "active" : ""}`,
+              onClick: () => { state.applyTrackTab = "정규반"; state.selectedProductId = "reg-4"; render(); },
+            }, ["정규반 (100–120분)"]),
+            el("button", {
+              class: `seg-btn ${state.applyTrackTab === "시퀀스반" ? "active seq" : ""}`,
+              onClick: () => { state.applyTrackTab = "시퀀스반"; state.selectedProductId = "seq-4"; render(); },
+            }, ["시퀀스반 (60분)"]),
+          ])
+        );
+      }
+
+      if (!filteredProducts.some((p) => p.id === state.selectedProductId) && filteredProducts.length > 0) {
+        state.selectedProductId = filteredProducts[0].id;
+      }
+
+      const listCard = el("div", { class: "card" }, listCardChildren);
+      for (const p of filteredProducts) {
+        listCard.appendChild(
+          el("div", {
+            class: `price-item ${state.selectedProductId === p.id ? "selected" : ""}`,
+            onClick: () => { state.selectedProductId = p.id; render(); },
+          }, [
+            el("div", {}, [
+              el("strong", { text: `${p.track} ${p.count}회` }),
+              el("div", { class: "sub-text", text: `${p.duration} · 회당 ${formatWon(p.per)}` }),
+            ]),
+            el("strong", { text: formatWon(p.price) }),
+          ])
+        );
+      }
+      main.appendChild(listCard);
+
+      const months = nextAvailableStartMonths(state.program);
+      const startOptions = months.map((ym, idx) => {
+        const [yy, mm] = ym.split("-");
+        const label = state.program === "functional" && idx === 0
+          ? `${yy}년 ${Number(mm)}월 바로 시작 (중간 합류 · 28일까지 수업)`
+          : `${yy}년 ${Number(mm)}월 1일 (첫 주) 시작`;
+        return el("option", { value: ym, text: label });
+      });
+
+      const nameIn = el("input", { type: "text", placeholder: "성함", value: state.me?.member?.name || "" });
+      const phoneIn = el("input", { type: "tel", placeholder: "010-0000-0000", value: state.me?.member?.phone || "" });
+      const startSel = el("select", {}, startOptions);
+      const paySel = el("select", {}, [
+        el("option", { value: "계좌이체", text: "계좌이체 (신청 확인 후 계좌 안내)" }),
+        el("option", { value: "방문 후 카드결제", text: "방문 후 카드결제" }),
+      ]);
+      const expIn = el("textarea", { placeholder: "핸드스탠드 경험, 희망 요일/지점 등을 적어주세요." });
+
+      main.appendChild(
+        el("div", { class: "card" }, [
+          el("strong", { text: "신규 등록 신청서" }),
+          el("div", {
+            class: "sub-text",
+            text: state.program === "functional"
+              ? "펑셔널 요가는 월 중간 합류 및 체험·1회권 신청이 가능해요. (수업은 매월 1–28일까지만 진행)"
+              : "신규 등록은 매월 월초(1일) 시작만 가능하며, 월 중간 합류는 어렵습니다.",
+          }),
+          el("div", { class: "sub-text", text: "결제는 계좌이체 또는 수업 방문 후 카드결제로 진행됩니다." }),
+          el("div", { class: "field" }, [el("label", { text: "이름" }), nameIn]),
+          el("div", { class: "field" }, [el("label", { text: "연락처" }), phoneIn]),
+          el("div", { class: "field" }, [el("label", { text: "수강 시작일" }), startSel]),
+          el("div", { class: "field" }, [el("label", { text: "결제 방법" }), paySel]),
+          el("div", { class: "field" }, [el("label", { text: "운동 경험 / 메모" }), expIn]),
+          el("button", {
+            class: "btn btn-primary",
+            onClick: () => guard(async () => {
+              const r = await submitApplication({
+                program: state.program,
+                name: nameIn.value,
+                phone: phoneIn.value,
+                product_id: state.selectedProductId,
+                start_month: startSel.value,
+                payment_method: paySel.value,
+                experience: expIn.value,
+              });
+              nameIn.value = "";
+              phoneIn.value = "";
+              expIn.value = "";
+              showToast(r.message);
+              await refreshAll();
+            }),
+          }, ["신규 등록 신청하기"]),
+        ])
+      );
+
+      const myApps = state.me?.applications || [];
+      if (myApps.length > 0) {
+        main.appendChild(el("div", { class: "section-title", text: "내 신청 내역" }));
+        for (const a of myApps) {
+          main.appendChild(
+            el("div", { class: "card" }, [
+              el("div", { class: "row-between" }, [
+                el("strong", { text: `${a.track} 신청 (${a.created_at})` }),
+                el("span", {
+                  class: "badge badge-yellow",
+                  text: a.status === "pending" ? "확인 중" : a.status === "approved" ? "승인 완료" : "보류",
+                }),
+              ]),
+            ])
+          );
+        }
+      }
+    }
+
+    function openSequenceModal(existing) {
+      const levelSel = el("select", {}, [
+        el("option", { value: "비기너", text: "비기너" }),
+        el("option", { value: "인터미디엇", text: "인터미디엇" }),
+      ]);
+      levelSel.value = existing?.level || "비기너";
+      const titleIn = el("input", { placeholder: "예: 12월 3주차 핸드스탠드 비기너", value: existing?.title || "" });
+      const contentIn = el("textarea", { placeholder: "예: 1) 손목·어깨 웜업 10분\n2) 벽 앞 체스트투월 30초 × 4\n3) 킥업 밸런스 드릴..." });
+      contentIn.value = existing?.content || "";
+
+      openModal(
+        el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
+          el("div", { class: "section-head" }, [
+            el("span", { class: "section-title", text: existing ? "시퀀스 수정" : "시퀀스 추가" }),
+            el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
+          ]),
+          el("div", { class: "field" }, [el("label", { text: "레벨" }), levelSel]),
+          el("div", { class: "field" }, [el("label", { text: "제목" }), titleIn]),
+          el("div", { class: "field" }, [el("label", { text: "시퀀스 내용" }), contentIn]),
+          el("button", {
+            class: "btn btn-primary",
+            onClick: () => guard(async () => {
+              await adminSaveSequence({
+                id: existing?.id || null,
+                program: state.program,
+                level: levelSel.value,
+                title: titleIn.value,
+                content: contentIn.value,
+              });
+              closeModal();
+              showToast("시퀀스가 저장되었어요.");
+              await refreshAll();
+            }),
+          }, ["저장하기"]),
+        ])
+      );
+    }
+
+    function renderMemberGuide(main) {
+      const data = state.me || {};
+      main.appendChild(el("div", { class: "section-title", text: "스튜디오 이용 안내" }));
+
+      if (data.notice) {
+        main.appendChild(el("div", { class: "card" }, [
+          el("strong", { text: "공지사항" }),
+          el("div", { class: "sub-text", text: data.notice }),
+        ]));
+      }
+
+      main.appendChild(
+        el("div", { class: "card" },
+          state.program === "functional"
+            ? [
+                el("strong", { text: "펑셔널 요가 시간표 · 장소" }),
+                el("div", { class: "sub-text", text: "장소: 요가온스튜디오 여의도 (3월 말까지 진행) · 매월 1–28일" }),
+                el("div", { class: "divider" }),
+                el("div", { class: "sub-text", text: "• 토 10:30 – 11:30 (60분)" }),
+                el("div", { class: "sub-text", text: "• 일 10:00 – 11:00 (60분)" }),
+                el("div", { class: "sub-text", text: "※ 기간 내 토·일 교차 수강 가능 · 장소는 변경될 수 있습니다." }),
+              ]
+            : [
+                el("strong", { text: "핸드스탠드 무브먼트 시간표 · 지점" }),
+                el("div", { class: "sub-text", text: "매월 1일 – 28일 수업 진행 (29–31일 휴강)" }),
+                el("div", { class: "divider" }),
+                el("div", { class: "sub-text", text: "• 화 18:00 – 20:00 · 역삼" }),
+                el("div", { class: "sub-text", text: "• 수 14:00 – 16:00 · 동탄 (지호요가)" }),
+                el("div", { class: "sub-text", text: "• 목 14:00 – 16:00 · 여의도 (요가온스튜디오 여의도)" }),
+                el("div", { class: "sub-text", text: "• 토 · 일 12:00 – 14:00 · 여의도 (요가온스튜디오 여의도, 3월 말까지)" }),
+                el("div", { class: "sub-text", text: "※ 수업 장소는 상황에 따라 변경될 수 있습니다." }),
+              ]
+        )
+      );
+
+      if (state.program === "functional") {
+        main.appendChild(
+          el("div", { class: "card" }, [
+            el("strong", { text: "수업 소개 & 수강료" }),
+            el("div", { class: "sub-text", text: "FRC 기반 관절 가동범위와 능동 조절력을 기르는 컨트롤 트레이닝 요가 클래스입니다." }),
+            el("div", { class: "divider" }),
+            el("div", { class: "sub-text", text: "• 첫 방문 체험: 25,000원" }),
+            el("div", { class: "sub-text", text: "• 1회권 (원데이): 35,000원" }),
+            el("div", { class: "sub-text", text: "• 4회권: 120,000원 (회당 30,000원)" }),
+            el("div", { class: "sub-text", text: "• 8회권: 200,000원 (회당 25,000원)" }),
+            el("div", { class: "sub-text", text: "⚠️ 체험·1회권은 당일 환불 및 이월 불가합니다." }),
+          ])
+        );
+      } else {
+        main.appendChild(
+          el("div", { class: "card" }, [
+            el("strong", { text: "반 구성 & 입장 안내" }),
+            el("div", { class: "sub-text", text: "• 정규반 (100–120분): 수업 시작 시간에 입장" }),
+            el("div", { class: "sub-text", text: "• 시퀀스반 (60분): 수업 시작 1시간 뒤 입장" }),
+            el("div", { class: "divider" }),
+            el("div", { class: "sub-text", text: "• 정규반: 4회 240,000원 · 8회 440,000원 · 12회 650,000원 · 16회 800,000원" }),
+            el("div", { class: "sub-text", text: "• 시퀀스반: 4회 150,000원 · 8회 280,000원 · 12회 400,000원 · 16회 480,000원" }),
+          ])
+        );
+      }
+
+      main.appendChild(
+        el("div", { class: "card" }, [
+          el("strong", { text: "신규 등록 & 결제" }),
+          el("div", {
+            class: "sub-text",
+            text: state.program === "functional"
+              ? "• 상시 등록 및 월 중간 합류 가능 (단, 수업은 매월 1–28일까지만 진행되며 29–31일은 휴강입니다.)"
+              : "• 신규 등록은 매월 월초(1일) 시작만 가능하며, 월 중간 합류는 어렵습니다.",
+          }),
+          el("div", { class: "sub-text", text: "• 결제 방법: 계좌이체 또는 수업 방문 후 카드결제" }),
+        ])
+      );
+
+      main.appendChild(
+        el("div", { class: "card" }, [
+          el("strong", { text: "예약 취소 · 환불 규정" }),
+          el("div", { class: "sub-text", text: "• 수업 취소·변경: 수업 시작 1시간 전까지 가능 (이후 취소·노쇼 시 1회 차감)" }),
+          el("div", {
+            class: "sub-text",
+            text: state.program === "functional"
+              ? "• 횟수권(4·8회) 환불: 개강 전 전액 환불 / 시작 후 [이용 횟수 × 1회 정가(35,000원)] 및 [잔여 금액 10% 위약금] 공제 후 환불 (유효기간 만료 시 소멸)"
+              : "• 횟수권 환불: 개강 전 전액 환불 / 시작 후 [이용 횟수 × 1회 정가(정규반 70,000원 · 시퀀스반 45,000원)] 및 [잔여 금액 10% 위약금] 공제 후 환불 (유효기간 만료 시 소멸)",
+          }),
+          state.program === "functional"
+            ? el("div", { class: "sub-text", text: "• 체험·1회권(원데이): 당일 환불 및 이월 불가" })
+            : null,
+        ])
+      );
+
+      if (state.program === "handstand") {
+        const sequences = state.me?.sequences || [];
+        main.appendChild(el("div", { class: "section-title", text: "수업 시퀀스 (비기너 · 인터미디엇)" }));
+        main.appendChild(
+          el("div", { class: "seg-tabs" }, [
+            el("button", {
+              class: `seg-btn ${state.seqLevelTab === "비기너" ? "active" : ""}`,
+              onClick: () => { state.seqLevelTab = "비기너"; render(); },
+            }, ["비기너"]),
+            el("button", {
+              class: `seg-btn ${state.seqLevelTab === "인터미디엇" ? "active seq" : ""}`,
+              onClick: () => { state.seqLevelTab = "인터미디엇"; render(); },
+            }, ["인터미디엇"]),
+          ])
+        );
+
+        const filteredSeqs = sequences
+          .filter((sq) => sq.level === state.seqLevelTab)
+          .sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || ""));
+
+        if (filteredSeqs.length === 0) {
+          main.appendChild(el("div", { class: "empty-state", text: "강사님이 시퀀스를 올려주시면 여기에서 바로 확인하실 수 있어요." }));
+        } else {
+          for (const sq of filteredSeqs) {
+            main.appendChild(
+              el("div", { class: "card" }, [
+                el("strong", { text: sq.title }),
+                el("div", { class: "sub-text", style: "white-space:pre-wrap;line-height:1.5;", text: sq.content }),
+              ])
+            );
+          }
+        }
+      }
+
+      if (state.role !== "owner") {
+        main.appendChild(el("button", { class: "admin-link", onClick: openAdminLoginModal }, ["강사 모드"]));
+      }
+    }
+
+    function openAdminLoginModal() {
+      const pinIn = el("input", { type: "password", inputmode: "numeric", placeholder: "강사 PIN" });
+      openModal(
+        el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
+          el("div", { class: "section-head" }, [
+            el("span", { class: "section-title", text: "강사 모드" }),
+            el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
+          ]),
+          el("div", { class: "sub-text", text: "강사용 PIN을 입력하면 수업 관리 · 회원 관리 · 수강권 발급 · 신규신청 승인 · 매출 · 안내/시퀀스 설정을 쓸 수 있어요." }),
+          el("div", { class: "field" }, [el("label", { text: "PIN" }), pinIn]),
+          el("button", {
+            class: "btn btn-primary",
+            onClick: () => guard(async () => {
+              const pin = (await settingsValue("admin_pin")) || DEFAULT_ADMIN_PIN;
+              if (pinIn.value.trim() !== String(pin)) throw new Error("PIN이 맞지 않아요.");
+              sessionStorage.setItem("om_admin", "1");
+              state.role = "owner";
+              state.previewAsMember = false;
+              state.tab = "schedule";
+              closeModal();
+              showToast("강사 모드로 들어왔어요.");
+              await guard(async () => { await ensureSchedule(state.program); });
+              await refreshAll();
+            }),
+          }, ["들어가기"]),
+        ])
+      );
+    }
+
+    /* ---------------- 첫 실행 시 기본 데이터 ---------------- */
+
+    async function bootstrapSeed() {
+      const noticeHs = await settingsValue("notice_handstand");
+      if (noticeHs === null) await setSetting("notice_handstand", DEFAULT_NOTICE_HANDSTAND);
+      const noticeFn = await settingsValue("notice_functional");
+      if (noticeFn === null) await setSetting("notice_functional", DEFAULT_NOTICE_FUNCTIONAL);
+      const pin = await settingsValue("admin_pin");
+      if (pin === null) await setSetting("admin_pin", DEFAULT_ADMIN_PIN);
+
+      const seqs = await listDocs("sequences", [["program", "==", "handstand"]]);
+      if (seqs.length === 0) {
+        for (const s of SEED_SEQUENCES) {
+          await addDoc(collection(db, "sequences"), {
+            program: "handstand", level: s.level, title: s.title, content: s.content, updated_at: nowStr(),
+          });
+        }
+      }
+    }
+
+    function render() {
+      renderTabs();
+      syncModeToggle();
+      const main = document.getElementById("mainContent");
+      main.replaceChildren();
+
+      if (state.loading) {
+        main.appendChild(el("div", { class: "loading-box", text: "불러오는 중…" }));
+        return;
+      }
+      if (state.error) {
+        main.appendChild(el("div", { class: "card" }, [
+          el("strong", { text: "데이터를 불러오지 못했어요" }),
+          el("div", { class: "sub-text", text: state.error }),
+          el("button", { class: "btn btn-primary", onClick: () => refreshAll() }, ["다시 시도"]),
+        ]));
+        return;
+      }
+
+      if (isAdmin()) {
+        if (!state.admin) {
+          main.appendChild(el("div", { class: "loading-box", text: "강사 화면을 불러오는 중…" }));
+          return;
+        }
+        if (state.tab === "schedule") renderAdminSchedule(main);
+        else if (state.tab === "members") renderAdminMembers(main);
+        else if (state.tab === "requests") renderAdminRequests(main);
+        else if (state.tab === "sales") renderAdminSales(main);
+        else renderAdminSettings(main);
+      } else {
+        if (state.tab === "schedule") renderMemberSchedule(main);
+        else if (state.tab === "my") renderMemberMy(main);
+        else if (state.tab === "apply") renderMemberApply(main);
+        else renderMemberGuide(main);
+      }
+    }
+
+    /* ---------------- 시작 ---------------- */
+
+    if (sessionStorage.getItem("om_admin") === "1") state.role = "owner";
+    window.addEventListener("online", () => refreshAll());
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refreshAll();
+    });
+
+    (async () => {
+      try {
+        await bootstrapSeed();
+      } catch (e) {
+        console.warn("seed skipped", e);
+      }
+      await refreshAll();
+    })();
+  </script>
+</body>
+</html>

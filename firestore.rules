@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 공개 사이트에서 읽기·쓰기를 허용합니다.
+    // 강사 관리자 기능은 앱 안의 PIN으로 막혀 있습니다.
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
