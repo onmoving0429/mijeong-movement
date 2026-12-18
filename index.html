@@ -1259,6 +1259,7 @@
         const exp = shiftDays(startsAt, 30 * prod.months);
         await addDoc(collection(db, "passes"), {
           memberId: mRef.id, program, track: prod.track,
+          product_id: prod.id, price: prod.price,
           total_count: prod.count, remaining_count: prod.count,
           starts_at: startsAt, expires_at: exp, status: "active", created_at: now,
         });
@@ -1344,6 +1345,196 @@
       return d.toISOString().slice(0, 10);
     }
 
+    /* ---------------- 수강권 관리 (만료 · 환불 · 삭제) ---------------- */
+
+    const PASS_SESSION_PRICE = { "정규반": 70000, "시퀀스반": 45000 };
+
+    function passUsable(p, today = todayStr()) {
+      return p.status === "active" && (p.remaining_count || 0) > 0 &&
+        (!p.expires_at || p.expires_at >= today);
+    }
+
+    function passStatusInfo(p) {
+      if (p.status === "refunded") return { label: "환불됨", cls: "badge-red" };
+      if (p.status === "expired") return { label: "만료됨", cls: "badge-red" };
+      if ((p.remaining_count || 0) <= 0) return { label: "횟수 소진", cls: "" };
+      if (p.expires_at && p.expires_at < todayStr()) return { label: "기간 만료", cls: "badge-red" };
+      return { label: "사용 중", cls: "badge-green" };
+    }
+
+    function passShortLabel(p) {
+      const st = passStatusInfo(p);
+      return `${p.track} (${p.remaining_count || 0}/${p.total_count}회${st.label === "사용 중" ? "" : ` · ${st.label}`})`;
+    }
+
+    function passProduct(p) {
+      if (p.product_id) {
+        const byId = PASS_PRODUCTS.find((x) => x.id === p.product_id);
+        if (byId) return byId;
+      }
+      return PASS_PRODUCTS.find(
+        (x) => x.program === p.program && x.track === p.track && Number(x.count) === Number(p.total_count)
+      ) || null;
+    }
+
+    function passPaidAmount(p) {
+      if (Number(p.price) > 0) return Number(p.price);
+      const prod = passProduct(p);
+      return prod ? prod.price : 0;
+    }
+
+    function passSessionPrice(p) {
+      const prod = passProduct(p);
+      const total = Number(p.total_count) || 0;
+      if (total <= 1) return passPaidAmount(p); // 1회권·체험권은 원결제액 기준
+      if (p.program === "functional") return 35000;
+      if (PASS_SESSION_PRICE[p.track]) return PASS_SESSION_PRICE[p.track];
+      return prod ? Math.round(prod.price / Math.max(1, prod.count)) : 0;
+    }
+
+    function calcRefund(p) {
+      const paid = passPaidAmount(p);
+      const total = Number(p.total_count) || 0;
+      const remaining = Math.max(0, Number(p.remaining_count) || 0);
+      const used = Math.max(0, total - remaining);
+      const unit = passSessionPrice(p);
+      const deduction = used * unit;
+      const remainder = Math.max(0, paid - deduction);
+      const penalty = Math.round(remainder * 0.1);
+      const suggested = Math.max(0, remainder - penalty);
+      return { paid, total, remaining, used, unit, deduction, remainder, penalty, suggested };
+    }
+
+    function futureBookingsForPass(pass) {
+      const byId = {};
+      for (const c of state.admin?.classes || []) byId[c.id] = c;
+      const out = [];
+      for (const [classId, list] of Object.entries(state.admin?.bookings_by_class || {})) {
+        const cls = byId[classId];
+        if (!cls) continue;
+        if (classDateTime(cls.date, cls.start).getTime() <= Date.now()) continue;
+        for (const b of list) {
+          if (b.passId === pass.id && ["reserved", "waitlist"].includes(b.status)) out.push(b);
+        }
+      }
+      return out;
+    }
+
+    function describeFutureBookings(future) {
+      if (!future.length) return "아직 시작하지 않은 미래 예약은 없어요.";
+      const r = future.filter((b) => b.status === "reserved").length;
+      const w = future.filter((b) => b.status === "waitlist").length;
+      return `아직 시작하지 않은 미래 예약 ${future.length}건(예약 ${r} · 대기 ${w})은 함께 취소되고, 수업 정원이 복구돼요.`;
+    }
+
+    // 수강권에 연결된 아직 시작하지 않은 예약·대기를 모두 취소하고 수업 정원을 복구한다.
+    // (만료·환불·삭제 시 잔여 횟수는 복구하지 않는다.) 자리가 비면 대기 1번을 승격한다.
+    async function cancelFutureBookingsForPass(passId) {
+      const rows = await listDocs("bookings", [["passId", "==", passId]]);
+      const nowMs = Date.now();
+      let cancelled = 0;
+      let promoted = 0;
+      for (const b of rows) {
+        if (!["reserved", "waitlist"].includes(b.status)) continue;
+        const cRef = doc(db, "classes", b.classId);
+        const cSnap = await getDoc(cRef);
+        if (cSnap.exists()) {
+          const cls = cSnap.data();
+          if (classDateTime(cls.date, cls.start).getTime() <= nowMs) continue;
+        }
+        await updateDoc(doc(db, "bookings", b.id), { status: "cancelled" });
+        cancelled += 1;
+        if (!cSnap.exists()) continue;
+        const cls = cSnap.data();
+        let booked = cls.booked_count || 0;
+        let wait = cls.waitlist_count || 0;
+        if (b.status === "reserved") {
+          booked = Math.max(0, booked - 1);
+          const waits = (await listDocs("bookings", [["classId", "==", b.classId]]))
+            .filter((x) => x.status === "waitlist" && x.passId !== passId)
+            .sort((x, y) => (x.created_at || "").localeCompare(y.created_at || ""));
+          for (const cand of waits) {
+            if (!cand.passId) continue;
+            const pRef = doc(db, "passes", cand.passId);
+            const pSnap = await getDoc(pRef);
+            if (!pSnap.exists()) continue;
+            const pd = pSnap.data();
+            if (pd.status !== "active" || (pd.remaining_count || 0) <= 0) continue;
+            await updateDoc(doc(db, "bookings", cand.id), { status: "reserved" });
+            await updateDoc(pRef, { remaining_count: (pd.remaining_count || 0) - 1 });
+            booked += 1;
+            wait = Math.max(0, wait - 1);
+            promoted += 1;
+            break;
+          }
+        } else {
+          wait = Math.max(0, wait - 1);
+        }
+        await updateDoc(cRef, { booked_count: booked, waitlist_count: wait });
+      }
+      return { cancelled, promoted };
+    }
+
+    async function adminExpirePass(passId) {
+      const pRef = doc(db, "passes", passId);
+      const pSnap = await getDoc(pRef);
+      if (!pSnap.exists()) throw new Error("수강권을 찾을 수 없어요.");
+      const cur = pSnap.data();
+      if (cur.status === "expired") throw new Error("이미 만료된 수강권이에요.");
+      if (cur.status === "refunded") throw new Error("이미 환불된 수강권이에요.");
+      const released = await cancelFutureBookingsForPass(passId);
+      await updateDoc(pRef, {
+        status: "expired",
+        remaining_count: 0,
+        expires_at: todayStr(),
+        expired_at: nowStr(),
+      });
+      return released;
+    }
+
+    async function adminRefundPass({ member, pass, amount }) {
+      const refundAmount = Math.round(Number(amount));
+      if (!Number.isFinite(refundAmount) || refundAmount < 0) {
+        throw new Error("환불 금액을 0원 이상 숫자로 입력해 주세요.");
+      }
+      const pRef = doc(db, "passes", pass.id);
+      const pSnap = await getDoc(pRef);
+      if (!pSnap.exists()) throw new Error("수강권을 찾을 수 없어요.");
+      const cur = pSnap.data();
+      if (cur.status === "refunded") throw new Error("이미 환불된 수강권이에요.");
+      if (cur.status === "expired") throw new Error("이미 만료된 수강권이에요.");
+      const released = await cancelFutureBookingsForPass(pass.id);
+      const now = nowStr();
+      await updateDoc(pRef, {
+        status: "refunded",
+        remaining_count: 0,
+        refunded_amount: refundAmount,
+        refunded_at: now,
+      });
+      if (refundAmount > 0) {
+        await addDoc(collection(db, "sales"), {
+          program: cur.program || state.program,
+          sale_date: todayStr(),
+          member_name: member?.name || "",
+          title: `${cur.track} 환불`,
+          amount: -refundAmount,
+          payment_method: "환불",
+          memo: "수강권 환불 처리",
+          created_at: now,
+        });
+      }
+      return { refundAmount, ...released };
+    }
+
+    async function adminDeletePass(passId) {
+      const pRef = doc(db, "passes", passId);
+      const pSnap = await getDoc(pRef);
+      if (!pSnap.exists()) throw new Error("수강권을 찾을 수 없어요.");
+      const released = await cancelFutureBookingsForPass(passId);
+      await deleteDoc(pRef);
+      return released;
+    }
+
     async function adminGrantPass(memberId, productId) {
       const prod = PASS_PRODUCTS.find((p) => p.id === productId);
       if (!memberId || !prod) throw new Error("회원과 수강권을 선택해 주세요.");
@@ -1352,6 +1543,7 @@
       const startsAt = todayStr();
       await addDoc(collection(db, "passes"), {
         memberId, program: prod.program, track: prod.track,
+        product_id: prod.id, price: prod.price,
         total_count: prod.count, remaining_count: prod.count,
         starts_at: startsAt, expires_at: shiftDays(startsAt, 30 * prod.months),
         status: "active", created_at: now,
@@ -1407,6 +1599,7 @@
       const startsAt = ap.start_month ? `${ap.start_month}-01` : todayStr();
       await addDoc(collection(db, "passes"), {
         memberId, program: ap.program, track: prod.track,
+        product_id: prod.id, price: prod.price,
         total_count: prod.count, remaining_count: prod.count,
         starts_at: startsAt, expires_at: shiftDays(startsAt, 30 * prod.months),
         status: "active", created_at: now,
@@ -1918,35 +2111,50 @@
 
       const grid = el("div", { class: "grid-cards" });
       for (const m of filtered) {
-        const activePasses = (m.passes || []).filter((p) => (p.remaining_count || 0) > 0);
-        grid.appendChild(
-          el("div", { class: "card" }, [
-            el("div", { class: "row-between" }, [
-              el("strong", { text: m.name }),
-              el("span", {
-                class: `badge ${activePasses.length ? "badge-yellow" : ""}`,
-                text: activePasses.length
-                  ? activePasses.map((p) => `${p.track} ${p.remaining_count}회`).join(" · ")
-                  : "수강권 없음",
-              }),
-            ]),
-            el("div", { class: "sub-text", text: `${m.phone}${m.code ? ` · 회원코드 ${m.code}` : ""}` }),
-            m.memo ? el("div", { class: "sub-text", text: m.memo }) : null,
-            ...(m.passes || []).slice(0, 3).map((p) =>
-              el("div", { class: "row-between", style: "font-size:13px;padding-top:4px;" }, [
-                el("span", { text: `${p.track} (${p.remaining_count}/${p.total_count}회 · ~${p.expires_at})` }),
-                el("div", { style: "display:flex;gap:6px;" }, [
-                  el("button", { class: "btn btn-sm", onClick: () => guard(async () => { await adminAdjustPass(p.id, -1); await refreshAll(); }) }, ["-1"]),
-                  el("button", { class: "btn btn-sm", onClick: () => guard(async () => { await adminAdjustPass(p.id, 1); await refreshAll(); }) }, ["+1"]),
-                ]),
-              ])
-            ),
-            el("div", { class: "btn-row" }, [
-              el("button", { class: "btn btn-dark btn-sm", style: "flex:1;", onClick: () => openGrantPassModal(m) }, ["+ 수강권 발급"]),
-              el("button", { class: "btn btn-sm", style: "flex:1;", onClick: () => openEditMemberModal(m) }, ["정보 수정"]),
-            ]),
+        const allPasses = [...(m.passes || [])].sort((a, b) => {
+          const ua = passUsable(a) ? 0 : 1;
+          const ub = passUsable(b) ? 0 : 1;
+          if (ua !== ub) return ua - ub;
+          return (b.created_at || "").localeCompare(a.created_at || "");
+        });
+        const usablePasses = allPasses.filter((p) => passUsable(p));
+        const card = el("div", { class: "card" }, [
+          el("div", { class: "row-between" }, [
+            el("strong", { text: m.name }),
+            el("span", {
+              class: `badge ${usablePasses.length ? "badge-yellow" : ""}`,
+              text: usablePasses.length
+                ? usablePasses.map((p) => `${p.track} ${p.remaining_count}회`).join(" · ")
+                : allPasses.length ? "사용 가능 수강권 없음" : "수강권 없음",
+            }),
+          ]),
+          el("div", { class: "sub-text", text: `${m.phone}${m.code ? ` · 회원코드 ${m.code}` : ""}` }),
+          m.memo ? el("div", { class: "sub-text", text: m.memo }) : null,
+        ]);
+        for (const p of allPasses) {
+          const st = passStatusInfo(p);
+          const terminal = p.status === "expired" || p.status === "refunded";
+          card.appendChild(
+            el("div", { style: "display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px dashed var(--border);" }, [
+              el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;" }, [
+                el("span", { style: "font-size:13px;min-width:0;word-break:break-word;", text: `${p.track} (${p.remaining_count || 0}/${p.total_count}회 · ~${p.expires_at || "-"})` }),
+                el("span", { class: `badge ${st.cls}`, style: "font-size:11px;padding:2px 8px;", text: st.label }),
+              ]),
+              el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;" }, [
+                terminal ? null : el("button", { class: "btn btn-sm", style: "flex:1;", onClick: () => guard(async () => { await adminAdjustPass(p.id, -1); await refreshAll(); }) }, ["-1"]),
+                terminal ? null : el("button", { class: "btn btn-sm", style: "flex:1;", onClick: () => guard(async () => { await adminAdjustPass(p.id, 1); await refreshAll(); }) }, ["+1"]),
+                el("button", { class: "btn btn-sm btn-dark", style: "flex:1;", onClick: () => openManagePassModal(m, p) }, ["관리"]),
+              ]),
+            ])
+          );
+        }
+        card.appendChild(
+          el("div", { class: "btn-row" }, [
+            el("button", { class: "btn btn-dark btn-sm", style: "flex:1;", onClick: () => openGrantPassModal(m) }, ["+ 수강권 발급"]),
+            el("button", { class: "btn btn-sm", style: "flex:1;", onClick: () => openEditMemberModal(m) }, ["정보 수정"]),
           ])
         );
+        grid.appendChild(card);
       }
       main.appendChild(grid);
     }
@@ -2044,7 +2252,7 @@
                 el("label", { text: "수강권 만료일" }),
                 ...passRows.map(({ pass, dateIn }) =>
                   el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:10px;" }, [
-                    el("span", { class: "sub-text", text: `${pass.track} (${pass.remaining_count}/${pass.total_count}회)` }),
+                    el("span", { class: "sub-text", text: passShortLabel(pass) }),
                     el("div", { style: "width:150px;flex-shrink:0;" }, [dateIn]),
                   ])
                 ),
@@ -2117,6 +2325,191 @@
       );
     }
 
+    function openManagePassModal(member, pass) {
+      const st = passStatusInfo(pass);
+      const terminal = pass.status === "expired" || pass.status === "refunded";
+      const calc = calcRefund(pass);
+      const future = futureBookingsForPass(pass);
+
+      const box = el("div", { style: "display:flex;flex-direction:column;gap:12px;" });
+      box.appendChild(
+        el("div", { class: "section-head" }, [
+          el("span", { class: "section-title", style: "min-width:0;word-break:break-word;", text: `${member.name} 님 수강권 관리` }),
+          el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
+        ])
+      );
+      box.appendChild(
+        el("div", { class: "card", style: "gap:6px;" }, [
+          el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;" }, [
+            el("strong", { text: `${pass.track} ${pass.total_count}회` }),
+            el("span", { class: `badge ${st.cls}`, text: st.label }),
+          ]),
+          el("div", { class: "sub-text", text: `잔여 ${pass.remaining_count || 0}회 / 총 ${pass.total_count}회 · ${pass.starts_at || "-"} ~ ${pass.expires_at || "-"}` }),
+          el("div", { class: "sub-text", text: `결제 원가 ${fmtNum(calc.paid)}원 · 1회 정가 ${fmtNum(calc.unit)}원` }),
+          future.length ? el("div", { class: "sub-text", text: `아직 시작하지 않은 미래 예약 ${future.length}건(예약 ${future.filter((b) => b.status === "reserved").length} · 대기 ${future.filter((b) => b.status === "waitlist").length})` }) : null,
+          pass.status === "expired" && pass.expired_at ? el("div", { class: "sub-text", text: `만료 처리 ${pass.expired_at}` }) : null,
+          pass.status === "refunded" && pass.refunded_at ? el("div", { class: "sub-text", text: `환불 처리 ${pass.refunded_at} · 환불액 ${fmtNum(pass.refunded_amount || 0)}원` }) : null,
+        ])
+      );
+
+      if (!terminal) {
+        box.appendChild(el("div", { class: "section-title", style: "font-size:15px;", text: "환불 예상 금액" }));
+        const line = (label, value, strong) =>
+          el("div", { style: "display:flex;justify-content:space-between;gap:10px;font-size:13.5px;" }, [
+            el("span", { class: strong ? "" : "sub-text", style: strong ? "font-weight:700;" : "", text: label }),
+            el("span", { style: strong ? "font-weight:700;" : "", text: value }),
+          ]);
+        box.appendChild(
+          el("div", { class: "card", style: "gap:6px;padding:12px;" }, [
+            line("결제 원가", `${fmtNum(calc.paid)}원`),
+            line(`이용 ${calc.used}회 × 1회 정가 ${fmtNum(calc.unit)}원`, `-${fmtNum(calc.deduction)}원`),
+            line("잔여금", `${fmtNum(calc.remainder)}원`),
+            line("위약금 10%", `-${fmtNum(calc.penalty)}원`),
+            el("div", { class: "divider" }),
+            line("권장 환불액", `${fmtNum(calc.suggested)}원`, true),
+          ])
+        );
+
+        const amountIn = el("input", { type: "number", inputmode: "numeric", min: "0", step: "100", value: String(calc.suggested) });
+        box.appendChild(
+          el("div", { class: "field" }, [
+            el("label", { text: "환불 금액 (원) · 직접 수정할 수 있어요" }),
+            amountIn,
+            calc.used === 0
+              ? el("button", {
+                  class: "btn btn-sm", style: "align-self:flex-start;",
+                  onClick: () => { amountIn.value = String(calc.paid); },
+                }, [`전액 환불로 채우기 (${fmtNum(calc.paid)}원)`])
+              : null,
+          ])
+        );
+
+        box.appendChild(
+          el("div", { class: "btn-row" }, [
+            el("button", {
+              class: "btn",
+              onClick: () => openExpirePassConfirm(member, pass, future),
+            }, ["만료 처리"]),
+            el("button", {
+              class: "btn btn-primary",
+              onClick: () => {
+                const raw = String(amountIn.value).trim();
+                const amt = Number(raw);
+                if (raw === "" || !Number.isFinite(amt) || amt < 0) {
+                  showToast("환불 금액을 0원 이상 숫자로 입력해 주세요.");
+                  return;
+                }
+                openRefundPassConfirm(member, pass, Math.round(amt), future);
+              },
+            }, ["환불 처리"]),
+          ])
+        );
+      } else {
+        box.appendChild(el("div", {
+          class: "sub-text",
+          text: pass.status === "refunded" ? "이미 환불 처리된 수강권이에요." : "이미 만료 처리된 수강권이에요.",
+        }));
+      }
+
+      box.appendChild(el("div", { class: "divider" }));
+      box.appendChild(
+        el("button", {
+          class: "btn btn-danger",
+          onClick: () => openDeletePassConfirm(member, pass, future),
+        }, ["수강권 삭제"])
+      );
+
+      openModal(box);
+    }
+
+    function openExpirePassConfirm(member, pass, future) {
+      openModal(
+        el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
+          el("div", { class: "section-head" }, [
+            el("span", { class: "section-title", text: "만료 처리 확인" }),
+            el("button", { class: "btn btn-sm", onClick: () => openManagePassModal(member, pass) }, ["돌아가기"]),
+          ]),
+          el("div", { class: "card", style: "gap:6px;" }, [
+            el("strong", { text: `${member.name} 님 · ${pass.track} (잔여 ${pass.remaining_count || 0}/${pass.total_count}회)` }),
+            el("div", { class: "sub-text", text: `수강권을 지금(${todayStr()}) 만료 처리해요. 잔여 횟수는 0으로 정리되고, 회원 화면에서 이 수강권으로 예약할 수 없어요.` }),
+            el("div", { class: "sub-text", text: describeFutureBookings(future) }),
+            el("div", { class: "sub-text", text: "매출 기록은 그대로 남아요. 되돌릴 수 없어요." }),
+          ]),
+          el("div", { class: "btn-row" }, [
+            el("button", { class: "btn", onClick: () => openManagePassModal(member, pass) }, ["취소"]),
+            el("button", {
+              class: "btn btn-danger",
+              onClick: () => guard(async () => {
+                const r = await adminExpirePass(pass.id);
+                closeModal();
+                showToast(`만료 처리했어요.${r.cancelled ? ` (미래 예약 ${r.cancelled}건 취소)` : ""}`);
+                await refreshAll();
+              }),
+            }, ["만료 처리하기"]),
+          ]),
+        ])
+      );
+    }
+
+    function openRefundPassConfirm(member, pass, amount, future) {
+      openModal(
+        el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
+          el("div", { class: "section-head" }, [
+            el("span", { class: "section-title", text: "환불 처리 확인" }),
+            el("button", { class: "btn btn-sm", onClick: () => openManagePassModal(member, pass) }, ["돌아가기"]),
+          ]),
+          el("div", { class: "card", style: "gap:6px;" }, [
+            el("strong", { text: `${member.name} 님 · ${pass.track} 환불 ${formatWon(amount)}` }),
+            el("div", { class: "sub-text", text: `잔여 ${pass.remaining_count || 0}회는 0으로 정리되고 상태가 '환불됨'으로 바뀌어요.` }),
+            el("div", { class: "sub-text", text: describeFutureBookings(future) }),
+            el("div", { class: "sub-text", text: amount > 0 ? `매출에 ${fmtNum(-amount)}원을 오늘 날짜로 기록해 합계에서 차감해요.` : "환불 금액이 0원이라 매출 차감 기록은 추가하지 않아요." }),
+            el("div", { class: "sub-text", text: "되돌릴 수 없어요." }),
+          ]),
+          el("div", { class: "btn-row" }, [
+            el("button", { class: "btn", onClick: () => openManagePassModal(member, pass) }, ["취소"]),
+            el("button", {
+              class: "btn btn-primary",
+              onClick: () => guard(async () => {
+                const r = await adminRefundPass({ member, pass, amount });
+                closeModal();
+                showToast(`환불 처리했어요.${r.cancelled ? ` (미래 예약 ${r.cancelled}건 취소)` : ""}`);
+                await refreshAll();
+              }),
+            }, ["환불 확정"]),
+          ]),
+        ])
+      );
+    }
+
+    function openDeletePassConfirm(member, pass, future) {
+      openModal(
+        el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
+          el("div", { class: "section-head" }, [
+            el("span", { class: "section-title", text: "수강권 삭제 확인" }),
+            el("button", { class: "btn btn-sm", onClick: () => openManagePassModal(member, pass) }, ["돌아가기"]),
+          ]),
+          el("div", { class: "card", style: "gap:6px;" }, [
+            el("strong", { text: `${member.name} 님 · ${passShortLabel(pass)}` }),
+            el("div", { class: "sub-text", text: "실수로 발급한 수강권을 정리할 때 쓰세요. 이 수강권 기록을 완전히 삭제해요." }),
+            el("div", { class: "sub-text", text: describeFutureBookings(future) }),
+            el("div", { class: "sub-text", text: "이 수강권 발급으로 생긴 매출 기록은 그대로 남아요. 되돌릴 수 없어요." }),
+          ]),
+          el("div", { class: "btn-row" }, [
+            el("button", { class: "btn", onClick: () => openManagePassModal(member, pass) }, ["취소"]),
+            el("button", {
+              class: "btn btn-danger",
+              onClick: () => guard(async () => {
+                const r = await adminDeletePass(pass.id);
+                closeModal();
+                showToast(`수강권을 삭제했어요.${r.cancelled ? ` (미래 예약 ${r.cancelled}건 취소)` : ""}`);
+                await refreshAll();
+              }),
+            }, ["삭제하기"]),
+          ]),
+        ])
+      );
+    }
+
     function renderAdminRequests(main) {
       const apps = state.admin?.applications || [];
       main.appendChild(el("div", { class: "section-title", text: "신규 등록 · 수강권 신청" }));
@@ -2181,6 +2574,7 @@
       const fnAmt = sum(monthSales.filter((s) => s.program === "functional"));
       const transferAmt = sum(monthSales.filter((s) => (s.payment_method || "").includes("계좌")));
       const cardAmt = sum(monthSales.filter((s) => (s.payment_method || "").includes("카드")));
+      const refundAmt = sum(monthSales.filter((s) => (s.amount || 0) < 0));
 
       main.appendChild(
         el("div", { class: "row-between" }, [
@@ -2204,7 +2598,7 @@
           ]),
           el("div", { style: "font-size:28px;font-weight:700;margin-top:4px;", text: `${fmtNum(totalAmt)}원` }),
           el("div", { class: "sub-text", text: `핸드스탠드 ${fmtNum(hsAmt)}원 · 펑셔널 요가 ${fmtNum(fnAmt)}원` }),
-          el("div", { class: "sub-text", text: `계좌이체 ${fmtNum(transferAmt)}원 · 카드결제 ${fmtNum(cardAmt)}원 (${monthSales.length}건)` }),
+          el("div", { class: "sub-text", text: `계좌이체 ${fmtNum(transferAmt)}원 · 카드결제 ${fmtNum(cardAmt)}원${refundAmt < 0 ? ` · 환불 ${fmtNum(refundAmt)}원` : ""} (${monthSales.length}건)` }),
         ])
       );
 
@@ -2222,7 +2616,7 @@
           el("div", { class: "card" }, [
             el("div", { class: "row-between" }, [
               el("strong", { text: `${s.title}${s.member_name ? ` · ${s.member_name}` : ""}` }),
-              el("strong", { text: `${fmtNum(s.amount)}원` }),
+              el("strong", { style: (s.amount || 0) < 0 ? "color:var(--danger);" : "", text: `${fmtNum(s.amount)}원` }),
             ]),
             el("div", { class: "sub-text", text: `${s.sale_date} · ${progLabel} · ${s.payment_method}` }),
             s.memo ? el("div", { class: "sub-text", text: s.memo }) : null,
@@ -2577,14 +2971,29 @@
       if (passes.length === 0) {
         main.appendChild(el("div", { class: "empty-box", text: "보유 중인 수강권이 없어요." }));
       } else {
-        for (const p of passes) {
+        const sortedPasses = [...passes].sort((a, b) => {
+          const ua = passUsable(a) ? 0 : 1;
+          const ub = passUsable(b) ? 0 : 1;
+          if (ua !== ub) return ua - ub;
+          return (b.created_at || "").localeCompare(a.created_at || "");
+        });
+        for (const p of sortedPasses) {
+          const st = passStatusInfo(p);
           main.appendChild(
             el("div", { class: "card-ink" }, [
-              el("div", { class: "row-between" }, [
-                el("span", { class: "badge badge-yellow", text: p.track }),
+              el("div", { class: "row-between", style: "flex-wrap:wrap;" }, [
+                el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center;" }, [
+                  el("span", { class: "badge badge-yellow", text: p.track }),
+                  st.label !== "사용 중" ? el("span", { class: "badge badge-yellow", text: st.label }) : null,
+                ]),
                 el("span", { class: "sub-text", text: `${p.starts_at || ""} ~ ${p.expires_at}` }),
               ]),
-              el("div", { class: "class-time", text: `잔여 ${p.remaining_count}회 / 총 ${p.total_count}회` }),
+              el("div", { class: "class-time", text: `잔여 ${p.remaining_count || 0}회 / 총 ${p.total_count}회` }),
+              p.status === "refunded"
+                ? el("div", { class: "sub-text", text: `환불 완료 · 환불액 ${formatWon(p.refunded_amount || 0)}${p.refunded_at ? ` (${p.refunded_at})` : ""}` })
+                : p.status === "expired"
+                ? el("div", { class: "sub-text", text: `만료 처리됨${p.expired_at ? ` (${p.expired_at})` : ""}` })
+                : null,
             ])
           );
         }
