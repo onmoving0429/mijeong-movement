@@ -661,7 +661,10 @@
         <span class="brand-title">온무빙</span>
         <span class="brand-sub">ON MOVING</span>
       </div>
-      <button id="modeToggleBtn" class="mode-btn" style="display:none;">회원 화면 보기</button>
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <button id="modeToggleBtn" class="mode-btn" style="display:none;">회원 화면 보기</button>
+        <button id="logoutBtn" class="mode-btn" style="display:none;">로그아웃</button>
+      </div>
     </header>
 
     <div class="program-bar">
@@ -856,7 +859,13 @@
       return id;
     }
     function memberKey(program) { return "om_member_" + program; }
-    function storedMemberId(program) { return localStorage.getItem(memberKey(program)); }
+    function storedMemberId(program) {
+      const k = memberKey(program);
+      return sessionStorage.getItem(k) || localStorage.getItem(k);
+    }
+    function memberLoginIsAuto(program) {
+      return !!localStorage.getItem(memberKey(program));
+    }
 
     async function fetchClasses(program) {
       const rows = await listDocs("classes", [["program", "==", program]]);
@@ -1123,7 +1132,7 @@
       return String(phone || "").replace(/[^0-9]/g, "").slice(-4);
     }
 
-    async function loginMember(program, nameInput, codeOrPhone) {
+    async function loginMember(program, nameInput, codeOrPhone, remember = true) {
       const name = (nameInput || "").trim();
       const key = (codeOrPhone || "").trim().replace(/[^0-9]/g, "");
       if (!key || (!name && key.length < 4)) {
@@ -1141,12 +1150,49 @@
           return sameName && (phone === key || (key.length >= 4 && phone.endsWith(key)));
         });
       if (!found) throw new Error("일치하는 회원을 찾지 못했어요. 신규 신청을 이용해 주세요.");
-      localStorage.setItem(memberKey(program), found.id);
-      return { id: found.id, name: found.name };
+      const storageKey = memberKey(program);
+      localStorage.removeItem(storageKey);
+      sessionStorage.removeItem(storageKey);
+      if (remember) localStorage.setItem(storageKey, found.id);
+      else sessionStorage.setItem(storageKey, found.id);
+      return { id: found.id, name: found.name, auto: !!remember };
     }
 
     function logoutMember(program) {
-      localStorage.removeItem(memberKey(program));
+      const k = memberKey(program);
+      localStorage.removeItem(k);
+      sessionStorage.removeItem(k);
+    }
+
+    const ADMIN_KEY = "om_admin";
+    function hasAdminSession() {
+      return sessionStorage.getItem(ADMIN_KEY) === "1" || localStorage.getItem(ADMIN_KEY) === "1";
+    }
+    function hasAnySession() {
+      return state.role === "owner" || hasAdminSession() ||
+        ["handstand", "functional"].some((p) => !!storedMemberId(p));
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem(ADMIN_KEY);
+      localStorage.removeItem(ADMIN_KEY);
+      state.role = "member";
+      state.previewAsMember = false;
+      state.tab = "schedule";
+      showToast("강사 모드에서 로그아웃했어요.");
+      refreshAll();
+    }
+
+    function logoutAll() {
+      sessionStorage.removeItem(ADMIN_KEY);
+      localStorage.removeItem(ADMIN_KEY);
+      for (const p of ["handstand", "functional"]) logoutMember(p);
+      state.role = "member";
+      state.previewAsMember = false;
+      state.tab = "schedule";
+      state.selectedDate = null;
+      showToast("로그아웃되었어요.");
+      refreshAll();
     }
 
     function nextAvailableStartMonths(program) {
@@ -1801,6 +1847,8 @@
       } else {
         toggle.style.display = "none";
       }
+      const logoutBtn = document.getElementById("logoutBtn");
+      if (logoutBtn) logoutBtn.style.display = hasAnySession() ? "inline-flex" : "none";
     }
 
     async function switchProgram(prog) {
@@ -1823,6 +1871,7 @@
       state.tab = "schedule";
       await refreshAll();
     });
+    document.getElementById("logoutBtn").addEventListener("click", () => logoutAll());
 
     function renderTabs() {
       const inner = document.getElementById("tabBarInner");
@@ -2789,8 +2838,8 @@
             }, ["PIN 변경"]),
             el("button", {
               class: "btn",
-              onClick: () => { sessionStorage.removeItem("om_admin"); state.role = "member"; state.previewAsMember = false; state.tab = "schedule"; refreshAll(); },
-            }, ["강사 모드 종료"]),
+              onClick: () => logoutAdmin(),
+            }, ["강사 모드 로그아웃"]),
           ]),
         ])
       );
@@ -2935,6 +2984,9 @@
       if (!member) {
         const nameIn = el("input", { type: "text", placeholder: "등록된 이름" });
         const phoneIn = el("input", { type: "tel", placeholder: "연락처 뒷 4자리 또는 회원 코드" });
+        const autoIn = el("input", { type: "checkbox" });
+        autoIn.checked = true;
+        autoIn.style.cssText = "width:18px;height:18px;min-height:0;padding:0;margin:0;flex:0 0 auto;accent-color:#181B20;";
         main.appendChild(
           el("div", { class: "card" }, [
             el("div", { class: "section-title", text: "기존 회원 로그인" }),
@@ -2944,11 +2996,19 @@
             }),
             el("div", { class: "field" }, [el("label", { text: "이름" }), nameIn]),
             el("div", { class: "field" }, [el("label", { text: "연락처 뒷자리 / 회원 코드" }), phoneIn]),
+            el("label", { style: "display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text);cursor:pointer;" }, [
+              autoIn,
+              el("span", { text: "자동 로그인" }),
+            ]),
+            el("div", {
+              class: "sub-text",
+              text: "체크하면 이 브라우저에 로그인 정보를 저장해 다음에 방문해도 자동으로 로그인돼요. 체크를 풀면 브라우저를 닫을 때 로그아웃돼요.",
+            }),
             el("button", {
               class: "btn btn-primary",
               onClick: () => guard(async () => {
-                const r = await loginMember(state.program, nameIn.value, phoneIn.value);
-                showToast(`${r.name} 님 환영합니다.`);
+                const r = await loginMember(state.program, nameIn.value, phoneIn.value, autoIn.checked);
+                showToast(`${r.name} 님 환영합니다.${r.auto ? " (자동 로그인)" : ""}`);
                 await refreshAll();
               }),
             }, ["내 수강권 불러오기"]),
@@ -2963,10 +3023,20 @@
           el("div", { class: "section-title", text: `${member.name} 님의 수강권` }),
           el("button", {
             class: "btn btn-sm",
-            onClick: () => { logoutMember(state.program); refreshAll(); },
+            onClick: () => guard(async () => {
+              logoutMember(state.program);
+              showToast("로그아웃되었어요.");
+              await refreshAll();
+            }),
           }, ["로그아웃"]),
         ])
       );
+      main.appendChild(el("div", {
+        class: "sub-text",
+        text: memberLoginIsAuto(state.program)
+          ? "자동 로그인 사용 중 · 이 브라우저에 로그인 정보가 저장되어 있어요."
+          : "이 탭에서만 로그인 유지 중 · 브라우저를 닫으면 로그아웃돼요.",
+      }));
 
       if (passes.length === 0) {
         main.appendChild(el("div", { class: "empty-box", text: "보유 중인 수강권이 없어요." }));
@@ -3311,6 +3381,8 @@
 
     function openAdminLoginModal() {
       const pinIn = el("input", { type: "password", inputmode: "numeric", placeholder: "강사 PIN" });
+      const autoIn = el("input", { type: "checkbox" });
+      autoIn.style.cssText = "width:18px;height:18px;min-height:0;padding:0;margin:0;flex:0 0 auto;accent-color:#181B20;";
       openModal(
         el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
           el("div", { class: "section-head" }, [
@@ -3319,17 +3391,25 @@
           ]),
           el("div", { class: "sub-text", text: "강사용 PIN을 입력하면 수업 관리 · 회원 관리 · 수강권 발급 · 신규신청 승인 · 매출 · 안내/시퀀스 설정을 쓸 수 있어요." }),
           el("div", { class: "field" }, [el("label", { text: "PIN" }), pinIn]),
+          el("label", { style: "display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text);cursor:pointer;" }, [
+            autoIn,
+            el("span", { text: "자동 로그인 (이 브라우저에서 강사 모드 유지)" }),
+          ]),
+          el("div", { class: "sub-text", text: "체크하지 않으면 이 탭을 닫거나 브라우저를 닫을 때 강사 모드가 풀려요. 공용 기기에서는 체크하지 마세요." }),
           el("button", {
             class: "btn btn-primary",
             onClick: () => guard(async () => {
               const pin = (await settingsValue("admin_pin")) || DEFAULT_ADMIN_PIN;
               if (pinIn.value.trim() !== String(pin)) throw new Error("PIN이 맞지 않아요.");
-              sessionStorage.setItem("om_admin", "1");
+              sessionStorage.removeItem(ADMIN_KEY);
+              localStorage.removeItem(ADMIN_KEY);
+              if (autoIn.checked) localStorage.setItem(ADMIN_KEY, "1");
+              else sessionStorage.setItem(ADMIN_KEY, "1");
               state.role = "owner";
               state.previewAsMember = false;
               state.tab = "schedule";
               closeModal();
-              showToast("강사 모드로 들어왔어요.");
+              showToast(`강사 모드로 들어왔어요.${autoIn.checked ? " (자동 로그인)" : ""}`);
               await guard(async () => { await ensureSchedule(state.program); });
               await refreshAll();
             }),
@@ -3397,7 +3477,7 @@
 
     /* ---------------- 시작 ---------------- */
 
-    if (sessionStorage.getItem("om_admin") === "1") state.role = "owner";
+    if (hasAdminSession()) state.role = "owner";
     window.addEventListener("online", () => refreshAll());
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) refreshAll();
