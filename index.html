@@ -1033,8 +1033,8 @@
 
     // 요일: 일0 월1 화2 수3 목4 금5 토6
     const CLASS_TEMPLATE = [
-      // 역삼 화요일 수업은 2027년 1월부터 시작 (그 전 날짜는 자동 생성하지 않음)
-      { program: "handstand", weekday: 2, start: "18:00", end: "20:00", location: "역삼", title: "핸드스탠드 무브먼트", capacity: 8, minDate: "2027-01-01" },
+      // 강남양재 화요일 수업은 2027년 1월부터 시작 (그 전 날짜는 자동 생성하지 않음)
+      { program: "handstand", weekday: 2, start: "18:00", end: "20:00", location: "강남양재", title: "핸드스탠드 무브먼트", capacity: 8, minDate: "2027-01-01" },
       { program: "handstand", weekday: 3, start: "14:00", end: "16:00", location: "동탄", title: "핸드스탠드 무브먼트", capacity: 8 },
       { program: "handstand", weekday: 4, start: "14:00", end: "16:00", location: "여의도", title: "핸드스탠드 무브먼트", capacity: 8 },
       { program: "handstand", weekday: 6, start: "12:00", end: "14:00", location: "여의도", title: "핸드스탠드 무브먼트", capacity: 8 },
@@ -3306,7 +3306,7 @@
       const dateInput = el("input", { type: "date", value: state.selectedDate || todayStr() });
       const startInput = el("input", { type: "time", value: "14:00" });
       const endInput = el("input", { type: "time", value: "16:00" });
-      const locInput = el("input", { type: "text", placeholder: "예: 여의도 / 동탄 / 역삼", value: "여의도" });
+      const locInput = el("input", { type: "text", placeholder: "예: 여의도 / 동탄 / 강남양재", value: "여의도" });
       const capInput = el("input", { type: "number", value: "8", min: "1", max: "30" });
 
       openModal(
@@ -4399,11 +4399,11 @@
             class: "sub-text",
             text: state.program === "functional"
               ? "토 10:30–11:30 · 일 10:00–11:00 (여의도) · 정원 8명"
-              : "화 18:00–20:00(역삼, 1월 시작) · 수 14:00–16:00(동탄) · 목 14:00–16:00(여의도) · 토·일 12:00–14:00(여의도) · 정원 8명",
+              : "화 18:00–20:00(강남양재, 1월 시작) · 수 14:00–16:00(동탄) · 목 14:00–16:00(여의도) · 토·일 12:00–14:00(여의도) · 정원 8명",
           }),
           el("div", {
             class: "sub-text",
-            text: "오늘부터 75일치 수업을 만들어요. 이미 있는 수업은 건드리지 않고, 29–31일은 만들지 않아요. 화요일 역삼 수업은 2027년 1월부터 만들어요. 법정공휴일은 휴강으로 만들고, 공휴일인데 열려 있고 예약자가 없는 수업은 자동으로 휴강 처리해요. 예약이 2인 미만인 수업은 수업 시작 1시간 전에 자동으로 휴강 처리해요.",
+            text: "오늘부터 75일치 수업을 만들어요. 이미 있는 수업은 건드리지 않고, 29–31일은 만들지 않아요. 화요일 강남양재 수업은 2027년 1월부터 만들어요. 법정공휴일은 휴강으로 만들고, 공휴일인데 열려 있고 예약자가 없는 수업은 자동으로 휴강 처리해요. 예약이 2인 미만인 수업은 수업 시작 1시간 전에 자동으로 휴강 처리해요.",
           }),
           el("button", {
             class: "btn btn-primary",
@@ -5034,7 +5034,7 @@
                 el("strong", { text: "핸드스탠드 무브먼트 시간표 · 지점" }),
                 el("div", { class: "sub-text", text: "매월 1일 – 28일 수업 진행 (29–31일 휴강)" }),
                 el("div", { class: "divider" }),
-                el("div", { class: "sub-text", text: "• 화 18:00 – 20:00 · 역삼 (1월 시작)" }),
+                el("div", { class: "sub-text", text: "• 화 18:00 – 20:00 · 강남양재 (1월 시작)" }),
                 el("div", { class: "sub-text", text: "• 수 14:00 – 16:00 · 동탄 (지호요가)" }),
                 el("div", { class: "sub-text", text: "• 목 14:00 – 16:00 · 여의도 (요가온스튜디오 여의도)" }),
                 el("div", { class: "sub-text", text: "• 토 · 일 12:00 – 14:00 · 여의도 (요가온스튜디오 여의도, 3월 말까지)" }),
