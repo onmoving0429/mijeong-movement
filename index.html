@@ -931,12 +931,16 @@
     }
 
     async function fetchMe(program) {
-      const [classes, notice, memberData, sequences] = await Promise.all([
+      const [classes, notice, memberData] = await Promise.all([
         fetchClasses(program),
         settingsValue(program === "functional" ? "notice_functional" : "notice_handstand"),
         fetchMemberData(program),
-        program === "handstand" ? listDocs("sequences", [["program", "==", "handstand"]]) : Promise.resolve([]),
       ]);
+      // 수업 시퀀스는 로그인한 회원(또는 강사 미리보기)에게만 내려준다.
+      const canSeeSequences = program === "handstand" && (!!memberData.member || state.role === "owner");
+      const sequences = canSeeSequences
+        ? await listDocs("sequences", [["program", "==", "handstand"]])
+        : [];
       const applications = (await listDocs("applications", [["clientId", "==", clientId()]]))
         .filter((a) => a.program === program)
         .sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
@@ -3396,8 +3400,26 @@
       );
 
       if (state.program === "handstand") {
+        const canSeeSequences = !!state.me?.member || state.role === "owner";
         const sequences = state.me?.sequences || [];
         main.appendChild(el("div", { class: "section-title", text: "수업 시퀀스 (비기너 · 인터미디엇)" }));
+        if (!canSeeSequences) {
+          main.appendChild(
+            el("div", { class: "card seq-lock" }, [
+              el("strong", { text: "수업 시퀀스는 로그인한 회원만 확인할 수 있어요." }),
+              el("div", {
+                class: "sub-text",
+                text: "수강권을 보유한 회원이 로그인하면 비기너·인터미디엇 수업 시퀀스를 여기에서 바로 볼 수 있어요.",
+              }),
+              el("div", { class: "btn-row" }, [
+                el("button", {
+                  class: "btn btn-primary",
+                  onClick: () => { state.tab = "my"; render(); },
+                }, ["로그인하기"]),
+              ]),
+            ])
+          );
+        } else {
         main.appendChild(
           el("div", { class: "seg-tabs" }, [
             el("button", {
@@ -3426,6 +3448,7 @@
               ])
             );
           }
+        }
         }
       }
 
