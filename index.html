@@ -1626,12 +1626,12 @@
 
     async function adminSetClassStatus(classId, status) {
       const cRef = doc(db, "classes", classId);
-      const cSnap = await getDoc(cRef);
-      const payload = { status };
-      // 공휴일 수업을 강사가 직접 '수업 열기'로 되돌린 경우에는 자동 동기화가 다시 닫지 않도록 표시
-      if (cSnap.exists() && holidayName(cSnap.data().date)) {
-        payload.manual_open = status === "open";
-      }
+      // 강사가 직접 상태를 바꿨으므로(수업 열기·휴강 전환) 자동 동기화(공휴일·2인 미만)가 다시 덮어쓰지 않도록 표시
+      const payload = {
+        status,
+        manual_open: status === "open",
+        close_reason: "",
+      };
       await updateDoc(cRef, payload);
     }
 
@@ -2260,6 +2260,112 @@
       return { created, closed };
     }
 
+    /* ---------------- 2인 미만 예약 수업 자동 휴강 (수업 시작 1시간 전 확정) ---------------- */
+
+    const UNDERBOOKED_MIN = 2;
+    const UNDERBOOKED_CLOSE_REASON = "2인 미만 휴강 (수업 1시간 전 확정)";
+
+    function underbookedCloseWindow(cls, now = Date.now()) {
+      if (!cls || !cls.date || !cls.start) return false;
+      const startAt = classDateTime(cls.date, cls.start).getTime();
+      const endAt = classDateTime(cls.date, cls.end || cls.start).getTime();
+      // 수업 시작 1시간 전부터 수업이 끝나기 전 사이에만 확정한다.
+      return now >= startAt - 60 * 60 * 1000 && now < endAt;
+    }
+
+    async function autoCloseUnderbookedClasses(program) {
+      const now = Date.now();
+      const all = await listDocs("classes", [["program", "==", program]]);
+      const targets = all.filter(
+        (c) =>
+          (c.status || "open") === "open" &&
+          !c.manual_open &&
+          (c.booked_count || 0) < UNDERBOOKED_MIN &&
+          underbookedCloseWindow(c, now)
+      );
+      let closed = 0;
+      let cancelled = 0;
+      let restored = 0;
+      for (const c of targets) {
+        try {
+          const res = await runTransaction(db, async (tx) => {
+            const cRef = doc(db, "classes", c.id);
+            const cSnap = await tx.get(cRef);
+            if (!cSnap.exists()) return null;
+            const cur = cSnap.data();
+            if ((cur.status || "open") !== "open" || cur.manual_open) return null;
+            if ((cur.booked_count || 0) >= UNDERBOOKED_MIN) return null;
+            if (!underbookedCloseWindow(cur)) return null;
+
+            const bSnap = await tx.get(query(collection(db, "bookings"), where("classId", "==", c.id)));
+            const active = bSnap.docs
+              .map((d) => ({ id: d.id, ...d.data() }))
+              .filter((b) => b.status === "reserved" || b.status === "waitlist");
+            const passSnapById = {};
+            for (const b of active) {
+              if (b.status === "reserved" && b.passId && !passSnapById[b.passId]) {
+                passSnapById[b.passId] = await tx.get(doc(db, "passes", b.passId));
+              }
+            }
+
+            const stamp = nowStr();
+            const restoreByPass = {};
+            let cancelCount = 0;
+            let restoreCount = 0;
+            for (const b of active) {
+              tx.update(doc(db, "bookings", b.id), {
+                status: "cancelled",
+                cancelled_reason: UNDERBOOKED_CLOSE_REASON,
+                cancelled_at: stamp,
+              });
+              cancelCount += 1;
+              if (b.status === "reserved" && b.passId && passSnapById[b.passId]?.exists()) {
+                restoreByPass[b.passId] = (restoreByPass[b.passId] || 0) + 1;
+                restoreCount += 1;
+              }
+            }
+            for (const [passId, count] of Object.entries(restoreByPass)) {
+              const pSnap = passSnapById[passId];
+              tx.update(doc(db, "passes", passId), {
+                remaining_count: (pSnap.data().remaining_count || 0) + count,
+              });
+            }
+            tx.update(cRef, {
+              status: "closed",
+              close_reason: UNDERBOOKED_CLOSE_REASON,
+              closed_at: stamp,
+              booked_count: 0,
+              waitlist_count: 0,
+            });
+            return { cancelled: cancelCount, restored: restoreCount };
+          });
+          if (res) {
+            closed += 1;
+            cancelled += res.cancelled;
+            restored += res.restored;
+          }
+        } catch (e) {
+          console.warn("underbooked auto-close skipped", c.id, e);
+        }
+      }
+      return { closed, cancelled, restored };
+    }
+
+    // 수업 시간표 동기화: (강사 모드일 때) 자동 생성 + 공휴일 자동 휴강 + 2인 미만 자동 휴강
+    async function syncSchedule(program, { create = true } = {}) {
+      const out = { created: 0, closed: 0, underClosed: 0, cancelled: 0, restored: 0 };
+      if (create) {
+        const r = await ensureSchedule(program);
+        out.created = r.created;
+        out.closed = r.closed;
+      }
+      const u = await autoCloseUnderbookedClasses(program);
+      out.underClosed = u.closed;
+      out.cancelled = u.cancelled;
+      out.restored = u.restored;
+      return out;
+    }
+
     /* ------------------------------------------------------------------
        상태 · UI
        ------------------------------------------------------------------ */
@@ -2555,9 +2661,9 @@
       state.viewMonth = Number(kstParts().month);
       document.getElementById("progHandstandBtn").classList.toggle("active", prog === "handstand");
       document.getElementById("progFunctionalBtn").classList.toggle("active", prog === "functional");
-      if (state.role === "owner" && !state.previewAsMember) {
-        try { await ensureSchedule(prog); } catch (e) { console.warn("schedule sync skipped", e); }
-      }
+      try {
+        await syncSchedule(prog, { create: state.role === "owner" && !state.previewAsMember });
+      } catch (e) { console.warn("schedule sync skipped", e); }
       await refreshAll();
     }
 
@@ -2738,6 +2844,13 @@
                   class: "sub-text",
                   style: "color:var(--danger);font-weight:600;",
                   text: `법정공휴일 · ${holidayName(c.date)}${c.status !== "open" ? " (휴강)" : ""}`,
+                })
+              : null,
+            c.status !== "open" && c.close_reason
+              ? el("div", {
+                  class: "sub-text",
+                  style: "color:var(--danger);font-weight:600;",
+                  text: c.close_reason,
                 })
               : null,
             el("div", { class: "btn-row admin-class-actions" }, [
@@ -3787,15 +3900,16 @@
           }),
           el("div", {
             class: "sub-text",
-            text: "오늘부터 75일치 수업을 만들어요. 이미 있는 수업은 건드리지 않고, 29–31일은 만들지 않아요. 화요일 역삼 수업은 2027년 1월부터 만들어요. 법정공휴일은 휴강으로 만들고, 공휴일인데 열려 있고 예약자가 없는 수업은 자동으로 휴강 처리해요.",
+            text: "오늘부터 75일치 수업을 만들어요. 이미 있는 수업은 건드리지 않고, 29–31일은 만들지 않아요. 화요일 역삼 수업은 2027년 1월부터 만들어요. 법정공휴일은 휴강으로 만들고, 공휴일인데 열려 있고 예약자가 없는 수업은 자동으로 휴강 처리해요. 예약이 2인 미만인 수업은 수업 시작 1시간 전에 자동으로 휴강 처리해요.",
           }),
           el("button", {
             class: "btn btn-primary",
             onClick: () => guard(async () => {
-              const r = await ensureSchedule(state.program);
+              const r = await syncSchedule(state.program);
               const msgs = [];
               if (r.created > 0) msgs.push(`수업 ${r.created}개 생성`);
               if (r.closed > 0) msgs.push(`공휴일 수업 ${r.closed}개 휴강 처리`);
+              if (r.underClosed > 0) msgs.push(`2인 미만 수업 ${r.underClosed}개 휴강 처리`);
               showToast(msgs.length ? `${msgs.join(" · ")}했어요.` : "새로 만들 수업이 없어요.");
               await refreshAll();
             }),
@@ -3933,7 +4047,7 @@
         const myEntry = myBk && myBk.track === "시퀀스반" ? c.seq_start : c.start;
         const hol = holidayName(c.date);
         const subText = c.status !== "open"
-          ? (hol ? `법정공휴일 · ${hol} (휴강)` : "휴강된 수업이에요.")
+          ? (hol ? `법정공휴일 · ${hol} (휴강)` : (c.close_reason || "휴강된 수업이에요."))
           : state.program === "functional"
             ? `수업 시작 ${c.start} 입장 (60분)`
             : myBk
@@ -4011,7 +4125,7 @@
     function renderMemberMy(main) {
       const member = state.me?.member;
       const passes = state.me?.passes || [];
-      const bookings = (state.me?.bookings || []).filter((b) => b.status !== "cancelled");
+      const bookings = (state.me?.bookings || []).filter((b) => b.status !== "cancelled" || !!b.cancelled_reason);
       const classes = state.me?.classes || [];
 
       if (!member) {
@@ -4115,14 +4229,14 @@
                 el("strong", { text: cls ? `${cls.date} ${cls.start} · ${cls.location}` : b.classId }),
                 el("span", {
                   class: `badge ${
-                    b.status === "noshow" ? "badge-red"
+                    b.status === "cancelled" || b.status === "noshow" ? "badge-red"
                     : b.status === "waitlist" ? "badge-lime"
                     : "badge-green"
                   }`,
-                  text: b.status === "waitlist" ? "예약대기" : b.status === "attended" ? "출석완료" : b.status === "noshow" ? "결석" : "예약완료",
+                  text: b.status === "cancelled" ? "휴강 취소" : b.status === "waitlist" ? "예약대기" : b.status === "attended" ? "출석완료" : b.status === "noshow" ? "결석" : "예약완료",
                 }),
               ]),
-              el("div", { class: "sub-text", text: `${cls?.title || ""} (${b.track})` }),
+              el("div", { class: "sub-text", text: `${cls?.title || ""} (${b.track})${b.status === "cancelled" && b.cancelled_reason ? ` · ${b.cancelled_reason}` : ""}` }),
             ])
           );
         }
@@ -4361,6 +4475,7 @@
                 el("div", { class: "sub-text", text: "• 토 10:30 – 11:30 (60분)" }),
                 el("div", { class: "sub-text", text: "• 일 10:00 – 11:00 (60분)" }),
                 el("div", { class: "sub-text", style: "font-weight:700;color:var(--text);", text: "• 법정공휴일은 휴강입니다." }),
+                el("div", { class: "sub-text", style: "font-weight:700;color:var(--text);", text: "• 2인 미만 예약 시 휴강되며, 수업 시작 1시간 전에 확정됩니다." }),
                 el("div", { class: "sub-text", text: "※ 기간 내 토·일 교차 수강 가능 · 장소는 변경될 수 있습니다." }),
               ]
             : [
@@ -4372,6 +4487,7 @@
                 el("div", { class: "sub-text", text: "• 목 14:00 – 16:00 · 여의도 (요가온스튜디오 여의도)" }),
                 el("div", { class: "sub-text", text: "• 토 · 일 12:00 – 14:00 · 여의도 (요가온스튜디오 여의도, 3월 말까지)" }),
                 el("div", { class: "sub-text", style: "font-weight:700;color:var(--text);", text: "• 법정공휴일은 휴강입니다." }),
+                el("div", { class: "sub-text", style: "font-weight:700;color:var(--text);", text: "• 2인 미만 예약 시 휴강되며, 수업 시작 1시간 전에 확정됩니다." }),
                 el("div", { class: "sub-text", text: "※ 수업 장소는 상황에 따라 변경될 수 있습니다." }),
               ]
         )
@@ -4421,6 +4537,7 @@
         el("div", { class: "card" }, [
           el("strong", { text: "예약 취소 · 환불 규정" }),
           el("div", { class: "sub-text", text: "• 수업 취소·변경: 수업 시작 1시간 전까지 가능 (이후 취소·노쇼 시 1회 차감)" }),
+          el("div", { class: "sub-text", text: "• 2인 미만 예약 시 휴강: 수업 시작 1시간 전 확정 (취소된 예약은 수강권 1회 자동 복구)" }),
           el("div", {
             class: "sub-text",
             text: state.program === "functional"
@@ -4530,8 +4647,9 @@
               closeModal();
               showToast(`강사 모드 시작${autoIn.checked ? " · 자동 로그인" : ""}`);
               await guard(async () => {
-                const r = await ensureSchedule(state.program);
-                if (r.closed > 0) showToast(`강사 모드 시작 · 공휴일 수업 ${r.closed}개 휴강 처리`);
+                const r = await syncSchedule(state.program);
+                const closedCount = r.closed + r.underClosed;
+                if (closedCount > 0) showToast(`강사 모드 시작 · 휴강 처리 ${closedCount}개`);
               });
               await refreshAll();
             }),
@@ -4600,9 +4718,24 @@
     /* ---------------- 시작 ---------------- */
 
     if (hasAdminSession()) state.role = "owner";
-    window.addEventListener("online", () => refreshAll());
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) refreshAll();
+    let lastScheduleSyncAt = 0;
+    async function revalidateSchedule(force = false) {
+      const now = Date.now();
+      if (!force && now - lastScheduleSyncAt < 60 * 1000) return;
+      lastScheduleSyncAt = now;
+      try {
+        await withTimeout(
+          syncSchedule(state.program, { create: state.role === "owner" && !state.previewAsMember }),
+          20000,
+          "schedule sync timeout"
+        );
+      } catch (e) { console.warn("schedule sync skipped", e); }
+    }
+    window.addEventListener("online", async () => { await revalidateSchedule(true); await refreshAll(); });
+    document.addEventListener("visibilitychange", async () => {
+      if (document.hidden) return;
+      await revalidateSchedule();
+      await refreshAll();
     });
 
     (async () => {
@@ -4611,9 +4744,7 @@
       } catch (e) {
         console.warn("seed skipped", e);
       }
-      if (state.role === "owner") {
-        try { await withTimeout(ensureSchedule(state.program), 20000, "schedule sync timeout"); } catch (e) { console.warn("schedule sync skipped", e); }
-      }
+      await revalidateSchedule(true);
       await refreshAll();
     })();
   </script>
