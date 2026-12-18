@@ -985,11 +985,19 @@
       if ((cls.status || "open") !== "open") throw new Error("예약할 수 없는 수업이에요.");
 
       const dateStr = cls.date;
+      // 펑셔널 요가는 수강권 이름(첫 방문 체험·1회권(원데이)·4회권·8회권)을 따지지 않고
+      // 그 회원의 유효한 펑셔널 요가 수강권 중 만료일이 가장 빠른 것을 사용한다.
+      // 핸드스탠드 무브먼트는 기존처럼 정규반/시퀀스반 트랙을 구분한다.
+      const isFunctional = program === "functional";
+      const passMatches = (p) => p.program === program && (isFunctional || p.track === track);
+      const passLabel = (p) => (isFunctional ? (p && p.track) || "펑셔널 요가" : track);
+      const passProgramLabel = isFunctional ? "펑셔널 요가" : track;
+
       const passes = await listDocs("passes", [["memberId", "==", memberId]]);
       const eligible = passes
         .filter(
           (p) =>
-            p.track === track &&
+            passMatches(p) &&
             p.status === "active" &&
             (p.remaining_count || 0) > 0 &&
             (p.starts_at || "0000-00-00") <= dateStr &&
@@ -1001,14 +1009,15 @@
         const future = passes
           .filter(
             (p) =>
-              p.track === track && p.status === "active" && (p.remaining_count || 0) > 0 &&
+              passMatches(p) && p.status === "active" && (p.remaining_count || 0) > 0 &&
               (p.starts_at || "") > dateStr
           )
           .sort((a, b) => (a.starts_at || "").localeCompare(b.starts_at || ""))[0];
-        if (future) throw new Error(`보유하신 ${track} 수강권은 ${future.starts_at}부터 예약 가능해요.`);
-        throw new Error(`사용 가능한 ${track} 수강권이 없어요.`);
+        if (future) throw new Error(`보유하신 ${passLabel(future)} 수강권은 ${future.starts_at}부터 예약 가능해요.`);
+        throw new Error(`사용 가능한 ${passProgramLabel} 수강권이 없어요.`);
       }
 
+      const bookedTrack = passLabel(eligible);
       const bookingRef = doc(db, "bookings", `${classId}__${memberId}`);
       const passRef = doc(db, "passes", eligible.id);
 
@@ -1024,7 +1033,7 @@
           throw new Error("이미 예약(또는 대기) 중인 수업이에요.");
         }
         if (!pNow.exists() || (pNow.data().remaining_count || 0) <= 0) {
-          throw new Error(`사용 가능한 ${track} 수강권이 없어요.`);
+          throw new Error(`사용 가능한 ${passProgramLabel} 수강권이 없어요.`);
         }
 
         const capacity = cur.capacity || 8;
@@ -1036,7 +1045,7 @@
         tx.set(
           bookingRef,
           {
-            classId, memberId, program, passId: eligible.id, track,
+            classId, memberId, program, passId: eligible.id, track: bookedTrack,
             status: newStatus, created_at: nowStr(),
           },
           { merge: true }
@@ -1051,7 +1060,7 @@
 
         return {
           status: newStatus,
-          message: isFull ? "정원이 차서 예약 대기로 등록되었어요." : `${track} 수업 예약이 완료되었어요!`,
+          message: isFull ? "정원이 차서 예약 대기로 등록되었어요." : `${passProgramLabel} 수업 예약이 완료되었어요!`,
         };
       });
     }
@@ -2948,7 +2957,12 @@
           if (myBk) {
             card.appendChild(
               el("div", { class: "btn-row" }, [
-                el("span", { class: "badge badge-green", text: myBk.status === "waitlist" ? `${myBk.track} 대기 중` : `${myBk.track} 예약됨` }),
+                el("span", {
+                  class: "badge badge-green",
+                  text: state.program === "functional"
+                    ? (myBk.status === "waitlist" ? "예약 대기 중" : "예약됨")
+                    : (myBk.status === "waitlist" ? `${myBk.track} 대기 중` : `${myBk.track} 예약됨`),
+                }),
                 el("button", {
                   class: "btn btn-danger btn-sm",
                   onClick: () => guard(async () => {
@@ -2968,7 +2982,7 @@
             card.appendChild(
               el("div", { class: "btn-row" },
                 state.program === "functional"
-                  ? [el("button", { class: "btn btn-primary", onClick: () => bookTrack("펑셔널요가") }, [remain > 0 ? "수업 예약하기" : "예약 대기하기"])]
+                  ? [el("button", { class: "btn btn-primary", onClick: () => bookTrack("펑셔널 요가") }, [remain > 0 ? "수업 예약하기" : "예약 대기하기"])]
                   : [
                       el("button", { class: "btn btn-primary", onClick: () => bookTrack("정규반") }, [remain > 0 ? "정규반 예약" : "정규반 대기"]),
                       el("button", { class: "btn btn-seq", onClick: () => bookTrack("시퀀스반") }, [remain > 0 ? "시퀀스반 예약" : "시퀀스반 대기"]),
