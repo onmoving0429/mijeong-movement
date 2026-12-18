@@ -1233,8 +1233,17 @@
         settingsValue(program === "functional" ? "notice_functional" : "notice_handstand"),
         fetchMemberData(program),
       ]);
-      // 수업 시퀀스는 로그인한 회원(또는 강사 미리보기)에게만 내려준다.
-      const canSeeSequences = program === "handstand" && (!!memberData.member || state.role === "owner");
+      // 수업 시퀀스는 유효한 핸드스탠드 수강권을 보유한 회원(또는 강사)에게만 내려준다.
+      const today = todayStr();
+      const hasValidHandstandPass = (memberData.passes || []).some(
+        (p) =>
+          p.program === "handstand" &&
+          p.status === "active" &&
+          (p.remaining_count || 0) > 0 &&
+          (!p.starts_at || p.starts_at <= today) &&
+          (!p.expires_at || p.expires_at >= today)
+      );
+      const canSeeSequences = program === "handstand" && (hasValidHandstandPass || state.role === "owner");
       const sequences = canSeeSequences
         ? await listDocs("sequences", [["program", "==", "handstand"]])
         : [];
@@ -4558,24 +4567,42 @@
       );
 
       if (state.program === "handstand") {
-        const canSeeSequences = !!state.me?.member || state.role === "owner";
+        const today = todayStr();
+        const hasValidHandstandPass = (state.me?.passes || []).some(
+          (p) =>
+            p.program === "handstand" &&
+            p.status === "active" &&
+            (p.remaining_count || 0) > 0 &&
+            (!p.starts_at || p.starts_at <= today) &&
+            (!p.expires_at || p.expires_at >= today)
+        );
+        const loggedIn = !!state.me?.member;
+        const canSeeSequences = hasValidHandstandPass || state.role === "owner";
         const sequences = state.me?.sequences || [];
         main.appendChild(el("div", { class: "section-title", text: "수업 시퀀스 (비기너 · 인터미디엇)" }));
         if (!canSeeSequences) {
           main.appendChild(
-            el("div", { class: "card seq-lock" }, [
-              el("strong", { text: "수업 시퀀스는 로그인한 회원만 확인할 수 있어요." }),
-              el("div", {
-                class: "sub-text",
-                text: "수강권을 보유한 회원이 로그인하면 비기너·인터미디엇 수업 시퀀스를 여기에서 바로 볼 수 있어요.",
-              }),
-              el("div", { class: "btn-row" }, [
-                el("button", {
-                  class: "btn btn-primary",
-                  onClick: () => { state.tab = "my"; render(); },
-                }, ["로그인하기"]),
-              ]),
-            ])
+            loggedIn
+              ? el("div", { class: "card seq-lock" }, [
+                  el("strong", { text: "수업 시퀀스는 유효한 수강권을 보유한 회원만 확인할 수 있어요." }),
+                  el("div", {
+                    class: "sub-text",
+                    text: "현재 유효한 핸드스탠드 수강권이 없어요. 유효한 수강권을 보유하시면 비기너·인터미디엇 수업 시퀀스를 여기에서 바로 볼 수 있어요.",
+                  }),
+                ])
+              : el("div", { class: "card seq-lock" }, [
+                  el("strong", { text: "수업 시퀀스는 로그인한 회원만 확인할 수 있어요." }),
+                  el("div", {
+                    class: "sub-text",
+                    text: "수강권을 보유한 회원이 로그인하면 비기너·인터미디엇 수업 시퀀스를 여기에서 바로 볼 수 있어요.",
+                  }),
+                  el("div", { class: "btn-row" }, [
+                    el("button", {
+                      class: "btn btn-primary",
+                      onClick: () => { state.tab = "my"; render(); },
+                    }, ["로그인하기"]),
+                  ]),
+                ])
           );
         } else {
         main.appendChild(
