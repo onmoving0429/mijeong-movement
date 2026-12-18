@@ -1142,8 +1142,15 @@
       const sequences = canSeeSequences
         ? await listDocs("sequences", [["program", "==", "handstand"]])
         : [];
-      const applications = (await listDocs("applications", [["clientId", "==", clientId()]]))
-        .filter((a) => a.program === program)
+      const clientApps = await listDocs("applications", [["clientId", "==", clientId()]]);
+      const memberApps = memberData.member
+        ? await listDocs("applications", [["member_id", "==", memberData.member.id]])
+        : [];
+      const appMap = new Map();
+      for (const a of [...clientApps, ...memberApps]) {
+        if (a.program === program) appMap.set(a.id, a);
+      }
+      const applications = [...appMap.values()]
         .sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
 
       return {
@@ -1841,6 +1848,34 @@
           created_at: now,
         });
       }
+      // 기존 승인 이력은 그대로 두고, 회원의 '내 신청 내역'에 환불 완료 이력을 새로 추가한다.
+      const refundProgram = cur.program || state.program;
+      let memberClientId = "";
+      try {
+        const prevApps = await listDocs("applications", [["program", "==", refundProgram]]);
+        const memPhone = (member?.phone || "").replace(/[^0-9]/g, "");
+        const mine = prevApps.filter((a) => {
+          if (member?.id && a.member_id === member.id) return true;
+          const aPhone = (a.phone || "").replace(/[^0-9]/g, "");
+          return !!(memPhone && aPhone && aPhone === memPhone);
+        }).sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
+        const withClientId = mine.find((a) => a.clientId);
+        if (withClientId) memberClientId = withClientId.clientId;
+      } catch (e) {}
+      await addDoc(collection(db, "applications"), {
+        program: refundProgram,
+        clientId: memberClientId,
+        member_id: member?.id || "",
+        name: member?.name || "",
+        phone: member?.phone || "",
+        track: `${cur.track} 환불`,
+        product_id: cur.product_id || "",
+        payment_method: "환불",
+        status: "refunded",
+        refunded_amount: refundAmount,
+        experience: "",
+        created_at: now,
+      });
       return { refundAmount, ...released };
     }
 
@@ -3171,6 +3206,7 @@
           el("div", { class: "card", style: "gap:6px;" }, [
             el("strong", { text: `${member.name} 님 · ${pass.track} 환불 ${formatWon(amount)}` }),
             el("div", { class: "sub-text", text: `잔여 ${pass.remaining_count || 0}회는 0으로 정리되고 상태가 '환불 완료'로 바뀌어요.` }),
+            el("div", { class: "sub-text", text: "회원의 '내 신청 내역'에는 기존 승인 이력은 그대로 두고 '환불 완료' 이력이 새로 추가돼요." }),
             el("div", { class: "sub-text", text: describeFutureBookings(future) }),
             el("div", { class: "sub-text", text: amount > 0 ? `매출에 ${fmtNum(-amount)}원을 오늘 날짜로 기록해 합계에서 차감해요.` : "환불 금액이 0원이라 매출 차감 기록은 추가하지 않아요." }),
             el("div", { class: "sub-text", text: "되돌릴 수 없어요." }),
@@ -3280,6 +3316,8 @@
           ? el("span", { class: "badge badge-lime", text: "대기 중" })
           : a.status === "approved"
           ? el("span", { class: "badge badge-green", text: "승인됨" })
+          : a.status === "refunded"
+          ? el("span", { class: "badge badge-red", text: "환불 완료" })
           : el("span", { class: "badge badge-red", text: "보류/반려" });
         const desiredText = a.program === "functional" && a.desired_start_date
           ? ` · 희망 시작일 ${fmtDateWithWeekday(a.desired_start_date)}`
@@ -3297,6 +3335,7 @@
             }),
             a.experience ? el("div", { class: "sub-text", text: `메모: ${a.experience}` }) : null,
             a.group_chat_invite ? el("div", { class: "sub-text", text: `단톡방 초대: ${a.group_chat_invite}` }) : null,
+            a.status === "refunded" ? el("div", { class: "sub-text", text: `환불액: ${formatWon(a.refunded_amount || 0)}` }) : null,
             el("div", { class: "sub-text", text: `신청일: ${a.created_at}` }),
             a.status === "pending"
               ? el("div", { class: "btn-row" }, [
@@ -3998,12 +4037,15 @@
           main.appendChild(
             el("div", { class: "card" }, [
               el("div", { class: "row-between" }, [
-                el("strong", { text: `${a.track} 신청 (${a.created_at})` }),
+                el("strong", { text: a.status === "refunded" ? `${a.track} 처리 (${a.created_at})` : `${a.track} 신청 (${a.created_at})` }),
                 el("span", {
                   class: `badge ${a.status === "pending" ? "badge-lime" : a.status === "approved" ? "badge-green" : "badge-red"}`,
-                  text: a.status === "pending" ? "확인 중" : a.status === "approved" ? "승인 완료" : "보류",
+                  text: a.status === "pending" ? "확인 중" : a.status === "approved" ? "승인 완료" : a.status === "refunded" ? "환불 완료" : "보류",
                 }),
               ]),
+              a.status === "refunded"
+                ? el("div", { class: "sub-text", text: `환불 금액: ${formatWon(a.refunded_amount || 0)}` })
+                : null,
               a.desired_start_date
                 ? el("div", { class: "sub-text", text: `희망 시작일: ${fmtDateWithWeekday(a.desired_start_date)}` })
                 : null,
