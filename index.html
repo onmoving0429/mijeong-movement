@@ -2542,12 +2542,95 @@
       );
     }
 
+    async function adminAddRosterMember(cls, memberId, track = null) {
+      if (!cls || !memberId) throw new Error("수업과 회원을 선택해 주세요.");
+      const cRef = doc(db, "classes", cls.id);
+      const cSnap = await getDoc(cRef);
+      if (!cSnap.exists()) throw new Error("수업 정보를 찾을 수 없어요.");
+      const cur = cSnap.data();
+      if ((cur.status || "open") !== "open") throw new Error("휴강된 수업에는 명단을 추가할 수 없어요.");
+      const program = cur.program || cls.program || state.program;
+      const dateStr = cur.date;
+      const isFunctional = program === "functional";
+
+      const mSnap = await getDoc(doc(db, "members", memberId));
+      if (!mSnap.exists()) throw new Error("회원을 찾을 수 없어요.");
+      const member = { id: mSnap.id, ...mSnap.data() };
+
+      const passes = await listDocs("passes", [["memberId", "==", memberId]]);
+      const eligible = passes
+        .filter(
+          (p) =>
+            p.program === program &&
+            p.status === "active" &&
+            (p.remaining_count || 0) > 0 &&
+            (p.starts_at || "0000-00-00") <= dateStr &&
+            (p.expires_at || "9999-12-31") >= dateStr &&
+            (isFunctional || p.track === track)
+        )
+        .sort((a, b) => (a.expires_at || "").localeCompare(b.expires_at || ""))[0];
+      if (!eligible) {
+        throw new Error(`${member.name} 님은 이 수업에 쓸 수 있는 유효 수강권이 없어요. 수강권 발급 후 추가해 주세요.`);
+      }
+
+      const bookedTrack = isFunctional ? eligible.track : track;
+      const bookingRef = doc(db, "bookings", `${cls.id}__${memberId}`);
+      const passRef = doc(db, "passes", eligible.id);
+
+      return runTransaction(db, async (tx) => {
+        const cNow = await tx.get(cRef);
+        const bNow = await tx.get(bookingRef);
+        const pNow = await tx.get(passRef);
+        if (!cNow.exists()) throw new Error("수업 정보를 찾을 수 없어요.");
+        if (bNow.exists() && ["reserved", "waitlist", "attended"].includes(bNow.data().status)) {
+          throw new Error("이미 이 수업 명단에 있는 회원이에요.");
+        }
+        if (!pNow.exists() || pNow.data().status !== "active" || (pNow.data().remaining_count || 0) <= 0) {
+          throw new Error("유효 수강권이 없어요. 수강권 발급 후 추가해 주세요.");
+        }
+        const c = cNow.data();
+        const capacity = c.capacity || 8;
+        const booked = c.booked_count || 0;
+        const wait = c.waitlist_count || 0;
+        const isFull = booked >= capacity;
+        const status = isFull ? "waitlist" : "reserved";
+        tx.set(
+          bookingRef,
+          {
+            classId: cls.id, memberId, program, passId: eligible.id,
+            track: bookedTrack, status, created_at: nowStr(),
+          },
+          { merge: true }
+        );
+        tx.update(cRef, {
+          booked_count: isFull ? booked : booked + 1,
+          waitlist_count: isFull ? wait + 1 : wait,
+        });
+        if (!isFull) {
+          tx.update(passRef, { remaining_count: (pNow.data().remaining_count || 0) - 1 });
+        }
+        const left = (pNow.data().remaining_count || 0) - (isFull ? 0 : 1);
+        return {
+          status,
+          message: isFull
+            ? `${member.name} 님을 예약 대기에 추가했어요.`
+            : `${member.name} 님 명단 추가 · ${bookedTrack} (잔여 ${left}회)`,
+        };
+      });
+    }
+
     function openRosterModal(cls, list) {
+      const program = cls.program || state.program;
+      const isFunc = program === "functional";
       const box = el("div", { style: "display:flex;flex-direction:column;gap:12px;" }, [
         el("div", { class: "section-head" }, [
           el("span", { class: "section-title", text: `${cls.date} ${cls.start} (${cls.location})` }),
           el("button", { class: "btn btn-sm", onClick: closeModal }, ["닫기"]),
         ]),
+        el("div", {
+          class: "sub-text",
+          text: `${programLabel(program)} · 예약 ${cls.booked_count || 0}/${cls.capacity || 8} · 대기 ${cls.waitlist_count || 0}`,
+        }),
       ]);
 
       if (!list || list.length === 0) {
@@ -2595,6 +2678,76 @@
             ])
           );
         }
+      }
+
+      // ---- + 회원 명단 추가 ----
+      const members = state.admin?.members || [];
+      const bookedIds = new Set((list || []).map((b) => b.memberId));
+      const candidates = [];
+      for (const m of members) {
+        if (bookedIds.has(m.id)) continue;
+        const usable = (m.passes || [])
+          .filter(
+            (p) =>
+              p.program === program &&
+              p.status === "active" &&
+              (p.remaining_count || 0) > 0 &&
+              (p.starts_at || "0000-00-00") <= cls.date &&
+              (p.expires_at || "9999-12-31") >= cls.date
+          )
+          .sort((a, b) => (a.expires_at || "").localeCompare(b.expires_at || ""));
+        const tracks = isFunc
+          ? (usable.length ? [{ key: usable[0].track, pass: usable[0] }] : [])
+          : ["정규반", "시퀀스반"]
+              .map((tr) => ({ key: tr, pass: usable.find((p) => p.track === tr) }))
+              .filter((x) => x.pass);
+        candidates.push({ member: m, tracks });
+      }
+      const addable = candidates.filter((c) => c.tracks.length > 0);
+      const noPass = candidates.filter((c) => c.tracks.length === 0);
+
+      box.appendChild(el("div", { class: "divider" }));
+      box.appendChild(el("div", { class: "section-title", style: "font-size:15px;", text: "+ 회원 명단 추가" }));
+      if (addable.length === 0) {
+        box.appendChild(el("div", { class: "sub-text", text: "추가할 수 있는 회원이 없어요. (이미 명단에 있거나 유효 수강권이 없어요)" }));
+      } else {
+        for (const { member, tracks } of addable) {
+          box.appendChild(
+            el("div", { class: "card", style: "padding:12px;gap:8px;" }, [
+              el("div", { class: "row-between" }, [
+                el("strong", { text: member.name }),
+                el("span", { class: "sub-text", text: member.phone || "" }),
+              ]),
+              el(
+                "div",
+                { style: "display:flex;gap:6px;flex-wrap:wrap;" },
+                tracks.map(({ key, pass: ps }) =>
+                  el(
+                    "button",
+                    {
+                      class: "btn btn-sm btn-primary",
+                      onClick: () => guard(async () => {
+                        const r = await adminAddRosterMember(cls, member.id, isFunc ? null : key);
+                        showToast(r.message);
+                        await refreshAll();
+                        const freshCls = (state.admin?.classes || []).find((c) => c.id === cls.id) || cls;
+                        const freshList = (state.admin?.bookings_by_class || {})[String(cls.id)] || [];
+                        openRosterModal(freshCls, freshList);
+                      }),
+                    },
+                    [isFunc ? `추가 (${ps.track} ${ps.remaining_count}회 남음)` : `${key} 추가 (${ps.remaining_count}회 남음)`]
+                  )
+                )
+              ),
+            ])
+          );
+        }
+      }
+      if (noPass.length > 0) {
+        box.appendChild(el("div", {
+          class: "sub-text",
+          text: `유효 수강권이 없는 회원: ${noPass.map((c) => c.member.name).join(", ")} — 수강권 발급 후 추가해 주세요.`,
+        }));
       }
       openModal(box);
     }
