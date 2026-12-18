@@ -504,14 +504,19 @@
       z-index: 60;
       background: #111111;
       color: #F3FF00;
-      padding: 10px 18px;
+      padding: 10px 16px;
       border-radius: 999px;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
+      line-height: 1.35;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s;
-      max-width: 90vw;
+      width: max-content;
+      max-width: calc(100vw - 24px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       text-align: center;
     }
     .toast.show { opacity: 1; }
@@ -951,6 +956,7 @@
       "수업 중 발생할 수 있는 모든 부상은 본인의 몸상태와 한계를 인지하고 무리하지 않는 것을 전제로 합니다. 강사는 안전한 지도에 최선을 다하나 개인의 건강 상태나 부주의로 인한 부상 및 사고에 대한 책임은 본인에 있음을 안내드립니다.",
     ];
     const BANK_TRANSFER = { bank: "신한", number: "110612001771", holder: "김*정" };
+    const SHARE_URL = "https://onmoving0429.github.io/mijeong-movement/";
 
     const SEED_SEQUENCES = [
       {
@@ -1286,7 +1292,7 @@
 
         return {
           status: newStatus,
-          message: isFull ? "정원이 차서 예약 대기로 등록되었어요." : `${passProgramLabel} 수업 예약이 완료되었어요!`,
+          message: isFull ? "정원이 차서 예약 대기했어요." : `${passProgramLabel} 예약이 완료되었어요.`,
         };
       });
     }
@@ -1391,7 +1397,7 @@
           const phone = (m.phone || "").replace(/[^0-9]/g, "");
           return sameName && (phone === key || (key.length >= 4 && phone.endsWith(key)));
         });
-      if (!found) throw new Error("일치하는 회원을 찾지 못했어요. 신규 신청을 이용해 주세요.");
+      if (!found) throw new Error("회원을 찾지 못했어요. 신규 신청을 이용해 주세요.");
       const storageKey = memberKey(program);
       localStorage.removeItem(storageKey);
       sessionStorage.removeItem(storageKey);
@@ -1469,7 +1475,7 @@
       } else {
         desiredStartDate = String(payload.desired_start_date || "").trim();
         if (!isFunctionalClassDate(desiredStartDate)) {
-          throw new Error("펑셔널 요가 희망 시작일을 달력에서 토·일 수업일로 선택해 주세요.");
+          throw new Error("펑셔널 요가 희망 시작일을 달력에서 선택해 주세요.");
         }
         startMonth = desiredStartDate.slice(0, 7);
       }
@@ -1494,8 +1500,8 @@
       await addDoc(collection(db, "applications"), appData);
       return {
         message: payload.program === "functional"
-          ? `${fmtDateWithWeekday(desiredStartDate)} 시작 신규 등록 신청이 접수되었어요!`
-          : `${startMonth}-01 시작 신규 등록 신청이 접수되었어요!`,
+          ? `신청 접수 완료 · ${fmtDateWithWeekday(desiredStartDate)} 시작`
+          : `신청 접수 완료 · ${startMonth}-01 시작`,
       };
     }
 
@@ -1555,7 +1561,7 @@
         if (program === "functional") {
           startsAt = String(starts_at || "").trim();
           if (!isFunctionalClassDate(startsAt)) {
-            throw new Error("펑셔널 요가 수강권 시작일은 달력에서 토·일 수업일로 선택해 주세요.");
+            throw new Error("펑셔널 요가 시작일을 달력에서 선택해 주세요.");
           }
           exp = /^\d{4}-\d{2}-\d{2}$/.test(String(expires_at || "")) ? String(expires_at) : calcFunctionalExpiry(startsAt, prod);
         } else {
@@ -1856,7 +1862,7 @@
       if (isFunc) {
         startsAt = String(opts.starts_at || "").trim();
         if (!isFunctionalClassDate(startsAt)) {
-          throw new Error("펑셔널 요가 수강권 시작일은 달력에서 토·일 수업일로 선택해 주세요.");
+          throw new Error("펑셔널 요가 시작일을 달력에서 선택해 주세요.");
         }
         exp = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.expires_at || "")) ? String(opts.expires_at) : calcFunctionalExpiry(startsAt, prod);
       }
@@ -1878,7 +1884,7 @@
         });
       }
       return {
-        message: `${prod.track} ${prod.count}회 수강권이 발급되었어요.${isFunc ? ` (${fmtDateWithWeekday(startsAt)} 시작 · ${exp}까지)` : ""}`,
+        message: `${prod.track} ${prod.count}회 발급 완료${isFunc ? ` · ${startsAt.slice(5)}~${exp.slice(5)}` : ""}`,
       };
     }
 
@@ -1911,7 +1917,7 @@
         const candidate = String(opts.starts_at || ap.desired_start_date || "").trim();
         startsAt = isFunctionalClassDate(candidate) ? candidate : nextFunctionalClassDate();
         if (!isFunctionalClassDate(startsAt)) {
-          throw new Error("펑셔널 요가 수강권 시작일은 달력에서 토·일 수업일로 선택해 주세요.");
+          throw new Error("펑셔널 요가 시작일을 달력에서 선택해 주세요.");
         }
         exp = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.expires_at || "")) ? String(opts.expires_at) : calcFunctionalExpiry(startsAt, prod);
       } else {
@@ -1948,7 +1954,7 @@
       });
       await updateDoc(aRef, { status: "approved", ...(isFunc ? { approved_start_date: startsAt } : {}) });
       return {
-        message: `${ap.name} 님 승인 및 ${prod.track} ${prod.count}회 발급 완료!${isFunc ? ` (${fmtDateWithWeekday(startsAt)} 시작 · ${exp}까지)` : ""}`,
+        message: `${ap.name} 님 승인 완료 · ${prod.track} ${prod.count}회${isFunc ? ` (${startsAt.slice(5)}~${exp.slice(5)})` : ""}`,
       };
     }
 
@@ -2211,26 +2217,41 @@
       }
     }
 
-    /* ---------------- 계좌이체 입금 계좌 안내 UI ---------------- */
+    /* ---------------- 클립보드 복사 · 계좌이체 입금 계좌 안내 UI ---------------- */
 
-    function copyBankNumber() {
-      const text = BANK_TRANSFER.number;
-      const done = () => showToast(`계좌번호 ${text}을 복사했어요.`);
+    function copyToClipboard(text, successMsg) {
+      const done = () => showToast(successMsg || "복사되었어요.");
       const fallback = () => {
         const ta = document.createElement("textarea");
         ta.value = text;
+        ta.setAttribute("readonly", "");
         ta.style.position = "fixed";
+        ta.style.top = "0";
+        ta.style.left = "0";
         ta.style.opacity = "0";
         document.body.appendChild(ta);
+        ta.focus();
         ta.select();
-        try { document.execCommand("copy"); done(); } catch (e) { showToast(`계좌번호: ${text}`); }
+        try { ta.setSelectionRange(0, text.length); } catch (e) {}
+        let ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
         ta.remove();
+        if (ok) done();
+        else showToast("복사가 안 되면 길게 눌러 직접 복사해 주세요.");
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(done, fallback);
       } else {
         fallback();
       }
+    }
+
+    function copyBankNumber() {
+      copyToClipboard(BANK_TRANSFER.number, `계좌번호 ${BANK_TRANSFER.number}을 복사했어요.`);
+    }
+
+    function copyShareLink() {
+      copyToClipboard(SHARE_URL, "공유 링크가 복사되었어요.");
     }
 
     function bankAccountBox() {
@@ -2710,7 +2731,7 @@
                 expires_at: isFunc && picker ? picker.getExpiryDate() : undefined,
               });
               closeModal();
-              showToast(`회원이 등록되었어요. (회원코드 ${r.code})`);
+              showToast(`회원 등록 완료 · 코드 ${r.code}`);
               await refreshAll();
             }),
           }, ["등록하기"]),
@@ -3391,7 +3412,10 @@
             class: "sub-text",
             text: "아래 주소를 기존 회원·신규 회원에게 보내면, 상대방은 앱 설치 없이 브라우저에서 '수업 예약 · 내 수강권 · 신규 신청'을 바로 쓸 수 있습니다.",
           }),
-          el("div", { class: "sub-text mono", text: "https://onmoving0429.github.io/mijeong-movement/" }),
+          el("div", { class: "sub-text mono", style: "word-break:break-all;", text: SHARE_URL }),
+          el("div", { class: "btn-row" }, [
+            el("button", { type: "button", class: "btn btn-primary btn-sm", onClick: () => copyShareLink() }, ["링크 복사"]),
+          ]),
         ])
       );
     }
@@ -3592,7 +3616,7 @@
               class: "btn btn-primary",
               onClick: () => guard(async () => {
                 const r = await loginMember(state.program, nameIn.value, phoneIn.value, autoIn.checked);
-                showToast(`${r.name} 님 환영합니다.${r.auto ? " (자동 로그인)" : ""}`);
+                showToast(`${r.name} 님 환영해요.${r.auto ? " (자동 로그인)" : ""}`);
                 await refreshAll();
               }),
             }, ["내 수강권 불러오기"]),
@@ -3889,6 +3913,17 @@
       }
 
       main.appendChild(
+        el("div", { class: "card" }, [
+          el("strong", { text: "공유 링크" }),
+          el("div", { class: "sub-text", text: "수업 안내와 신청 페이지 주소를 복사해 친구에게 보내 보세요." }),
+          el("div", { class: "sub-text mono", style: "word-break:break-all;", text: SHARE_URL }),
+          el("div", { class: "btn-row" }, [
+            el("button", { type: "button", class: "btn btn-primary btn-sm", onClick: () => copyShareLink() }, ["링크 복사"]),
+          ]),
+        ])
+      );
+
+      main.appendChild(
         el("div", { class: "card" },
           state.program === "functional"
             ? [
@@ -4063,7 +4098,7 @@
               state.previewAsMember = false;
               state.tab = "schedule";
               closeModal();
-              showToast(`강사 모드로 들어왔어요.${autoIn.checked ? " (자동 로그인)" : ""}`);
+              showToast(`강사 모드 시작${autoIn.checked ? " · 자동 로그인" : ""}`);
               await guard(async () => { await ensureSchedule(state.program); });
               await refreshAll();
             }),
