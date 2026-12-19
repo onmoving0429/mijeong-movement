@@ -319,6 +319,11 @@
       background: rgba(217, 56, 58, 0.14);
       color: var(--danger);
     }
+    .card-ink .badge-red {
+      background: rgba(217, 56, 58, 0.22);
+      color: #FF8A8A;
+      border: 1px solid rgba(255, 138, 138, 0.45);
+    }
 
     .class-time {
       font-family: "Barlow Condensed", "Pretendard", sans-serif;
@@ -4829,7 +4834,7 @@
               el("div", { class: "row-between", style: "flex-wrap:wrap;" }, [
                 el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center;" }, [
                   el("span", { class: "badge badge-yellow", text: p.track }),
-                  st.label !== "사용 중" ? el("span", { class: `badge ${st.cls || ""}`, text: st.label }) : null,
+                  st.label !== "사용 중" && st.label !== "횟수 소진" ? el("span", { class: `badge ${st.cls || ""}`, text: st.label }) : null,
                 ]),
                 el("span", { class: "sub-text", text: `${p.starts_at || "-"} ~ ${p.expires_at || "-"}` }),
               ]),
