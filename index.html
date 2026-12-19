@@ -1105,7 +1105,8 @@
       { id: "seq-8", program: "handstand", track: "시퀀스반", duration: "60분", count: 8, price: 260000, per: 32500, months: 2 },
       { id: "func-trial", program: "functional", track: "첫 방문 체험", duration: "60분", count: 1, price: 25000, per: 25000, months: 1 },
       { id: "func-1", program: "functional", track: "1회권(원데이)", duration: "60분", count: 1, price: 35000, per: 35000, months: 1 },
-      { id: "func-4", program: "functional", track: "4회권", duration: "60분", count: 4, price: 120000, per: 30000, months: 2 },
+      { id: "func-4", program: "functional", track: "4회권", duration: "60분", count: 4, price: 120000, per: 30000, months: 1 },
+      { id: "func-4-flex", program: "functional", track: "4회 여유권", label: "4회 여유권", duration: "60분", count: 4, price: 140000, per: 35000, months: 2 },
     ];
 
     // 단종된 수강권 상품(기존 발급분 표시 · 환불 계산용). 판매 목록(PASS_PRODUCTS)에는 넣지 않는다.
@@ -1135,12 +1136,20 @@
       );
     }
 
+    // 제목에 횟수가 이미 들어 있으면(예: "4회 여유권") "4회"를 덧붙이지 않는다.
+    function passTitleText(track, totalCount, unlimited, label) {
+      const t = String(track || "");
+      if (unlimited) return label || `${t} 무제한`;
+      return t.includes(`${totalCount}회`) ? t : `${t} ${totalCount}회`;
+    }
     function passProductName(prod) {
       if (!prod) return "";
-      return prod.unlimited ? (prod.label || `${prod.track} 무제한`) : `${prod.track} ${prod.count}회`;
+      if (prod.unlimited) return prod.label || `${prod.track} 무제한`;
+      if (prod.label) return prod.label;
+      return passTitleText(prod.track, prod.count, false, "");
     }
 
-    // 핸드스탠드 수강권별 한 줄 추천 대상 안내와 추천 배지(정규·시퀀스 8회권, 펑셔널 4회권)
+    // 핸드스탠드 수강권별 한 줄 추천 대상 안내와 추천 배지(정규·시퀀스 8회권, 펑셔널 4회 여유권)
     const PASS_GUIDE_TEXT = {
       "reg-4": "자주 오기 힘드신 분",
       "reg-6": "부담 없이 경험해 보고 싶으신 분",
@@ -1149,9 +1158,11 @@
       "seq-4": "자주 오기 힘드신 분",
       "seq-6": "부담 없이 경험해 보고 싶으신 분",
       "seq-8": "매주 1회 연습 · 권장",
+      "func-4": "매주 1회 오시는 분",
+      "func-4-flex": "여유 있게 오시는 분",
     };
     function passGuideText(p) { return p && PASS_GUIDE_TEXT[p.id] ? PASS_GUIDE_TEXT[p.id] : ""; }
-    function isRecommendedPass(p) { return Boolean(p && (p.id === "reg-8" || p.id === "seq-8" || p.id === "func-4")); }
+    function isRecommendedPass(p) { return Boolean(p && (p.id === "reg-8" || p.id === "seq-8" || p.id === "func-4-flex")); }
 
     // 정규반·시퀀스반 선택 시 상단 한 줄 설명
     const TRACK_DESC_TEXT = {
@@ -1166,7 +1177,7 @@
       const isHandstand = (program || p.program) === "handstand";
       return [
         el("div", { class: "pass-title-row" }, [
-          el("strong", { text: isUnlimitedPass(p) ? (p.label || `${p.track} 무제한`) : `${p.track} ${p.count}회` }),
+          el("strong", { text: passProductName(p) }),
           isRecommendedPass(p) ? el("span", { class: "badge badge-reco", text: "추천" }) : null,
         ]),
         isHandstand ? null : el("div", { class: "sub-text", text: isUnlimitedPass(p) ? `${p.duration} · 무제한` : `${p.duration} · 회당 ${formatWon(p.per)}` }),
@@ -1546,7 +1557,7 @@
       if ((cls.status || "open") !== "open") throw new Error("예약할 수 없는 수업이에요.");
 
       const dateStr = cls.date;
-      // 펑셔널 요가는 수강권 이름(첫 방문 체험·1회권(원데이)·4회권)을 따지지 않고
+      // 펑셔널 요가는 수강권 이름(첫 방문 체험·1회권(원데이)·4회권·4회 여유권)을 따지지 않고
       // 그 회원의 유효한 펑셔널 요가 수강권 중 만료일이 가장 빠른 것을 사용한다.
       // 핸드스탠드 무브먼트는 기존처럼 정규반/시퀀스반 트랙을 구분한다.
       const isFunctional = program === "functional";
@@ -3092,7 +3103,7 @@
       state.program = prog;
       state.selectedDate = null;
       state.memberSearch = "";
-      state.selectedProductId = prog === "functional" ? "func-4" : "reg-8";
+      state.selectedProductId = prog === "functional" ? "func-4-flex" : "reg-8";
       state.applyDesiredStart = null;
       state.viewYear = Number(kstParts().year);
       state.viewMonth = Number(kstParts().month);
@@ -3887,7 +3898,7 @@
       box.appendChild(
         el("div", { class: "card", style: "gap:6px;" }, [
           el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;" }, [
-            el("strong", { text: `${pass.track} ${isUnlimitedPass(pass) ? "무제한" : `${pass.total_count}회`}` }),
+            el("strong", { text: passTitleText(pass.track, pass.total_count, isUnlimitedPass(pass), pass.label) }),
             el("span", { class: `badge ${st.cls}`, text: st.label }),
           ]),
           el("div", { class: "sub-text", text: isUnlimitedPass(pass) ? `무제한 · ${pass.starts_at || "-"} ~ ${pass.expires_at || "-"}` : `잔여 ${pass.remaining_count || 0}회 / 총 ${pass.total_count}회 · ${pass.starts_at || "-"} ~ ${pass.expires_at || "-"}` }),
@@ -4836,7 +4847,7 @@
       }
 
       if (!filteredProducts.some((p) => p.id === state.selectedProductId) && filteredProducts.length > 0) {
-        state.selectedProductId = filteredProducts[0].id;
+        state.selectedProductId = (filteredProducts.find(isRecommendedPass) || filteredProducts[0]).id;
       }
 
       const listCard = el("div", { class: "card" }, listCardChildren);
