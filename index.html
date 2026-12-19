@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>온무빙 · ON MOVING</title>
   <meta name="description" content="온무빙 · ON MOVING — 핸드스탠드 무브먼트 · 펑셔널 요가 예약 및 수강권 관리" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="온무빙" />
+  <meta name="theme-color" content="#111111" />
   <style>
     :root {
       --bg: #F5F6F8;
@@ -1149,7 +1157,7 @@
       return passTitleText(prod.track, prod.count, false, "");
     }
 
-    // 핸드스탠드 수강권별 한 줄 추천 대상 안내와 추천 배지(정규·시퀀스 8회권, 펑셔널 4회 여유권)
+    // 핸드스탠드 수강권별 한 줄 추천 대상 안내와 추천 배지(정규·시퀀스 8회권, 펑셔널 4회권)
     const PASS_GUIDE_TEXT = {
       "reg-4": "자주 오기 힘드신 분",
       "reg-6": "부담 없이 경험해 보고 싶으신 분",
@@ -1162,7 +1170,7 @@
       "func-4-flex": "여유 있게 오시는 분",
     };
     function passGuideText(p) { return p && PASS_GUIDE_TEXT[p.id] ? PASS_GUIDE_TEXT[p.id] : ""; }
-    function isRecommendedPass(p) { return Boolean(p && (p.id === "reg-8" || p.id === "seq-8" || p.id === "func-4-flex")); }
+    function isRecommendedPass(p) { return Boolean(p && (p.id === "reg-8" || p.id === "seq-8" || p.id === "func-4")); }
 
     // 정규반·시퀀스반 선택 시 상단 한 줄 설명
     const TRACK_DESC_TEXT = {
@@ -3103,7 +3111,7 @@
       state.program = prog;
       state.selectedDate = null;
       state.memberSearch = "";
-      state.selectedProductId = prog === "functional" ? "func-4-flex" : "reg-8";
+      state.selectedProductId = prog === "functional" ? "func-4" : "reg-8";
       state.applyDesiredStart = null;
       state.viewYear = Number(kstParts().year);
       state.viewMonth = Number(kstParts().month);
@@ -5353,6 +5361,14 @@
       await revalidateSchedule(true);
       await refreshAll();
     })();
+  </script>
+  <script>
+    // PWA: 앱 설치(홈 화면 추가) 지원용 패스스루 서비스 워커. 캐시는 하지 않는다.
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("service worker registration skipped", e));
+      });
+    }
   </script>
 </body>
 </html>
