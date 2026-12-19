@@ -1106,7 +1106,6 @@
       { id: "func-trial", program: "functional", track: "첫 방문 체험", duration: "60분", count: 1, price: 25000, per: 25000, months: 1 },
       { id: "func-1", program: "functional", track: "1회권(원데이)", duration: "60분", count: 1, price: 35000, per: 35000, months: 1 },
       { id: "func-4", program: "functional", track: "4회권", duration: "60분", count: 4, price: 120000, per: 30000, months: 2 },
-      { id: "func-8", program: "functional", track: "8회권", duration: "60분", count: 8, price: 200000, per: 25000, months: 3 },
     ];
 
     // 단종된 수강권 상품(기존 발급분 표시 · 환불 계산용). 판매 목록(PASS_PRODUCTS)에는 넣지 않는다.
@@ -1115,6 +1114,7 @@
       { id: "reg-12", program: "handstand", track: "정규반", duration: "100–120분", count: 12, price: 630000, per: 52500, months: 2 },
       { id: "seq-12", program: "handstand", track: "시퀀스반", duration: "60분", count: 12, price: 400000, per: 33333, months: 2 },
       { id: "seq-16", program: "handstand", track: "시퀀스반", duration: "60분", count: 16, price: 480000, per: 30000, months: 2 },
+      { id: "func-8", program: "functional", track: "8회권", duration: "60분", count: 8, price: 200000, per: 25000, months: 3 },
     ];
 
     // 판매 중인 상품 우선, 없으면 단종 상품(기존 발급·신청 호환)에서 찾는다.
@@ -1140,7 +1140,7 @@
       return prod.unlimited ? (prod.label || `${prod.track} 무제한`) : `${prod.track} ${prod.count}회`;
     }
 
-    // 핸드스탠드 수강권별 한 줄 추천 대상 안내와 8회권 추천 배지
+    // 핸드스탠드 수강권별 한 줄 추천 대상 안내와 추천 배지(정규·시퀀스 8회권, 펑셔널 4회권)
     const PASS_GUIDE_TEXT = {
       "reg-4": "자주 오기 힘드신 분",
       "reg-6": "부담 없이 경험해 보고 싶으신 분",
@@ -1151,7 +1151,7 @@
       "seq-8": "매주 1회 연습 · 권장",
     };
     function passGuideText(p) { return p && PASS_GUIDE_TEXT[p.id] ? PASS_GUIDE_TEXT[p.id] : ""; }
-    function isRecommendedPass(p) { return Boolean(p && (p.id === "reg-8" || p.id === "seq-8" || p.id === "func-8")); }
+    function isRecommendedPass(p) { return Boolean(p && (p.id === "reg-8" || p.id === "seq-8" || p.id === "func-4")); }
 
     // 정규반·시퀀스반 선택 시 상단 한 줄 설명
     const TRACK_DESC_TEXT = {
@@ -1546,7 +1546,7 @@
       if ((cls.status || "open") !== "open") throw new Error("예약할 수 없는 수업이에요.");
 
       const dateStr = cls.date;
-      // 펑셔널 요가는 수강권 이름(첫 방문 체험·1회권(원데이)·4회권·8회권)을 따지지 않고
+      // 펑셔널 요가는 수강권 이름(첫 방문 체험·1회권(원데이)·4회권)을 따지지 않고
       // 그 회원의 유효한 펑셔널 요가 수강권 중 만료일이 가장 빠른 것을 사용한다.
       // 핸드스탠드 무브먼트는 기존처럼 정규반/시퀀스반 트랙을 구분한다.
       const isFunctional = program === "functional";
@@ -5111,7 +5111,7 @@
           el("div", {
             class: "sub-text",
             text: state.program === "functional"
-              ? "• 횟수권(4·8회) 환불: 개강 전 전액 환불 / 시작 후 [이용 횟수 × 1회 정가(35,000원)] 및 [잔여 금액 10% 위약금] 공제 후 환불 (유효기간 만료 시 소멸)"
+              ? "• 횟수권 환불: 개강 전 전액 환불 / 시작 후 [이용 횟수 × 1회 정가(35,000원)] 및 [잔여 금액 10% 위약금] 공제 후 환불 (유효기간 만료 시 소멸)"
               : "• 횟수권 환불: 개강 전 전액 환불 / 시작 후 [이용 횟수 × 1회 정가(정규반 70,000원 · 시퀀스반 45,000원)] 및 [잔여 금액 10% 위약금] 공제 후 환불 (유효기간 만료 시 소멸)",
           }),
           state.program === "functional"
