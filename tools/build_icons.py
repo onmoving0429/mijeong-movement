@@ -109,7 +109,7 @@ def build_all(width_frac=0.705, opt_down=0.0195, outdir=ICONS, dry=False):
     ink = crop_content(load_ink_mask(), pad=0)
     specs = [("icon-512.png", 512, width_frac), ("icon-192.png", 192, width_frac),
              ("apple-touch-icon.png", 180, width_frac), ("favicon-32.png", 32, 0.84),
-             ("icon-512-maskable.png", 512, 0.55)]
+             ("icon-512-maskable.png", 512, 0.562)]
     results = {}
     for name, size, wf in specs:
         dy = opt_down * size * (wf / width_frac)   # 마스커블은 잉크가 작은 만큼 보정도 비례해서
