@@ -1151,7 +1151,7 @@
       "seq-8": "매주 1회 연습 · 권장",
     };
     function passGuideText(p) { return p && PASS_GUIDE_TEXT[p.id] ? PASS_GUIDE_TEXT[p.id] : ""; }
-    function isRecommendedPass(p) { return Boolean(p && (p.id === "reg-8" || p.id === "seq-8")); }
+    function isRecommendedPass(p) { return Boolean(p && (p.id === "reg-8" || p.id === "seq-8" || p.id === "func-8")); }
 
     // 정규반·시퀀스반 선택 시 상단 한 줄 설명
     const TRACK_DESC_TEXT = {
@@ -1171,8 +1171,20 @@
         ]),
         isHandstand ? null : el("div", { class: "sub-text", text: isUnlimitedPass(p) ? `${p.duration} · 무제한` : `${p.duration} · 회당 ${formatWon(p.per)}` }),
         guide ? el("div", { class: "pass-guide", text: guide }) : null,
-        isHandstand ? el("div", { class: "sub-text", text: `유효기간 ${p.months}개월` }) : null,
+        el("div", { class: "sub-text", text: `유효기간 ${p.months}개월` }),
       ];
+    }
+
+    // 안내 탭 펑셔널 요가 수강권 카드 목록(추천 배지·유효기간 포함)
+    function functionalPassGuideNodes(products) {
+      return (products || [])
+        .filter((p) => (p.program || "functional") === "functional")
+        .map((p) =>
+          el("div", { class: "price-item pass-static" }, [
+            el("div", {}, passCardInner(p, "functional")),
+            el("strong", { text: formatWon(p.price) }),
+          ])
+        );
     }
 
     // 안내 탭 반 구성 카드: 정규반·시퀀스반 수강권 카드 목록(배지·한 줄 가이드 포함)
@@ -5051,10 +5063,7 @@
             el("strong", { text: "수업 소개 & 수강료" }),
             el("div", { class: "sub-text", text: "FRC 기반 관절 가동범위와 능동 조절력을 기르는 컨트롤 트레이닝 요가 클래스입니다." }),
             el("div", { class: "divider" }),
-            el("div", { class: "sub-text", text: "• 첫 방문 체험: 25,000원" }),
-            el("div", { class: "sub-text", text: "• 1회권 (원데이): 35,000원" }),
-            el("div", { class: "sub-text", text: "• 4회권: 120,000원 (회당 30,000원)" }),
-            el("div", { class: "sub-text", text: "• 8회권: 200,000원 (회당 25,000원)" }),
+            ...functionalPassGuideNodes(data.products && data.products.length ? data.products : PASS_PRODUCTS),
             el("div", { class: "sub-text", text: "⚠️ 체험·1회권은 당일 환불 및 이월 불가합니다." }),
           ])
         );
