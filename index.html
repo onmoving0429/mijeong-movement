@@ -1594,6 +1594,15 @@
           )
           .sort((a, b) => (a.starts_at || "").localeCompare(b.starts_at || ""))[0];
         if (future) throw new Error(`보유하신 ${passLabel(future)} 수강권은 ${future.starts_at}부터 예약 가능해요.`);
+        const exhausted = passes
+          .filter(
+            (p) =>
+              passMatches(p) && p.status === "active" && !isUnlimitedPass(p) && (p.remaining_count || 0) <= 0 &&
+              (p.starts_at || "0000-00-00") <= dateStr &&
+              (p.expires_at || "9999-12-31") >= dateStr
+          )
+          .sort((a, b) => (a.expires_at || "").localeCompare(b.expires_at || ""))[0];
+        if (exhausted) throw new Error(`남은 횟수가 없어요. ${passLabel(exhausted)} 수강권의 잔여 횟수를 확인해 주세요.`);
         throw new Error(`사용 가능한 ${passProgramLabel} 수강권이 없어요.`);
       }
 
@@ -4492,9 +4501,20 @@
 
     /* ---------------- 회원 화면 ---------------- */
 
+    // 이 프로그램에서 아직 지나지 않은 수업(오늘 포함)에 예약완료·예약대기 중인 건이 있는지
+    function memberHasUpcomingBooking() {
+      const upcomingIds = new Set((state.me?.classes || []).map((c) => c.id));
+      return (state.me?.bookings || []).some(
+        (b) => (b.status === "reserved" || b.status === "waitlist") && upcomingIds.has(b.classId)
+      );
+    }
+
     function hasValidPass() {
       const today = todayStr();
-      return (state.me?.passes || []).some((p) => passUsableToday(p, today));
+      if ((state.me?.passes || []).some((p) => passUsableToday(p, today))) return true;
+      // 잔여 횟수가 0이어도(예: 8회권을 미리 모두 예약한 경우) 앞으로 예약·대기 중인 수업이 있으면
+      // 수업예약 달력을 열어 본인 예약을 확인·취소할 수 있게 한다.
+      return !!state.me?.member && memberHasUpcomingBooking();
     }
 
     // 유효 수강권이 모두 미래 시작일이면(예: 1월 1일 시작 수강권을 12월에 발급받은 회원),
@@ -4570,6 +4590,23 @@
       if (!hasValidPass()) {
         const progName = programLabel(state.program);
         main.appendChild(el("div", { class: "section-title", text: `${progName} 수업 예약` }));
+        if (data.member) {
+          // 로그인은 되어 있지만 지금 쓸 수 있는 수강권도, 앞으로의 예약도 없는 경우
+          main.appendChild(
+            el("div", { class: "card" }, [
+              el("strong", { text: "지금 사용할 수 있는 수강권이 없어요" }),
+              el("div", {
+                class: "sub-text",
+                text: `${data.member.name} 님, ${progName} 수강권이 만료되었거나 잔여 횟수가 모두 소진되었어요. 새로 등록하시려면 신규 신청을 이용해 주세요.`,
+              }),
+              el("div", { class: "btn-row" }, [
+                el("button", { class: "btn btn-dark", onClick: () => { state.tab = "my"; render(); } }, ["내 수강권 보기"]),
+                el("button", { class: "btn btn-primary", onClick: () => { state.tab = "apply"; render(); } }, ["신규 수강권 신청하기"]),
+              ]),
+            ])
+          );
+          return;
+        }
         main.appendChild(
           el("div", { class: "card" }, [
             el("strong", { text: "수강권 보유 회원 전용 화면이에요" }),
@@ -4584,6 +4621,14 @@
           ])
         );
         return;
+      }
+
+      // 잔여 횟수가 0이어도 (앞으로의 예약이 있어 달력이 열린 경우) 새 예약은 불가능함을 안내
+      if (!(data.passes || []).some((p) => passUsableToday(p, today))) {
+        main.appendChild(el("div", {
+          class: "notice-bar",
+          text: "잔여 횟수가 0회라 새 수업은 예약할 수 없어요. 이미 예약한 수업은 아래에서 확인·취소할 수 있어요.",
+        }));
       }
 
       applyInitialPassMonth();
