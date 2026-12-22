@@ -1046,8 +1046,8 @@
 
     // 요일: 일0 월1 화2 수3 목4 금5 토6
     const CLASS_TEMPLATE = [
-      // 강남양재 화요일 수업은 2027년 1월부터 시작 (그 전 날짜는 자동 생성하지 않음)
-      { program: "handstand", weekday: 2, start: "18:00", end: "20:00", location: "강남양재", title: "핸드스탠드 무브먼트", capacity: 8, minDate: "2027-01-01" },
+      // 남부터미널 오어스페이스 화요일 수업은 2027년 1월부터 시작 (그 전 날짜는 자동 생성하지 않음)
+      { program: "handstand", weekday: 2, start: "18:00", end: "20:00", location: "남부터미널 오어스페이스", title: "핸드스탠드 무브먼트", capacity: 8, minDate: "2027-01-01" },
       { program: "handstand", weekday: 3, start: "14:00", end: "16:00", location: "동탄", title: "핸드스탠드 무브먼트", capacity: 8 },
       { program: "handstand", weekday: 4, start: "14:00", end: "16:00", location: "여의도", title: "핸드스탠드 무브먼트", capacity: 8 },
       { program: "handstand", weekday: 6, start: "12:00", end: "14:00", location: "여의도", title: "핸드스탠드 무브먼트", capacity: 8 },
@@ -1176,6 +1176,11 @@
     };
     function passGuideText(p) { return p && PASS_GUIDE_TEXT[p.id] ? PASS_GUIDE_TEXT[p.id] : ""; }
     function isRecommendedPass(p) { return Boolean(p && (p.id === "reg-8" || p.id === "seq-8" || p.id === "func-4")); }
+    // 펑셔널 요가 1회성(원데이·첫 방문 체험) 수강권은 단톡방 초대 대상이 아니다
+    const FUNCTIONAL_ONEDAY_PRODUCT_IDS = ["func-1", "func-trial"];
+    function isFunctionalOnedayProduct(p) {
+      return Boolean(p && p.program === "functional" && FUNCTIONAL_ONEDAY_PRODUCT_IDS.includes(p.id));
+    }
 
     // 정규반·시퀀스반 선택 시 상단 한 줄 설명
     const TRACK_DESC_TEXT = {
@@ -1851,7 +1856,7 @@
       }
       const payment = ["계좌이체", "방문 후 카드결제"].includes(payload.payment_method)
         ? payload.payment_method : "계좌이체";
-      const invite = payload.group_chat_invite === "초대 원치 않음" ? "초대 원치 않음" : "초대 희망";
+      const invite = isFunctionalOnedayProduct(prod) ? "" : (payload.group_chat_invite === "초대 원치 않음" ? "초대 원치 않음" : "초대 희망");
       const appData = {
         program: payload.program,
         clientId: clientId(),
@@ -3351,7 +3356,7 @@
       const dateInput = el("input", { type: "date", value: state.selectedDate || todayStr() });
       const startInput = el("input", { type: "time", value: "14:00" });
       const endInput = el("input", { type: "time", value: "16:00" });
-      const locInput = el("input", { type: "text", placeholder: "예: 여의도 / 동탄 / 강남양재", value: "여의도" });
+      const locInput = el("input", { type: "text", placeholder: "예: 여의도 / 동탄 / 남부터미널 오어스페이스", value: "여의도" });
       const capInput = el("input", { type: "number", value: "8", min: "1", max: "30" });
 
       openModal(
@@ -4165,7 +4170,7 @@
             el("div", { class: "card", style: "gap:6px;" }, [
             el("strong", { text: `${passProductName(prod)} (${formatWon(prod.price)})` }),
             el("div", { class: "sub-text", text: `결제: ${app.payment_method || "계좌이체"} · 신청일 ${app.created_at || "-"}` }),
-            el("div", { class: "sub-text", text: `단톡방 초대: ${app.group_chat_invite || "-"}` }),
+            app.group_chat_invite ? el("div", { class: "sub-text", text: `단톡방 초대: ${app.group_chat_invite}` }) : null,
             desiredDate
               ? el("div", { class: "sub-text", text: `회원 희망 시작일: ${fmtDateWithWeekday(desiredDate)}` })
               : null,
@@ -4444,11 +4449,11 @@
             class: "sub-text",
             text: state.program === "functional"
               ? "토 10:30–11:30 · 일 10:00–11:00 (여의도) · 정원 8명"
-              : "화 18:00–20:00(강남양재, 1월 시작) · 수 14:00–16:00(동탄) · 목 14:00–16:00(여의도) · 토·일 12:00–14:00(여의도) · 정원 8명",
+              : "화 18:00–20:00(남부터미널 오어스페이스, 1월 시작) · 수 14:00–16:00(동탄) · 목 14:00–16:00(여의도) · 토·일 12:00–14:00(여의도) · 정원 8명",
           }),
           el("div", {
             class: "sub-text",
-            text: "오늘부터 75일치 수업을 만들어요. 이미 있는 수업은 건드리지 않고, 29–31일은 만들지 않아요. 화요일 강남양재 수업은 2027년 1월부터 만들어요. 법정공휴일은 휴강으로 만들고, 공휴일인데 열려 있고 예약자가 없는 수업은 자동으로 휴강 처리해요. 예약이 2인 미만인 수업은 수업 시작 1시간 전에 자동으로 휴강 처리해요.",
+            text: "오늘부터 75일치 수업을 만들어요. 이미 있는 수업은 건드리지 않고, 29–31일은 만들지 않아요. 화요일 남부터미널 오어스페이스 수업은 2027년 1월부터 만들어요. 법정공휴일은 휴강으로 만들고, 공휴일인데 열려 있고 예약자가 없는 수업은 자동으로 휴강 처리해요. 예약이 2인 미만인 수업은 수업 시작 1시간 전에 자동으로 휴강 처리해요.",
           }),
           el("button", {
             class: "btn btn-primary",
@@ -4960,6 +4965,9 @@
       const expIn = el("textarea", {
         placeholder: isFunc ? "운동 경험, 원하는 요일/시간대 등을 적어주세요." : "핸드스탠드 경험, 희망 요일/지점 등을 적어주세요.",
       });
+      // 펑셔널 요가 원데이(1회성)는 단톡방 초대가 없어 드롭다운 박스를 숨긴다
+      const selectedProdForApply = products.find((p) => p.id === state.selectedProductId) || null;
+      const hideInviteField = isFunctionalOnedayProduct(selectedProdForApply);
 
       main.appendChild(
         el("div", { class: "card" }, [
@@ -4973,7 +4981,7 @@
           el("div", { class: "sub-text", text: "결제는 계좌이체 또는 수업 방문 후 카드결제로 진행됩니다." }),
           el("div", { class: "field" }, [el("label", { text: "이름" }), nameIn]),
           el("div", { class: "field" }, [el("label", { text: "연락처" }), phoneIn]),
-          el("div", { class: "field" }, [
+          hideInviteField ? null : el("div", { class: "field" }, [
             el("label", { text: "단톡방 초대 여부" }),
             inviteSel,
             el("div", { class: "sub-text", text: "수업 공지·소통용 단톡방에 초대해 드려요. 원치 않으시면 '초대 원치 않음'을 선택해 주세요." }),
@@ -4995,7 +5003,7 @@
                 start_month: isFunc ? undefined : startSel.value,
                 desired_start_date: isFunc ? desiredPicker.getStartDate() : undefined,
                 payment_method: paySel.value,
-                group_chat_invite: inviteSel.value,
+                group_chat_invite: hideInviteField ? "" : inviteSel.value,
                 experience: expIn.value,
               });
               nameIn.value = "";
@@ -5115,7 +5123,7 @@
                 el("strong", { text: "핸드스탠드 무브먼트 시간표 · 지점" }),
                 el("div", { class: "sub-text", text: "매월 1일 – 28일 수업 진행 (29–31일 휴강)" }),
                 el("div", { class: "divider" }),
-                el("div", { class: "sub-text", text: "• 화 18:00 – 20:00 · 강남양재 (1월 시작)" }),
+                el("div", { class: "sub-text", text: "• 화 18:00 – 20:00 · 남부터미널 오어스페이스 (1월 시작)" }),
                 el("div", { class: "sub-text", text: "• 수 14:00 – 16:00 · 동탄 (지호요가)" }),
                 el("div", { class: "sub-text", text: "• 목 14:00 – 16:00 · 여의도 (요가온스튜디오 여의도)" }),
                 el("div", { class: "sub-text", text: "• 토 · 일 12:00 – 14:00 · 여의도 (요가온스튜디오 여의도, 3월 말까지)" }),
