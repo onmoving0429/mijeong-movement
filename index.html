@@ -453,6 +453,14 @@
     .card .card-ink, .card .card { box-shadow: none; }
 
     .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    /* 시퀀스 노트 헤더: 제목은 한 줄 고정, 버튼은 줄어들지 않음 */
+    .row-between.seq-head { gap: 8px; }
+    .seq-head .section-title { white-space: nowrap; font-size: clamp(16px, 4.5vw, 20px); }
+    .seq-head .btn { flex-shrink: 0; white-space: nowrap; }
+    @media (max-width: 350px) {
+      .seq-head .section-title { font-size: 14px; }
+      .seq-head .btn.btn-sm { padding: 0 10px; }
+    }
 
     /* ── Badges ─────────────────────────────────────────────────── */
     .badge {
@@ -622,7 +630,7 @@
     }
     .date-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: 1fr;
       gap: 10px;
       align-items: end;
       min-width: 0;
@@ -632,9 +640,10 @@
     /* ── 회원관리: 예약 내역 · 잔여 횟수 스테퍼 ──────────────────── */
     .booking-summary {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 2px;
       width: 100%;
       min-width: 0;
       padding: 9px 12px;
@@ -652,10 +661,30 @@
     .booking-summary:active { transform: scale(0.98); opacity: 0.85; }
     .booking-summary-main {
       min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .booking-summary-line,
+    .booking-summary-sub {
+      display: block;
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-variant-numeric: tabular-nums;
+    }
+    .booking-summary-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+    .booking-summary-sub {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-2);
     }
     .booking-summary-count {
       flex: none;
@@ -663,6 +692,15 @@
       font-weight: 600;
       color: var(--text-2);
       font-variant-numeric: tabular-nums;
+    }
+    /* 회원 정보 수정: 예약내역 / 출석내역 전환 */
+    .booking-history { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .booking-history-list { min-width: 0; }
+    .booking-list-empty {
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--fill);
+      text-align: center;
     }
     .booking-list {
       display: flex;
@@ -1934,20 +1972,38 @@
       for (const m of members) nameById[m.id] = m;
 
       const bookingsByClass = {};
+      const cancelledByClass = {};
       for (const b of bookings) {
-        if (b.status === "cancelled") continue;
         const withMember = {
           ...b,
           member_name: nameById[b.memberId]?.name || "(삭제된 회원)",
           member_phone: nameById[b.memberId]?.phone || "",
         };
-        (bookingsByClass[b.classId] ||= []).push(withMember);
+        if (b.status === "cancelled") {
+          (cancelledByClass[b.classId] ||= []).push(withMember);
+        } else {
+          (bookingsByClass[b.classId] ||= []).push(withMember);
+        }
+      }
+      // 오늘 이전(과거) 수업은 classes(오늘 이후)에 없으므로, 예약·취소 기록이 걸린 과거 수업 문서를 따로 읽어 온다.
+      // (회원관리 · 회원 정보 수정의 예약내역 / 출석내역에서 지난 수업도 보이도록)
+      const haveClassIds = new Set(classes.map((c) => String(c.id)));
+      const extraClassIds = [...new Set([...Object.keys(bookingsByClass), ...Object.keys(cancelledByClass)])]
+        .filter((id) => id && !haveClassIds.has(String(id)));
+      const bookingClasses = [];
+      for (const id of extraClassIds) {
+        try {
+          const snap = await getDoc(doc(db, "classes", id));
+          if (snap.exists()) bookingClasses.push({ id: snap.id, ...snap.data() });
+        } catch (e) { /* 과거 수업을 못 읽어도 나머지 내역은 보여 준다 */ }
       }
 
       return {
         program,
         classes,
+        booking_classes: bookingClasses,
         bookings_by_class: bookingsByClass,
+        cancelled_bookings: cancelledByClass,
         members: memberList,
         applications: applications.sort((a, b) => (b.created_at || "").localeCompare(a.created_at || "")),
         sales: sales.sort((a, b) => (b.sale_date || "").localeCompare(a.sale_date || "")),
@@ -2640,22 +2696,38 @@
     }
 
     /* ---------------- 회원별 예약 내역 (강사 회원관리 · 정보 수정) ---------------- */
+    function memberBookingFromClassId(classId) {
+      // 사이트 수업 문서 id 형식: handstand_2026-12-19_12:00 (과거 수업 문서를 못 읽었을 때의 최소 정보)
+      const m = /_(\d{4}-\d{2}-\d{2})_(\d{2}:\d{2})$/.exec(String(classId || ""));
+      if (!m) return null;
+      return { id: classId, date: m[1], start: m[2], end: "", location: "", title: "" };
+    }
     function memberBookingEntries(member) {
       const byId = {};
       for (const c of state.admin?.classes || []) byId[String(c.id)] = c;
+      // 오늘 이전(과거) 수업은 classes(오늘 이후) 목록에 없어 따로 받아 둔 booking_classes에서 찾는다.
+      for (const c of state.admin?.booking_classes || []) byId[String(c.id)] = c;
       const out = [];
-      for (const [classId, list] of Object.entries(state.admin?.bookings_by_class || {})) {
-        const cls = byId[String(classId)];
-        if (!cls || !Array.isArray(list)) continue;
-        for (const b of list) {
-          const mid = b.member_id ?? b.memberId;
-          if (String(mid) !== String(member.id)) continue;
-          const date = cls.date || cls.date_str || "";
-          const start = cls.start || cls.start_time || "";
-          const end = cls.end || cls.end_time || "";
-          if (!date) continue;
-          const startMs = start ? classDateTime(date, start).getTime() : null;
-          out.push({ b, cls, date, start, end, startMs });
+      const seen = new Set();
+      const sources = [state.admin?.bookings_by_class || {}, state.admin?.cancelled_bookings || {}];
+      for (const source of sources) {
+        for (const [classId, list] of Object.entries(source)) {
+          if (!Array.isArray(list)) continue;
+          const cls = byId[String(classId)] || memberBookingFromClassId(classId);
+          if (!cls) continue;
+          for (const b of list) {
+            const mid = b.member_id ?? b.memberId;
+            if (String(mid) !== String(member.id)) continue;
+            const key = b.id !== undefined && b.id !== null ? `id:${b.id}` : `${classId}|${b.status}|${b.created_at ?? b.createdAt ?? ""}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const date = cls.date || cls.date_str || "";
+            const start = cls.start || cls.start_time || "";
+            const end = cls.end || cls.end_time || "";
+            if (!date) continue;
+            const startMs = start ? classDateTime(date, start).getTime() : null;
+            out.push({ b, cls, date, start, end, startMs });
+          }
         }
       }
       out.sort((x, y) => `${x.date} ${x.start}`.localeCompare(`${y.date} ${y.start}`));
@@ -2666,6 +2738,18 @@
       return entries
         .filter((e) => e.startMs !== null && e.startMs > now && ["reserved", "waitlist"].includes(e.b.status))
         .sort((a, b) => a.startMs - b.startMs);
+    }
+    function memberBookingBuckets(entries) {
+      const upcoming = memberBookingUpcoming(entries);
+      const upcomingIds = new Set(upcoming.map((e) => e.b.id));
+      const booked = entries.filter((e) => ["reserved", "waitlist", "cancelled"].includes(e.b.status));
+      const bookedPast = booked
+        .filter((e) => !upcomingIds.has(e.b.id))
+        .sort((a, b) => `${b.date} ${b.start}`.localeCompare(`${a.date} ${a.start}`));
+      const attended = entries
+        .filter((e) => ["attended", "noshow"].includes(e.b.status))
+        .sort((a, b) => `${b.date} ${b.start}`.localeCompare(`${a.date} ${a.start}`));
+      return { booked, attended, upcoming, bookedPast };
     }
     function shortDateWithWeekday(dateStr) {
       const s = String(dateStr || "");
@@ -2683,58 +2767,133 @@
       const loc = e.cls.location ? ` · ${e.cls.location}` : "";
       return `${shortDateWithWeekday(e.date)} ${e.start}${e.end ? `–${e.end}` : ""}${loc}`;
     }
+    // 예약을 신청한 시각: "MM/DD HH:MM" (시각이 없으면 "MM/DD").
+    // 문자열("YYYY-MM-DD HH:MM") · Firestore Timestamp · {seconds} 모두 읽는다.
+    function bookingCreatedAtText(booking) {
+      const raw = booking?.created_at ?? booking?.createdAt ?? booking?.booked_at ?? booking?.bookedAt;
+      if (raw === undefined || raw === null || raw === "") return "";
+      if (typeof raw === "string") {
+        const s = raw.trim();
+        const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(s);
+        if (m) return `${m[2]}/${m[3]} ${m[4]}:${m[5]}`;
+        const d = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+        if (d) return `${d[2]}/${d[3]}`;
+        return s;
+      }
+      try {
+        let dt = null;
+        if (typeof raw.toDate === "function") dt = raw.toDate();
+        else if (typeof raw.seconds === "number") dt = new Date(raw.seconds * 1000);
+        else if (typeof raw._seconds === "number") dt = new Date(raw._seconds * 1000);
+        if (dt && !Number.isNaN(dt.getTime())) {
+          const p = kstParts(dt);
+          return `${p.month}/${p.day} ${p.hour}:${p.minute}`;
+        }
+      } catch (e) {}
+      return "";
+    }
     function memberBookingSummaryNode(member) {
       const entries = memberBookingEntries(member);
       if (!entries.length) return el("div", { class: "sub-text", text: "예약 내역 없음" });
-      const upcoming = memberBookingUpcoming(entries);
+      const { booked, attended, upcoming } = memberBookingBuckets(entries);
       const recentSorted = [...entries].sort((a, b) => `${b.date} ${b.start}`.localeCompare(`${a.date} ${a.start}`));
       const next = upcoming[0] || recentSorted[0];
       const main = upcoming.length
         ? `다음 예약: ${bookingEntrySummaryLine(next)}`
         : `최근 예약: ${bookingEntrySummaryLine(next)}`;
+      const createdText = bookingCreatedAtText(next.b);
+      const st = bookingStatusMeta(next.b.status);
+      const sub = [createdText ? `신청 ${createdText}` : "", st.label].filter(Boolean).join(" · ");
       return el("button", {
         type: "button",
         class: "booking-summary",
         onClick: () => openEditMemberModal(member),
       }, [
-        el("span", { class: "booking-summary-main", text: main }),
-        el("span", { class: "booking-summary-count", text: `예약 ${entries.length}건` }),
+        el("span", { class: "booking-summary-main" }, [
+          el("span", { class: "booking-summary-line", text: main }),
+          el("span", { class: "booking-summary-meta" }, [
+            el("span", { class: "booking-summary-sub", text: sub }),
+            el("span", { class: "booking-summary-count", text: `예약 ${booked.length}건 · 출석 ${attended.length}회` }),
+          ]),
+        ]),
       ]);
     }
     function memberBookingHistoryNode(member) {
       const entries = memberBookingEntries(member);
       if (!entries.length) return el("div", { class: "sub-text", text: "예약 내역이 없어요." });
-      const upcoming = memberBookingUpcoming(entries);
-      const upcomingIds = new Set(upcoming.map((e) => e.b.id));
-      const recent = entries
-        .filter((e) => !upcomingIds.has(e.b.id))
-        .sort((a, b) => `${b.date} ${b.start}`.localeCompare(`${a.date} ${a.start}`))
-        .slice(0, 5);
-      const list = el("div", { class: "booking-list" });
-      const addRow = (e) => {
+      const buckets = memberBookingBuckets(entries);
+      let activeTab = "booked";
+      const wrap = el("div", { class: "booking-history" });
+      const listWrap = el("div", { class: "booking-history-list" });
+
+      const rowNode = (e) => {
         const st = bookingStatusMeta(e.b.status);
-        const created = e.b.created_at ? String(e.b.created_at).slice(0, 10) : "";
-        const meta = [e.b.track, created ? `예약일 ${created}` : ""].filter(Boolean).join(" · ");
-        list.appendChild(
-          el("div", { class: "booking-row" }, [
-            el("div", { class: "booking-row-main" }, [
-              el("strong", { class: "booking-date", text: bookingEntrySummaryLine(e) }),
-              meta ? el("span", { class: "sub-text", text: meta }) : null,
-            ]),
-            el("span", { class: `badge ${st.cls}`, style: "font-size:11px;padding:2px 8px;", text: st.label }),
-          ])
-        );
+        const created = bookingCreatedAtText(e.b);
+        const meta = [e.b.track, created ? `신청 ${created}` : ""].filter(Boolean).join(" · ");
+        return el("div", { class: "booking-row" }, [
+          el("div", { class: "booking-row-main" }, [
+            el("strong", { class: "booking-date", text: bookingEntrySummaryLine(e) }),
+            meta ? el("span", { class: "sub-text", text: meta }) : null,
+          ]),
+          el("span", { class: `badge ${st.cls}`, style: "font-size:11px;padding:2px 8px;", text: st.label }),
+        ]);
       };
-      if (upcoming.length) {
-        list.appendChild(el("div", { class: "booking-group-label", text: `예정 ${upcoming.length}건` }));
-        upcoming.slice(0, 6).forEach(addRow);
-        if (upcoming.length > 6) list.appendChild(el("div", { class: "sub-text", style: "padding:6px 0 8px;", text: `외 ${upcoming.length - 6}건` }));
-      }
-      if (recent.length) {
-        list.appendChild(el("div", { class: "booking-group-label", text: upcoming.length ? "최근" : "최근 예약" }));
-        recent.forEach(addRow);
-      }
-      return list;
+
+      const renderList = () => {
+        const btns = wrap.querySelectorAll(".seg-tabs .seg-btn");
+        btns.forEach((btn, idx) => {
+          const on = (idx === 0) === (activeTab === "booked");
+          btn.classList.toggle("active", on);
+          btn.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        listWrap.replaceChildren();
+        if (activeTab === "booked") {
+          if (!buckets.booked.length) {
+            listWrap.appendChild(el("div", { class: "booking-list-empty sub-text", text: "예약 내역이 없어요." }));
+            return;
+          }
+          const list = el("div", { class: "booking-list" });
+          if (buckets.upcoming.length) {
+            list.appendChild(el("div", { class: "booking-group-label", text: `예정 ${buckets.upcoming.length}건` }));
+            buckets.upcoming.slice(0, 8).forEach((e) => list.appendChild(rowNode(e)));
+            if (buckets.upcoming.length > 8) list.appendChild(el("div", { class: "sub-text", style: "padding:6px 0 8px;", text: `외 ${buckets.upcoming.length - 8}건` }));
+          }
+          if (buckets.bookedPast.length) {
+            list.appendChild(el("div", { class: "booking-group-label", text: `지난 예약 ${buckets.bookedPast.length}건` }));
+            buckets.bookedPast.slice(0, 8).forEach((e) => list.appendChild(rowNode(e)));
+            if (buckets.bookedPast.length > 8) list.appendChild(el("div", { class: "sub-text", style: "padding:6px 0 8px;", text: `외 ${buckets.bookedPast.length - 8}건` }));
+          }
+          listWrap.appendChild(list);
+        } else {
+          if (!buckets.attended.length) {
+            listWrap.appendChild(el("div", { class: "booking-list-empty sub-text", text: "출석 내역이 없어요." }));
+            return;
+          }
+          const list = el("div", { class: "booking-list" });
+          list.appendChild(el("div", { class: "booking-group-label", text: `출석 ${buckets.attended.length}건` }));
+          buckets.attended.slice(0, 12).forEach((e) => list.appendChild(rowNode(e)));
+          if (buckets.attended.length > 12) list.appendChild(el("div", { class: "sub-text", style: "padding:6px 0 8px;", text: `외 ${buckets.attended.length - 12}건` }));
+          listWrap.appendChild(list);
+        }
+      };
+
+      wrap.appendChild(el("div", { class: "seg-tabs booking-seg" }, [
+        el("button", {
+          type: "button",
+          class: "seg-btn active",
+          "aria-pressed": "true",
+          onClick: () => { activeTab = "booked"; renderList(); },
+        }, [`예약내역 (${buckets.booked.length})`]),
+        el("button", {
+          type: "button",
+          class: "seg-btn",
+          "aria-pressed": "false",
+          onClick: () => { activeTab = "attended"; renderList(); },
+        }, [`출석내역 (${buckets.attended.length})`]),
+      ]));
+      wrap.appendChild(listWrap);
+      renderList();
+      return wrap;
     }
 
     // 수강권에 연결된 아직 시작하지 않은 예약·대기를 모두 취소하고 수업 정원을 복구한다.
@@ -4408,7 +4567,7 @@
           ]),
           el("div", { class: "field" }, [el("label", { text: "메모" }), memoIn]),
           el("div", { class: "field" }, [
-            el("label", { text: "예약 내역 (예정 · 최근)" }),
+            el("label", { text: "예약 · 출석 내역" }),
             memberBookingHistoryNode(member),
           ]),
           passRows.length > 0
@@ -5000,7 +5159,7 @@
 
       if (state.program === "handstand") {
         main.appendChild(
-          el("div", { class: "row-between" }, [
+          el("div", { class: "row-between seq-head" }, [
             el("div", { class: "section-title", text: `${progLabel} 시퀀스 노트` }),
             el("button", { class: "btn btn-primary btn-sm", onClick: () => openSequenceModal(null) }, ["+ 시퀀스 추가"]),
           ])
