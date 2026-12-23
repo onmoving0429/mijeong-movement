@@ -287,15 +287,16 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 2px;
       background: var(--fill);
-      padding: 2px;
+      padding: 4px;
       border-radius: 10px;
-      height: 36px;
+      height: 48px;
     }
     .program-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-height: 32px;
+      min-height: 40px;
+      padding: 10px 14px;
       border: none;
       border-radius: 8px;
       background: transparent;
@@ -493,14 +494,6 @@
       line-height: 1.15;
       letter-spacing: -0.025em;
       margin-top: 2px;
-    }
-    .card-ink .class-time::before {
-      content: "";
-      width: 4px;
-      height: 18px;
-      border-radius: 999px;
-      background: var(--kpi-bar);
-      flex: none;
     }
     .class-meta {
       font-size: 13px;
@@ -882,14 +875,15 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 2px;
       background: var(--fill);
-      padding: 2px;
+      padding: 4px;
       border-radius: 10px;
     }
     .seg-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-height: 34px;
+      min-height: 40px;
+      padding: 10px 14px;
       border: none;
       border-radius: 8px;
       background: transparent;
@@ -898,6 +892,7 @@
       font-weight: 600;
       letter-spacing: -0.01em;
       cursor: pointer;
+      white-space: nowrap;
       transition: color var(--dur) var(--ease), transform var(--press-dur) var(--ease);
     }
     .seg-btn:active { transform: scale(0.97); }
@@ -911,6 +906,9 @@
       color: var(--text-1);
       border: 0;
       box-shadow: var(--seg-shadow);
+    }
+    @media (max-width: 400px) {
+      .seg-btn { padding: 10px 8px; }
     }
 
     /* ── 신규신청 상단 컴팩트 수업 시간표 카드 ───────────────────── */
