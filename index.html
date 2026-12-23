@@ -598,6 +598,146 @@
     .field textarea { min-height: 84px; resize: vertical; }
     .field input[type="checkbox"] { accent-color: var(--accent); }
 
+    /* iOS Safari: date inputs stay inside their column (14px value, left aligned) */
+    .field input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      font-size: 14px;
+      text-align: left;
+    }
+    .field input[type="date"]::-webkit-date-and-time-value {
+      text-align: left;
+      min-width: 0;
+    }
+    .field input[type="date"]::-webkit-datetime-edit {
+      min-width: 0;
+      padding: 0;
+    }
+    .date-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+      align-items: end;
+      min-width: 0;
+    }
+    .date-grid > * { min-width: 0; }
+
+    /* ── 회원관리: 예약 내역 · 잔여 횟수 스테퍼 ──────────────────── */
+    .booking-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+      padding: 9px 12px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--fill);
+      color: var(--text-1);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      text-align: left;
+      cursor: pointer;
+      transition: transform var(--press-dur) var(--ease), opacity var(--press-dur) var(--ease);
+    }
+    .booking-summary:active { transform: scale(0.98); opacity: 0.85; }
+    .booking-summary-main {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .booking-summary-count {
+      flex: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .booking-list {
+      display: flex;
+      flex-direction: column;
+      padding: 2px 12px;
+      border-radius: 14px;
+      background: var(--fill);
+    }
+    .booking-group-label {
+      padding: 10px 0 2px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+      letter-spacing: -0.005em;
+    }
+    .booking-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 0;
+      min-width: 0;
+    }
+    .booking-row + .booking-row { border-top: 0.5px solid var(--border); }
+    .booking-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .booking-date {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-1);
+    }
+    .booking-row-main .sub-text { font-size: 12.5px; word-break: break-word; }
+
+    .pass-stepper {
+      display: inline-grid;
+      grid-template-columns: 48px minmax(32px, 1fr) 48px;
+      align-items: stretch;
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 36px;
+      border-radius: 999px;
+      border: 0.5px solid var(--border);
+      background: var(--fill);
+      overflow: hidden;
+    }
+    .pass-stepper-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text-1);
+      font-size: 19px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      min-width: 0;
+      transition: transform var(--press-dur) var(--ease), opacity var(--press-dur) var(--ease);
+    }
+    .pass-stepper-btn:active { transform: scale(0.94); opacity: 0.55; }
+    .pass-stepper-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      border-left: 0.5px solid var(--border);
+      border-right: 0.5px solid var(--border);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-1);
+    }
+
     /* ── Date strip (legacy) ────────────────────────────────────── */
     .date-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; min-width: 0; scrollbar-width: none; }
     .date-strip::-webkit-scrollbar { display: none; }
@@ -952,6 +1092,10 @@
       font-variant-numeric: tabular-nums;
     }
     .sched-detail .sched-extra { opacity: 0.85; white-space: nowrap; }
+    @media (max-width: 400px) {
+      .sched-detail { font-size: 12px; }
+      .sched-time { font-size: 13.5px; }
+    }
     .sched-foot {
       font-size: 11.5px;
       line-height: 1.45;
@@ -2494,6 +2638,104 @@
       return `아직 시작하지 않은 미래 예약 ${future.length}건(예약 ${r} · 대기 ${w})은 함께 취소되고, 수업 정원이 복구돼요.`;
     }
 
+    /* ---------------- 회원별 예약 내역 (강사 회원관리 · 정보 수정) ---------------- */
+    function memberBookingEntries(member) {
+      const byId = {};
+      for (const c of state.admin?.classes || []) byId[String(c.id)] = c;
+      const out = [];
+      for (const [classId, list] of Object.entries(state.admin?.bookings_by_class || {})) {
+        const cls = byId[String(classId)];
+        if (!cls || !Array.isArray(list)) continue;
+        for (const b of list) {
+          const mid = b.member_id ?? b.memberId;
+          if (String(mid) !== String(member.id)) continue;
+          const date = cls.date || cls.date_str || "";
+          const start = cls.start || cls.start_time || "";
+          const end = cls.end || cls.end_time || "";
+          if (!date) continue;
+          const startMs = start ? classDateTime(date, start).getTime() : null;
+          out.push({ b, cls, date, start, end, startMs });
+        }
+      }
+      out.sort((x, y) => `${x.date} ${x.start}`.localeCompare(`${y.date} ${y.start}`));
+      return out;
+    }
+    function memberBookingUpcoming(entries) {
+      const now = Date.now();
+      return entries
+        .filter((e) => e.startMs !== null && e.startMs > now && ["reserved", "waitlist"].includes(e.b.status))
+        .sort((a, b) => a.startMs - b.startMs);
+    }
+    function shortDateWithWeekday(dateStr) {
+      const s = String(dateStr || "");
+      if (s.length < 10) return s;
+      return `${s.slice(5, 7)}/${s.slice(8, 10)}(${WEEKDAYS[weekdayOfDate(s)]})`;
+    }
+    function bookingStatusMeta(status) {
+      if (status === "waitlist") return { label: "예약대기", cls: "badge-yellow" };
+      if (status === "attended") return { label: "출석완료", cls: "badge-green" };
+      if (status === "noshow") return { label: "결석", cls: "badge-red" };
+      if (status === "cancelled") return { label: "취소", cls: "" };
+      return { label: "예약완료", cls: "badge-green" };
+    }
+    function bookingEntrySummaryLine(e) {
+      const loc = e.cls.location ? ` · ${e.cls.location}` : "";
+      return `${shortDateWithWeekday(e.date)} ${e.start}${e.end ? `–${e.end}` : ""}${loc}`;
+    }
+    function memberBookingSummaryNode(member) {
+      const entries = memberBookingEntries(member);
+      if (!entries.length) return el("div", { class: "sub-text", text: "예약 내역 없음" });
+      const upcoming = memberBookingUpcoming(entries);
+      const recentSorted = [...entries].sort((a, b) => `${b.date} ${b.start}`.localeCompare(`${a.date} ${a.start}`));
+      const next = upcoming[0] || recentSorted[0];
+      const main = upcoming.length
+        ? `다음 예약: ${bookingEntrySummaryLine(next)}`
+        : `최근 예약: ${bookingEntrySummaryLine(next)}`;
+      return el("button", {
+        type: "button",
+        class: "booking-summary",
+        onClick: () => openEditMemberModal(member),
+      }, [
+        el("span", { class: "booking-summary-main", text: main }),
+        el("span", { class: "booking-summary-count", text: `예약 ${entries.length}건` }),
+      ]);
+    }
+    function memberBookingHistoryNode(member) {
+      const entries = memberBookingEntries(member);
+      if (!entries.length) return el("div", { class: "sub-text", text: "예약 내역이 없어요." });
+      const upcoming = memberBookingUpcoming(entries);
+      const upcomingIds = new Set(upcoming.map((e) => e.b.id));
+      const recent = entries
+        .filter((e) => !upcomingIds.has(e.b.id))
+        .sort((a, b) => `${b.date} ${b.start}`.localeCompare(`${a.date} ${a.start}`))
+        .slice(0, 5);
+      const list = el("div", { class: "booking-list" });
+      const addRow = (e) => {
+        const st = bookingStatusMeta(e.b.status);
+        const created = e.b.created_at ? String(e.b.created_at).slice(0, 10) : "";
+        const meta = [e.b.track, created ? `예약일 ${created}` : ""].filter(Boolean).join(" · ");
+        list.appendChild(
+          el("div", { class: "booking-row" }, [
+            el("div", { class: "booking-row-main" }, [
+              el("strong", { class: "booking-date", text: bookingEntrySummaryLine(e) }),
+              meta ? el("span", { class: "sub-text", text: meta }) : null,
+            ]),
+            el("span", { class: `badge ${st.cls}`, style: "font-size:11px;padding:2px 8px;", text: st.label }),
+          ])
+        );
+      };
+      if (upcoming.length) {
+        list.appendChild(el("div", { class: "booking-group-label", text: `예정 ${upcoming.length}건` }));
+        upcoming.slice(0, 6).forEach(addRow);
+        if (upcoming.length > 6) list.appendChild(el("div", { class: "sub-text", style: "padding:6px 0 8px;", text: `외 ${upcoming.length - 6}건` }));
+      }
+      if (recent.length) {
+        list.appendChild(el("div", { class: "booking-group-label", text: upcoming.length ? "최근" : "최근 예약" }));
+        recent.forEach(addRow);
+      }
+      return list;
+    }
+
     // 수강권에 연결된 아직 시작하지 않은 예약·대기를 모두 취소하고 수업 정원을 복구한다.
     // (만료·환불·삭제 시 잔여 횟수는 복구하지 않는다.) 자리가 비면 대기 1번을 승격한다.
     async function cancelFutureBookingsForPass(passId) {
@@ -3914,9 +4156,9 @@
       const members = state.admin?.members || [];
       const searchInput = el("input", {
         type: "search",
-        placeholder: "회원 이름 또는 연락처 검색",
-        value: state.memberSearch,
-        onInput: (e) => { state.memberSearch = e.target.value; render(); },
+        placeholder: "회원 이름 · 연락처 · 회원코드 검색",
+        value: state.memberSearch || "",
+        "aria-label": "회원 검색",
       });
 
       main.appendChild(
@@ -3927,15 +4169,9 @@
       );
       main.appendChild(el("div", { class: "field" }, [searchInput]));
 
-      const q = state.memberSearch.trim().toLowerCase();
-      const filtered = members.filter((m) => !q || m.name.toLowerCase().includes(q) || (m.phone || "").includes(q));
-      if (filtered.length === 0) {
-        main.appendChild(el("div", { class: "empty-box", text: "등록된 회원이 없어요." }));
-        return;
-      }
-
       const grid = el("div", { class: "grid-cards" });
-      for (const m of filtered) {
+
+      const buildMemberCard = (m) => {
         const allPasses = [...(m.passes || [])].sort((a, b) => {
           const ua = passUsable(a) ? 0 : 1;
           const ub = passUsable(b) ? 0 : 1;
@@ -3955,6 +4191,7 @@
           ]),
           el("div", { class: "sub-text", text: `${m.phone}${m.code ? ` · 회원코드 ${m.code}` : ""}` }),
           m.memo ? el("div", { class: "sub-text", text: m.memo }) : null,
+          memberBookingSummaryNode(m),
         ]);
         for (const p of allPasses) {
           const st = passStatusInfo(p);
@@ -3965,10 +4202,19 @@
                 el("span", { style: "font-size:13px;min-width:0;word-break:break-word;", text: `${p.track} (${passRemainingLabel(p)} · ${p.starts_at || "-"} ~ ${p.expires_at || "-"})` }),
                 el("span", { class: `badge ${st.cls}`, style: "font-size:11px;padding:2px 8px;", text: st.label }),
               ]),
-              el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;" }, [
-                terminal || isUnlimitedPass(p) ? null : el("button", { class: "btn btn-sm", style: "flex:1;", onClick: () => guard(async () => { await adminAdjustPass(p.id, -1); await refreshAll(); }) }, ["-1"]),
-                terminal || isUnlimitedPass(p) ? null : el("button", { class: "btn btn-sm", style: "flex:1;", onClick: () => guard(async () => { await adminAdjustPass(p.id, 1); await refreshAll(); }) }, ["+1"]),
-                el("button", { class: "btn btn-sm btn-dark", style: "flex:1;", onClick: () => openManagePassModal(m, p) }, ["관리"]),
+              el("div", { style: "display:flex;gap:8px;align-items:center;" }, [
+                terminal || isUnlimitedPass(p) ? null : el("div", { class: "pass-stepper", role: "group", "aria-label": `${p.track} 잔여 횟수 조정` }, [
+                  el("button", {
+                    class: "pass-stepper-btn", type: "button", "aria-label": `${p.track} 1회 차감`,
+                    onClick: () => guard(async () => { await adminAdjustPass(p.id, -1); await refreshAll(); }),
+                  }, ["−"]),
+                  el("span", { class: "pass-stepper-count", text: `${p.remaining_count || 0}` }),
+                  el("button", {
+                    class: "pass-stepper-btn", type: "button", "aria-label": `${p.track} 1회 추가`,
+                    onClick: () => guard(async () => { await adminAdjustPass(p.id, 1); await refreshAll(); }),
+                  }, ["+"]),
+                ]),
+                el("button", { class: "btn btn-sm btn-dark", style: "flex:0 0 auto;padding:0 14px;", onClick: () => openManagePassModal(m, p) }, ["관리"]),
               ]),
             ])
           );
@@ -3979,9 +4225,42 @@
             el("button", { class: "btn btn-sm", style: "flex:1;", onClick: () => openEditMemberModal(m) }, ["정보 수정"]),
           ])
         );
-        grid.appendChild(card);
-      }
+        return card;
+      };
+
+      let composing = false;
+      const applyFilter = () => {
+        const q = String(state.memberSearch || "").trim().toLowerCase();
+        const qNorm = q.replace(/\s+/g, "");
+        const qDigits = q.replace(/\D/g, "");
+        const filtered = members.filter((m) => {
+          if (!q) return true;
+          const name = String(m.name || "").toLowerCase().replace(/\s+/g, "");
+          const phone = String(m.phone || "");
+          const phoneDigits = phone.replace(/\D/g, "");
+          const code = String(m.code || "");
+          if (name.includes(qNorm)) return true;
+          if (phone.toLowerCase().includes(q)) return true;
+          if (qDigits && phoneDigits.includes(qDigits)) return true;
+          if (code && code.includes(q)) return true;
+          return false;
+        });
+        grid.replaceChildren();
+        if (filtered.length === 0) {
+          grid.appendChild(el("div", { class: "empty-box", text: q ? "검색 결과가 없어요." : "등록된 회원이 없어요." }));
+          return;
+        }
+        for (const m of filtered) grid.appendChild(buildMemberCard(m));
+      };
+      searchInput.addEventListener("compositionstart", () => { composing = true; });
+      searchInput.addEventListener("compositionend", () => { composing = false; state.memberSearch = searchInput.value; applyFilter(); });
+      searchInput.addEventListener("input", (e) => {
+        state.memberSearch = searchInput.value;
+        if (composing || e.isComposing) return;
+        applyFilter();
+      });
       main.appendChild(grid);
+      applyFilter();
     }
 
     function openAddMemberModal() {
@@ -4105,15 +4384,12 @@
       memoIn.value = member.memo || "";
       const passes = [...(member.passes || [])].sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
       const passRows = passes.map((p) => {
-        const startIn = el("input", { type: "date", value: p.starts_at || "" });
-        const endIn = el("input", { type: "date", value: p.expires_at || "" });
-        for (const inp of [startIn, endIn]) {
-          inp.style.cssText = "min-width:0;box-sizing:border-box;padding-left:8px;padding-right:8px;font-size:14px;";
-        }
+        const startIn = el("input", { type: "date", value: p.starts_at || "", "aria-label": "수강권 시작일" });
+        const endIn = el("input", { type: "date", value: p.expires_at || "", "aria-label": "수강권 종료일" });
         return { pass: p, startIn, endIn };
       });
       const dateCol = (labelText, input) =>
-        el("div", { style: "flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;" }, [
+        el("div", { style: "display:flex;flex-direction:column;gap:4px;min-width:0;" }, [
           el("span", { class: "sub-text", style: "font-size:12px;", text: labelText }),
           input,
         ]);
@@ -4130,13 +4406,17 @@
             el("label", { text: "회원코드 (숫자 4자리 · 회원 로그인용)" }), codeIn,
           ]),
           el("div", { class: "field" }, [el("label", { text: "메모" }), memoIn]),
+          el("div", { class: "field" }, [
+            el("label", { text: "예약 내역 (예정 · 최근)" }),
+            memberBookingHistoryNode(member),
+          ]),
           passRows.length > 0
             ? el("div", { class: "field" }, [
                 el("label", { text: "수강권 기간 (시작일 · 종료일)" }),
                 ...passRows.map(({ pass, startIn, endIn }) =>
                   el("div", { style: "display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px dashed var(--border);" }, [
                     el("span", { class: "sub-text", style: "font-weight:600;color:var(--text);", text: `${pass.track} (${isUnlimitedPass(pass) ? "무제한" : `${pass.remaining_count || 0}/${pass.total_count}회`})` }),
-                    el("div", { style: "display:flex;gap:8px;align-items:flex-end;" }, [
+                    el("div", { class: "date-grid" }, [
                       dateCol("시작일", startIn),
                       dateCol("종료일", endIn),
                     ]),
@@ -4247,18 +4527,15 @@
       // 수강권 기간(시작일 · 종료일) 확인 · 직접 수정
       const startIn = el("input", { type: "date", value: pass.starts_at || "", "aria-label": "수강권 시작일" });
       const endIn = el("input", { type: "date", value: pass.expires_at || "", "aria-label": "수강권 종료일" });
-      for (const inp of [startIn, endIn]) {
-        inp.style.cssText = "min-width:0;box-sizing:border-box;padding-left:8px;padding-right:8px;font-size:14px;";
-      }
       box.appendChild(
         el("div", { class: "field" }, [
           el("label", { text: "수강권 기간 (시작일 · 종료일)" }),
-          el("div", { style: "display:flex;gap:8px;align-items:flex-end;" }, [
-            el("div", { style: "flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;" }, [
+          el("div", { class: "date-grid" }, [
+            el("div", { style: "display:flex;flex-direction:column;gap:4px;min-width:0;" }, [
               el("span", { class: "sub-text", style: "font-size:12px;", text: "시작일" }),
               startIn,
             ]),
-            el("div", { style: "flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;" }, [
+            el("div", { style: "display:flex;flex-direction:column;gap:4px;min-width:0;" }, [
               el("span", { class: "sub-text", style: "font-size:12px;", text: "종료일" }),
               endIn,
             ]),
@@ -5206,7 +5483,7 @@
     const APPLY_SCHEDULE_INFO = {
       handstand: {
         rows: [
-          { day: "화", time: "18:00–20:00", place: "남부터미널 (오어 댄스 스튜디오)", extra: "(1월 시작)" },
+          { day: "화", time: "18:00–20:00", place: "남부터미널 (오어 댄스 스튜디오)" },
           { day: "수", time: "14:00–16:00", place: "동탄 (지호요가)" },
           { day: "목", time: "14:00–16:00", place: "여의도 (요가온스튜디오)" },
           { day: "토·일", time: "12:00–14:00", place: "여의도 (요가온스튜디오)", wk: true },
@@ -5489,7 +5766,7 @@
                 el("strong", { text: "핸드스탠드 무브먼트 시간표 · 지점" }),
                 el("div", { class: "sub-text", text: "매월 1일 – 28일 수업 진행 (29–31일 휴강)" }),
                 el("div", { class: "divider" }),
-                el("div", { class: "sub-text", text: "• 화 18:00 – 20:00 · 남부터미널 (오어 댄스 스튜디오) (1월 시작)" }),
+                el("div", { class: "sub-text", text: "• 화 18:00 – 20:00 · 남부터미널 (오어 댄스 스튜디오)" }),
                 el("div", { class: "sub-text", text: "• 수 14:00 – 16:00 · 동탄 (지호요가)" }),
                 el("div", { class: "sub-text", text: "• 목 14:00 – 16:00 · 여의도 (요가온스튜디오 여의도)" }),
                 el("div", { class: "sub-text", text: "• 토 · 일 12:00 – 14:00 · 여의도 (요가온스튜디오 여의도, 3월 말까지)" }),
