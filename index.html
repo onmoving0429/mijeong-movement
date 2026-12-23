@@ -664,6 +664,66 @@
     }
 
     .divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+    /* 신규신청 상단 컴팩트 수업 시간표 카드 */
+    .sched-card { padding: 12px 14px; gap: 8px; }
+    .sched-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sched-title { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+    .sched-note {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      letter-spacing: -0.01em;
+    }
+    .sched-list { display: flex; flex-direction: column; gap: 6px; }
+    .sched-row { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+    .sched-day {
+      flex: 0 0 auto;
+      min-width: 36px;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: var(--text);
+      color: var(--surface);
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.5;
+      text-align: center;
+      white-space: nowrap;
+      letter-spacing: -0.01em;
+    }
+    .sched-day.wk { background: var(--accent); color: #111111; border: 1px solid #111111; }
+    .sched-detail {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+      letter-spacing: -0.01em;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .sched-time {
+      font-family: "Barlow Condensed", "Pretendard", sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .sched-detail .sched-extra { opacity: 0.85; white-space: nowrap; }
+    .sched-foot {
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--muted);
+      letter-spacing: -0.01em;
+      word-break: keep-all;
+    }
     .empty-box {
       padding: 28px 16px;
       text-align: center;
@@ -800,6 +860,26 @@
       font-size: 13px;
       font-weight: 600;
       color: var(--muted);
+    }
+    .fd-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 8px;
+      flex-wrap: wrap;
+    }
+    .fd-time-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
     }
     .fd-bar {
       display: flex;
@@ -2826,7 +2906,7 @@
 
     /* ---------------- 펑셔널 요가 시작일 미니 캘린더 UI ---------------- */
 
-    function createFunctionalStartPicker({ productId = null, initialDate = null, showExpiry = true, title = "수강권 시작일 · 토/일 수업일 선택", onChange = null } = {}) {
+    function createFunctionalStartPicker({ productId = null, initialDate = null, showExpiry = true, title = "수강권 시작일 · 토/일 수업일 선택", titleNote = "", onChange = null } = {}) {
       let prod = findPassProduct(productId);
       let selected = isFunctionalClassDate(initialDate) ? initialDate : nextFunctionalClassDate();
       let viewY = Number(selected.slice(0, 4));
@@ -2911,7 +2991,12 @@
       }
 
       const parts = [
-        el("div", { class: "fd-label", text: title }),
+        titleNote
+          ? el("div", { class: "fd-label-row" }, [
+              el("div", { class: "fd-label", text: title }),
+              el("span", { class: "fd-time-pill", text: titleNote }),
+            ])
+          : el("div", { class: "fd-label", text: title }),
         el("div", { class: "fd-bar" }, [prevBtn, monthLabel, nextBtn]),
         grid,
         selText,
@@ -4883,12 +4968,53 @@
       }
     }
 
+    // 신규신청 상단 컴팩트 수업 시간표 카드
+    const APPLY_SCHEDULE_INFO = {
+      handstand: {
+        rows: [
+          { day: "화", time: "18:00–20:00", place: "남부터미널 오어스페이스", extra: "(1월 시작)" },
+          { day: "수", time: "14:00–16:00", place: "동탄 (지호요가)" },
+          { day: "목", time: "14:00–16:00", place: "여의도 (요가온스튜디오)" },
+          { day: "토·일", time: "12:00–14:00", place: "여의도 (요가온스튜디오)", wk: true },
+        ],
+      },
+      functional: {
+        rows: [
+          { day: "토", time: "10:30–11:30", place: "여의도 (요가온스튜디오, 60분)", wk: true },
+          { day: "일", time: "10:00–11:00", place: "여의도 (요가온스튜디오, 60분)", wk: true },
+        ],
+      },
+    };
+
+    function applyScheduleCard(program) {
+      const info = APPLY_SCHEDULE_INFO[program] || APPLY_SCHEDULE_INFO.handstand;
+      return el("div", { class: "card sched-card" }, [
+        el("div", { class: "sched-head" }, [
+          el("strong", { class: "sched-title", text: "수업 시간표 · 장소" }),
+          el("span", { class: "sched-note", text: "매월 1–28일" }),
+        ]),
+        el("div", { class: "sched-list" }, info.rows.map((r) =>
+          el("div", { class: "sched-row" }, [
+            el("span", { class: `sched-day${r.wk ? " wk" : ""}`, text: r.day }),
+            el("div", { class: "sched-detail" }, [
+              el("strong", { class: "sched-time", text: r.time }),
+              " · ",
+              r.place,
+              ...(r.extra ? [" ", el("span", { class: "sched-extra", text: r.extra })] : []),
+            ]),
+          ])
+        )),
+        el("div", { class: "sched-foot", text: "※ 법정공휴일 휴강 · 2인 미만 시 1시간 전 휴강" }),
+      ]);
+    }
+
     function renderMemberApply(main) {
       const products = (state.me?.products || []).filter((p) => p.program === state.program);
       main.appendChild(el("div", {
         class: "section-title",
         text: state.program === "functional" ? "펑셔널 요가 신규 등록" : "신규 등록 & 수강권 안내",
       }));
+      main.appendChild(applyScheduleCard(state.program));
 
       let filteredProducts = products;
       const listCardChildren = [el("strong", { text: "원하시는 수강권을 선택해 주세요" })];
@@ -4945,7 +5071,8 @@
         desiredPicker = createFunctionalStartPicker({
           initialDate: state.applyDesiredStart,
           showExpiry: false,
-          title: "희망 시작일 · 토/일 수업일 선택",
+          title: "희망 시작일",
+          titleNote: "토 10:30 · 일 10:00",
           onChange: (d) => { state.applyDesiredStart = d; },
         });
       }
