@@ -697,7 +697,10 @@
       white-space: nowrap;
       letter-spacing: -0.01em;
     }
-    .sched-day.wk { background: var(--accent); color: #111111; border: 1px solid #111111; }
+    .sched-day.wk { background: #FAFFB8; color: #141414; border: 1px solid #D9DF8A; }
+    @media (prefers-color-scheme: dark) {
+      .sched-day.wk { background: #E4EB8C; color: #141414; border-color: #B4BE62; }
+    }
     .sched-detail {
       flex: 1;
       min-width: 0;
@@ -4972,7 +4975,7 @@
     const APPLY_SCHEDULE_INFO = {
       handstand: {
         rows: [
-          { day: "화", time: "18:00–20:00", place: "남부터미널 오어스페이스", extra: "(1월 시작)" },
+          { day: "화", time: "18:00–20:00", place: "남부터미널 (오어스페이스)", extra: "(1월 시작)" },
           { day: "수", time: "14:00–16:00", place: "동탄 (지호요가)" },
           { day: "목", time: "14:00–16:00", place: "여의도 (요가온스튜디오)" },
           { day: "토·일", time: "12:00–14:00", place: "여의도 (요가온스튜디오)", wk: true },
