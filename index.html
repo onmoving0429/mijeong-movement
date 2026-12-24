@@ -1218,6 +1218,20 @@
       text-overflow: ellipsis;
     }
     .cal-cell.selected .cal-loc { background: transparent; color: inherit; opacity: 0.9; }
+    .cal-cnt {
+      font-size: 11px;
+      line-height: 1.1;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-2);
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+    .cal-cnt.is-full { color: var(--text-1); font-weight: 700; }
+    .cal-cell.selected .cal-cnt { color: inherit; opacity: 0.9; }
     .cal-cell.closed { background: var(--error-soft); }
     .cal-cell.selected.closed { background: var(--btn-primary-bg); color: var(--btn-primary-fg); }
     .cal-loc.is-closed { background: transparent; color: var(--error); font-weight: 700; text-decoration: none; padding: 0 2px; }
@@ -3956,13 +3970,22 @@
         } else {
           for (const c of openClasses.slice(0, closedCount > 0 ? 1 : 2)) {
             items.push(el("span", { class: "cal-loc", text: c.location }));
+            const booked = Number(c.booked_count || 0);
+            const cap = Number(c.capacity || 8);
+            items.push(el("span", {
+              class: `cal-cnt${booked >= cap ? " is-full" : ""}`,
+              text: `${booked}/${cap}`,
+            }));
           }
           if (closedCount > 0) items.push(el("span", { class: "cal-loc is-closed", text: "휴강" }));
         }
+        const cntLabel = openClasses.length
+          ? ` · ${openClasses.map((c) => `예약 ${Number(c.booked_count || 0)}/${Number(c.capacity || 8)}명`).join(", ")}`
+          : "";
         grid.appendChild(
           el("button", {
             class: `cal-cell ${dayClasses.length ? "has-class" : ""} ${isSel ? "selected" : ""} ${isClosed ? "closed" : ""}`,
-            "aria-label": `${day}일${hol ? ` · 법정공휴일 ${hol}` : ""}${isClosed ? " · 휴강" : ""}`,
+            "aria-label": `${day}일${hol ? ` · 법정공휴일 ${hol}` : ""}${isClosed ? " · 휴강" : ""}${cntLabel}`,
             onClick: () => { state.selectedDate = dStr; render(); },
           }, [
             el("span", { class: "cal-day-num", text: String(day) }),
@@ -5437,7 +5460,10 @@
       const grid = el("div", { class: "grid-cards" });
       for (const c of dayClasses) {
         const myBk = bookings.find((b) => b.classId === c.id && (b.status === "reserved" || b.status === "waitlist"));
-        const remain = Math.max(0, c.capacity - c.booked_count);
+        const booked = Number(c.booked_count || 0);
+        const cap = Number(c.capacity || 8);
+        const wait = Number(c.waitlist_count || 0);
+        const remain = Math.max(0, cap - booked);
         const myEntry = myBk && myBk.track === "시퀀스반" ? c.seq_start : c.start;
         const hol = holidayName(c.date);
         const subText = c.status !== "open"
@@ -5463,7 +5489,13 @@
               myBkBadge,
               el("span", {
                 class: `badge ${c.status !== "open" ? "badge-red" : remain > 0 ? "badge-blue" : ""}`,
-                text: c.status !== "open" ? "휴강" : remain > 0 ? `남은 자리 ${remain}/${c.capacity}` : `정원 마감 (대기 ${c.waitlist_count}명)`,
+                text: c.status !== "open"
+                  ? "휴강"
+                  : remain > 0
+                    ? `예약 ${booked}/${cap}명`
+                    : wait > 0
+                      ? `마감 ${booked}/${cap}명 (대기 ${wait})`
+                      : `마감 ${booked}/${cap}명`,
               }),
             ]),
           ]),
