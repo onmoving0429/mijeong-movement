@@ -293,7 +293,10 @@
     .hero {
       position: relative;
       overflow: hidden;
-      background: #14161A linear-gradient(150deg, #262A32 0%, #14161A 52%, #0B0C0F 100%);
+      background-color: #14161A;
+      background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cfilter%20id%3D%27n%27%20x%3D%270%27%20y%3D%270%27%20width%3D%27100%25%27%20height%3D%27100%25%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.85%27%20numOctaves%3D%272%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20type%3D%27matrix%27%20values%3D%270%200%200%200%201%200%200%200%200%201%200%200%200%200%201%200%200%200%200.6%200%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27160%27%20height%3D%27160%27%20filter%3D%27url%28%23n%29%27%20opacity%3D%270.16%27%2F%3E%3C%2Fsvg%3E"), linear-gradient(150deg, #262A32 0%, #14161A 52%, #0B0C0F 100%);
+      background-size: 160px 160px, cover;
+      background-position: center, center;
       color: #FFFFFF;
       border-radius: 26px;
       padding: 20px;
@@ -733,7 +736,7 @@
       margin: 4px 2px 10px;
       font-size: 13px;
       color: var(--quiet);
-      line-height: 1.55;
+      line-height: 1.5;
       text-align: center;
     }
 
@@ -1044,20 +1047,22 @@
     }
     .field-gap { margin-top: 12px; }
     .field-help {
-      margin: 5px 0 0;
-      font-size: 12px;
+      margin: 6px 0 0;
+      font-size: 13px;
       color: var(--quiet);
-      line-height: 1.45;
+      line-height: 1.5;
     }
     .benefit-card {
-      background: #1C1C1E;
+      position: relative;
+      overflow: hidden;
+      background-color: #14161A;
+      background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cfilter%20id%3D%27n%27%20x%3D%270%27%20y%3D%270%27%20width%3D%27100%25%27%20height%3D%27100%25%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.85%27%20numOctaves%3D%272%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20type%3D%27matrix%27%20values%3D%270%200%200%200%201%200%200%200%200%201%200%200%200%200%201%200%200%200%200.6%200%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27160%27%20height%3D%27160%27%20filter%3D%27url%28%23n%29%27%20opacity%3D%270.16%27%2F%3E%3C%2Fsvg%3E"), linear-gradient(150deg, #262A32 0%, #14161A 52%, #0B0C0F 100%);
+      background-size: 160px 160px, cover;
+      background-position: center, center;
       color: #FFFFFF;
-      border-radius: var(--r-card);
+      border-radius: 26px;
       padding: 20px;
-      margin-bottom: 14px;
-    }
-    @media (prefers-color-scheme: dark) {
-      .benefit-card { background: var(--card); }
+      margin-bottom: 16px;
     }
     .benefit-tag {
       display: inline-flex;
@@ -1080,15 +1085,15 @@
       gap: 12px;
       min-height: 56px;
       padding: 12px 16px;
-      background: var(--card);
-      border-radius: var(--r-card);
-      margin-bottom: 10px;
+      background: var(--fill);
+      border-radius: var(--r-inner);
+      margin-top: 14px;
       transition: transform 120ms ease-out;
     }
     .link-row:active { transform: scale(.98); }
     .link-row-main { min-width: 0; }
-    .link-row-title { font-size: 15px; font-weight: 600; }
-    .link-row-sub { font-size: 12.5px; color: var(--quiet); margin-top: 2px; }
+    .link-row-title { font-size: 14.5px; font-weight: 600; }
+    .link-row-sub { font-size: 13px; color: var(--quiet); margin-top: 2px; line-height: 1.45; }
 
     .guide-text p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.65; color: var(--text); }
     .guide-text p:last-child { margin-bottom: 0; }
@@ -1096,19 +1101,19 @@
 
     .danger-btn {
       width: 100%;
-      min-height: 48px;
-      border-radius: var(--r-card);
-      background: var(--card);
+      min-height: 44px;
+      border-radius: var(--r-pill);
+      background: transparent;
       color: var(--danger);
-      font-size: 14.5px;
+      font-size: 13.5px;
       font-weight: 600;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-top: 10px;
-      transition: transform 120ms ease-out;
+      margin-top: 6px;
+      transition: transform 120ms ease-out, opacity 120ms ease-out;
     }
-    .danger-btn:active { transform: scale(.98); }
+    .danger-btn:active { transform: scale(.97); opacity: .7; }
 
     .tabbar-wrap {
       position: fixed;
@@ -2060,6 +2065,12 @@
         </div>
       </header>
 
+      <div class="benefit-card">
+        <span class="benefit-tag">4주 완주 혜택</span>
+        <h2 class="benefit-big">펑셔널 요가 1회권 10,000원 할인</h2>
+        <p class="benefit-sub">첫 방문 할인과 중복 적용 불가 · 완주 이후 30일 내 사용</p>
+      </div>
+
       <div class="card">
         <div class="note-head">
           <h2 class="note-title">단톡방 주간 기록 문구</h2>
@@ -2087,47 +2098,37 @@
           <svg class="glyph" aria-hidden="true"><use href="#glyph-share"></use></svg>
           <span>문구 전체 선택하기</span>
         </button>
-        <p class="page-sub" style="margin-top:10px; line-height:1.5;">2번(반복하면서 발견한 점)은 주간 체크표의 Mobility Note와 자동 연결돼요. 매주 일요일 저녁 8시까지 카카오톡 단톡방에 남겨 주세요.</p>
+        <p class="field-help" style="margin-top:10px;">2번(반복하면서 발견한 점)은 주간 체크표의 Mobility Note와 자동 연결돼요. 매주 일요일 저녁 8시까지 카카오톡 단톡방에 남겨 주세요.</p>
       </div>
-
-      <div class="benefit-card">
-        <span class="benefit-tag">4주 완주 혜택</span>
-        <h2 class="benefit-big">4주 완주 특별 혜택</h2>
-        <p class="benefit-sub">펑셔널 요가 1회권 10,000원 할인<br />첫 방문 할인과 중복 적용 불가 · 완주 이후 30일 내 사용</p>
-      </div>
-
-      <a class="link-row" data-pdf-cohort="1" hidden href="https://drive.google.com/file/d/1ZegwQVq1uEM6SfXsUGlY-P_3OnF7-9zH/view" target="_blank" rel="noopener noreferrer">
-        <div class="link-row-main">
-          <div class="link-row-title">1기 원본 PDF 열기</div>
-          <div class="link-row-sub">파일명: [2기] 모닝 모빌리티_루틴1.pdf</div>
-        </div>
-        <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
-      </a>
-      <a class="link-row" data-pdf-cohort="2" hidden href="https://drive.google.com/file/d/1zHfafNKRgabQnmbQ_7Po4_FTlcF2-_ZL/view" target="_blank" rel="noopener noreferrer">
-        <div class="link-row-main">
-          <div class="link-row-title">2기 원본 PDF 열기</div>
-          <div class="link-row-sub">파일명: [2기] 모닝 모빌리티_루틴2.pdf</div>
-        </div>
-        <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
-      </a>
-      <a class="link-row" data-pdf-cohort="3" href="https://drive.google.com/file/d/1g9ETETV28bHE6dM_tmHSewzTFEPigwm0/view" target="_blank" rel="noopener noreferrer">
-        <div class="link-row-main">
-          <div class="link-row-title">3기 원본 PDF 열기</div>
-          <div class="link-row-sub">파일명: [3기] 모닝 모빌리티.pdf</div>
-        </div>
-        <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
-      </a>
 
       <div class="card guide-text">
         <p class="guide-quote">잘 움직이기 전에, 자주 움직이기.</p>
         <p>모빌리티(Mobility)는 단순히 유연해지는 운동이 아니라, 관절의 움직임 범위를 스스로 만들어내고 조절할 수 있는 능력에 가깝습니다.</p>
         <p>같은 동작을 반복하지만 매일 같은 경험을 하는 것은 아니에요. 중요한 건 한 번도 빠지지 않는 것이 아니라, 멈췄다가도 다시 돌아올 수 있는 힘을 기르는 것입니다.</p>
         <p>주 4회, 하루 15분. 짧은 시간이지만 여러분의 일상에 작은 습관으로 자리 잡기를 바랍니다.</p>
-      </div>
 
-      <div class="card guide-text">
-        <p class="guide-quote">기록 저장 안내</p>
-        <p>체크 표시, Mobility Note, 단톡방 문구는 로그인 없이 <strong>이 기기·브라우저에 자동 저장</strong>돼요. 같은 브라우저(또는 홈 화면에 추가한 앱)로 다시 열면 그대로 이어지고, 다른 기기와는 자동으로 동기화되지 않아요.</p>
+        <a class="link-row" data-pdf-cohort="1" hidden href="https://drive.google.com/file/d/1ZegwQVq1uEM6SfXsUGlY-P_3OnF7-9zH/view" target="_blank" rel="noopener noreferrer">
+          <div class="link-row-main">
+            <div class="link-row-title">1기 원본 PDF 열기</div>
+            <div class="link-row-sub">파일명: [2기] 모닝 모빌리티_루틴1.pdf</div>
+          </div>
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+        </a>
+        <a class="link-row" data-pdf-cohort="2" hidden href="https://drive.google.com/file/d/1zHfafNKRgabQnmbQ_7Po4_FTlcF2-_ZL/view" target="_blank" rel="noopener noreferrer">
+          <div class="link-row-main">
+            <div class="link-row-title">2기 원본 PDF 열기</div>
+            <div class="link-row-sub">파일명: [2기] 모닝 모빌리티_루틴2.pdf</div>
+          </div>
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+        </a>
+        <a class="link-row" data-pdf-cohort="3" href="https://drive.google.com/file/d/1g9ETETV28bHE6dM_tmHSewzTFEPigwm0/view" target="_blank" rel="noopener noreferrer">
+          <div class="link-row-main">
+            <div class="link-row-title">3기 원본 PDF 열기</div>
+            <div class="link-row-sub">파일명: [3기] 모닝 모빌리티.pdf</div>
+          </div>
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+        </a>
+        <p class="field-help" style="margin:14px 0 0; font-size:13px; line-height:1.5; color:var(--quiet);">기록 저장 · 체크 표시, Mobility Note, 단톡방 문구는 로그인 없이 <strong>이 기기·브라우저에 자동 저장</strong>돼요. 같은 브라우저(또는 홈 화면에 추가한 앱)로 다시 열면 그대로 이어지고, 다른 기기와는 자동으로 동기화되지 않아요.</p>
       </div>
 
       <button type="button" class="danger-btn" id="btnResetOpen">현재 기수 기록 초기화</button>
