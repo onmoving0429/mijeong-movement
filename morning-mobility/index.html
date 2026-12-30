@@ -41,14 +41,18 @@
       --disabled-fg: #9AA0A8;
       --green: #4D7C0F;
       --done: #A3E635;
+      --done-grain:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E"),
+        linear-gradient(135deg, #F3FF00 0%, #B8F028 52%, #8EE032 100%);
       --on-done: #111214;
       --done-soft: #ECFCCB;
       --done-soft-fg: #3F6212;
       --danger: #DC2626;
-      --nav-bg: rgba(255, 255, 255, .94);
-      --nav-active-bg: #E4E4E7;
-      --nav-inactive: #4B4B50;
-      --nav-shadow: 0 10px 30px rgba(0, 0, 0, .12), 0 0 0 0.5px rgba(0, 0, 0, .06);
+      --nav-bg: rgba(20, 22, 26, .95);
+      --nav-active-bg: transparent;
+      --nav-active-fg: #C8F72C;
+      --nav-inactive: rgba(255, 255, 255, .48);
+      --nav-shadow: 0 12px 34px rgba(0, 0, 0, .28), 0 0 0 0.5px rgba(255, 255, 255, .1);
       --sheet-shadow: 0 12px 40px rgba(0, 0, 0, .2);
       --r-card: 22px;
       --r-inner: 14px;
@@ -78,10 +82,11 @@
         --done-soft: rgba(163, 230, 53, .18);
         --done-soft-fg: #BEF264;
         --danger: #F87171;
-        --nav-bg: rgba(28, 28, 30, .94);
-        --nav-active-bg: #3A3A3C;
-        --nav-inactive: #AEAEB2;
-        --nav-shadow: 0 12px 34px rgba(0, 0, 0, .62), 0 0 0 0.5px rgba(255, 255, 255, .1);
+        --nav-bg: rgba(20, 22, 26, .95);
+        --nav-active-bg: transparent;
+        --nav-active-fg: #C8F72C;
+        --nav-inactive: rgba(255, 255, 255, .48);
+        --nav-shadow: 0 12px 34px rgba(0, 0, 0, .62), 0 0 0 0.5px rgba(255, 255, 255, .14);
         --sheet-shadow: 0 14px 44px rgba(0, 0, 0, .65);
       }
     }
@@ -461,7 +466,8 @@
     }
     .sec-action:active { transform: scale(.96); background: var(--fill-strong); }
     .sec-action.is-done {
-      background: var(--done);
+      background: var(--done-grain);
+      background-size: 140px 140px, 100% 100%;
       color: var(--on-done);
       font-weight: 700;
     }
@@ -506,8 +512,9 @@
       transition: background 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
     }
     .ex-row.done .chk-box {
-      background: var(--done);
-      border-color: var(--done);
+      background: var(--done-grain);
+      background-size: 120px 120px, 100% 100%;
+      border-color: #9EE02C;
       color: var(--on-done);
     }
     .ex-name {
@@ -591,7 +598,8 @@
     }
     .btn-all-day:active { transform: scale(.97); filter: brightness(.92); }
     .btn-all-day.is-done {
-      background: var(--done);
+      background: var(--done-grain);
+      background-size: 140px 140px, 100% 100%;
       color: var(--on-done);
     }
     .btn-secondary {
@@ -726,7 +734,8 @@
     }
     .btn-v-check:active { transform: scale(.96); background: var(--fill); }
     .btn-v-check.is-done {
-      background: var(--done);
+      background: var(--done-grain);
+      background-size: 140px 140px, 100% 100%;
       color: var(--on-done);
       box-shadow: none;
       font-weight: 700;
@@ -917,7 +926,11 @@
       transition: transform 110ms ease-out, background 130ms ease-out, color 130ms ease-out;
     }
     .m-btn:active:not(:disabled) { transform: scale(.92); }
-    .m-btn.checked { background: var(--done); color: var(--on-done); }
+    .m-btn.checked {
+      background: var(--done-grain);
+      background-size: 120px 120px, 100% 100%;
+      color: var(--on-done);
+    }
     .m-btn:disabled { background: var(--disabled-bg); cursor: default; }
     .m-btn svg.glyph { width: 18px; height: 18px; stroke-width: 4; }
     .m-btn svg.glyph path { stroke-width: 4; }
@@ -1154,13 +1167,14 @@
       font-weight: 600;
       transition: transform 120ms ease-out, background 140ms ease-out, color 140ms ease-out;
     }
-    .tab-btn svg.glyph { width: 20px; height: 20px; }
-    .tab-btn:active { transform: scale(.94); }
+    .tab-btn svg.tab-ico { width: 22px; height: 22px; display: block; flex: none; fill: currentColor; }
+    .tab-btn:active { transform: scale(.92); }
     .tab-btn.active {
-      background: var(--nav-active-bg);
-      color: var(--text);
+      background: transparent;
+      color: var(--nav-active-fg);
       font-weight: 700;
     }
+    .tab-btn.active svg.tab-ico { fill: url(#tabLimeGrad); }
 
     .backdrop {
       position: fixed;
@@ -1220,10 +1234,7 @@
 <body>
   <!-- Inline icon sprite (the Pickle mini-app host injects these at runtime; a plain web page needs its own) -->
   <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
-    <symbol id="glyph-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M4.7 4.7l1.7 1.7M17.6 17.6l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.7 19.3l1.7-1.7M17.6 6.4l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
     <symbol id="glyph-play" viewBox="0 0 24 24"><path d="M8 5.4v13.2a.6.6 0 0 0 .92.51l10.2-6.6a.6.6 0 0 0 0-1.02L8.92 4.89A.6.6 0 0 0 8 5.4z" fill="currentColor"/></symbol>
-    <symbol id="glyph-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="6.6" height="6.6" rx="1.7"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="1.7"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="1.7"/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="1.7"/></g></symbol>
-    <symbol id="glyph-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.4c2.7-.8 5.4-.8 8 .8 2.6-1.6 5.3-1.6 8-.8v12.8c-2.7-.8-5.4-.8-8 .8-2.6-1.6-5.3-1.6-8-.8z"/><path d="M12 6.2v12.8"/></g></symbol>
     <symbol id="glyph-chevron-left" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="glyph-chevron-right" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="glyph-check-circle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M8.2 12.3l2.7 2.7 4.9-5.4"/></g></symbol>
@@ -2136,21 +2147,49 @@
   </main>
 
   <nav class="tabbar-wrap" aria-label="하단 메뉴">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="tabLimeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#F3FF00" />
+          <stop offset="55%" stop-color="#B8F028" />
+          <stop offset="100%" stop-color="#8EE032" />
+        </linearGradient>
+      </defs>
+    </svg>
     <div class="tabbar">
       <button type="button" class="tab-btn active" data-tab="today">
-        <svg class="glyph" aria-hidden="true"><use href="#glyph-sun"></use></svg>
+        <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.6" />
+          <rect x="10.9" y="2" width="2.2" height="3.2" rx="1.1" />
+          <rect x="10.9" y="18.8" width="2.2" height="3.2" rx="1.1" />
+          <rect x="2" y="10.9" width="3.2" height="2.2" rx="1.1" />
+          <rect x="18.8" y="10.9" width="3.2" height="2.2" rx="1.1" />
+          <rect x="10.9" y="2" width="2.2" height="3.2" rx="1.1" transform="rotate(45 12 12)" />
+          <rect x="10.9" y="2" width="2.2" height="3.2" rx="1.1" transform="rotate(135 12 12)" />
+          <rect x="10.9" y="2" width="2.2" height="3.2" rx="1.1" transform="rotate(225 12 12)" />
+          <rect x="10.9" y="2" width="2.2" height="3.2" rx="1.1" transform="rotate(315 12 12)" />
+        </svg>
         <span>오늘</span>
       </button>
       <button type="button" class="tab-btn" data-tab="videos">
-        <svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg>
+        <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6.8 5.1c0-1.15 1.26-1.85 2.24-1.24l10.5 6.5c.92.57.92 1.91 0 2.48l-10.5 6.5c-.98.61-2.24-.09-2.24-1.24V5.1z" />
+        </svg>
         <span>영상</span>
       </button>
       <button type="button" class="tab-btn" data-tab="matrix">
-        <svg class="glyph" aria-hidden="true"><use href="#glyph-grid"></use></svg>
+        <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3.5" y="3.5" width="7.4" height="7.4" rx="2.1" />
+          <rect x="13.1" y="3.5" width="7.4" height="7.4" rx="2.1" />
+          <rect x="3.5" y="13.1" width="7.4" height="7.4" rx="2.1" />
+          <rect x="13.1" y="13.1" width="7.4" height="7.4" rx="2.1" />
+        </svg>
         <span>체크표</span>
       </button>
       <button type="button" class="tab-btn" data-tab="guide">
-        <svg class="glyph" aria-hidden="true"><use href="#glyph-book"></use></svg>
+        <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill-rule="evenodd" d="M6.2 3.2h11.6a2.5 2.5 0 0 1 2.5 2.5v12.6a2.5 2.5 0 0 1-2.5 2.5H6.2a2.5 2.5 0 0 1-2.5-2.5V5.7a2.5 2.5 0 0 1 2.5-2.5zm2 5a1 1 0 0 0 0 2h7.6a1 1 0 1 0 0-2H8.2zm0 4.2a1 1 0 0 0 0 2h7.6a1 1 0 1 0 0-2H8.2zm0 4.2a1 1 0 1 0 0 2h4.6a1 1 0 1 0 0-2H8.2z" />
+        </svg>
         <span>안내</span>
       </button>
     </div>
