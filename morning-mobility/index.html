@@ -1090,6 +1090,26 @@
     }
     .benefit-big { font-size: 22px; font-weight: 700; letter-spacing: -0.025em; margin: 0 0 6px; color: #FFFFFF; }
     .benefit-sub { margin: 0; font-size: 13.5px; color: rgba(255, 255, 255, .74); line-height: 1.5; }
+    .benefit-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 46px;
+      margin-top: 16px;
+      padding: 0 18px;
+      border-radius: var(--r-pill);
+      background: var(--done-grain);
+      background-size: 140px 140px, 100% 100%;
+      color: var(--on-done);
+      font-size: 14.5px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: transform 120ms ease-out, filter 120ms ease-out;
+    }
+    .benefit-cta:active { transform: scale(.97); filter: brightness(.92); }
+    .benefit-cta svg.glyph { width: 16px; height: 16px; }
 
     .link-row {
       display: flex;
@@ -2080,6 +2100,10 @@
         <span class="benefit-tag">4주 완주 혜택</span>
         <h2 class="benefit-big">펑셔널 요가 1회권 10,000원 할인</h2>
         <p class="benefit-sub">첫 방문 할인과 중복 적용 불가 · 완주 이후 30일 내 사용</p>
+        <a class="benefit-cta" href="https://onmoving0429.github.io/mijeong-movement/" target="_blank" rel="noopener noreferrer">
+          <span>펑셔널 요가 신청 바로가기</span>
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+        </a>
       </div>
 
       <div class="card">
