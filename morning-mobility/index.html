@@ -1,0 +1,2928 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>모닝 모빌리티</title>
+
+  <meta name="theme-color" content="#F5F5F5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="모닝 모빌리티" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="description" content="주 4회 · 하루 15분, 1·2·3기 모닝 모빌리티 루틴 체크리스트와 동작 영상" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="모닝 모빌리티" />
+  <meta property="og:description" content="주 4회 · 하루 15분, 1·2·3기 모닝 모빌리티 루틴 체크리스트와 동작 영상" />
+  <meta property="og:locale" content="ko_KR" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --ground: #F5F5F5;
+      --card: #FFFFFF;
+      --fill: #F3F3F3;
+      --fill-strong: #E8E8E8;
+      --border-strong: #D4D4D4;
+      --text: #000000;
+      --quiet: #5E5E5E;
+      --faint: #8C8C8C;
+      --key: #000000;
+      --on-key: #FFFFFF;
+      --brand: #F3FF00;
+      --on-brand: #111214;
+      --sat: #2563EB;
+      --sun: #DC2626;
+      --disabled-bg: #E7E8EC;
+      --disabled-fg: #9AA0A8;
+      --green: #4D7C0F;
+      --done: #A3E635;
+      --on-done: #111214;
+      --done-soft: #ECFCCB;
+      --done-soft-fg: #3F6212;
+      --danger: #DC2626;
+      --nav-bg: rgba(255, 255, 255, .94);
+      --nav-active-bg: #E4E4E7;
+      --nav-inactive: #4B4B50;
+      --nav-shadow: 0 10px 30px rgba(0, 0, 0, .12), 0 0 0 0.5px rgba(0, 0, 0, .06);
+      --sheet-shadow: 0 12px 40px rgba(0, 0, 0, .2);
+      --r-card: 22px;
+      --r-inner: 14px;
+      --r-pill: 999px;
+      --max-w: 680px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ground: #000000;
+        --card: #1C1C1E;
+        --fill: rgba(255, 255, 255, .08);
+        --fill-strong: rgba(255, 255, 255, .14);
+        --border-strong: rgba(255, 255, 255, .22);
+        --text: #FFFFFF;
+        --quiet: #A1A1A6;
+        --faint: #6E6E73;
+        --key: #FFFFFF;
+        --on-key: #000000;
+        --sat: #60A5FA;
+        --sun: #F87171;
+        --disabled-bg: rgba(255, 255, 255, .04);
+        --disabled-fg: #58585E;
+        --green: #BEF264;
+        --done: #A3E635;
+        --on-done: #111214;
+        --done-soft: rgba(163, 230, 53, .18);
+        --done-soft-fg: #BEF264;
+        --danger: #F87171;
+        --nav-bg: rgba(28, 28, 30, .94);
+        --nav-active-bg: #3A3A3C;
+        --nav-inactive: #AEAEB2;
+        --nav-shadow: 0 12px 34px rgba(0, 0, 0, .62), 0 0 0 0.5px rgba(255, 255, 255, .1);
+        --sheet-shadow: 0 14px 44px rgba(0, 0, 0, .65);
+      }
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--ground);
+      color: var(--text);
+      font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-text-size-adjust: 100%;
+    }
+    body.sheet-open { overflow: hidden; }
+
+    button, input, textarea, select {
+      font: inherit;
+      color: inherit;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    button { cursor: pointer; background: none; border: 0; padding: 0; }
+    a { color: inherit; text-decoration: none; }
+
+    button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visible {
+      outline: 2px solid var(--key);
+      outline-offset: 2px;
+    }
+
+    svg.glyph {
+      width: 20px;
+      height: 20px;
+      display: block;
+      flex: none;
+    }
+
+    .shell {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(108px + env(safe-area-inset-bottom));
+    }
+
+    @media (min-width: 740px) {
+      :root { --max-w: 920px; }
+      .shell { padding-left: 28px; padding-right: 28px; }
+    }
+
+    .page-head {
+      position: relative;
+      z-index: 30;
+      padding: 4px 2px 14px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .page-head-main { min-width: 0; }
+    .page-title {
+      margin: 0;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      text-wrap: balance;
+    }
+    .page-sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--quiet);
+    }
+
+    /* Compact right-aligned cohort dropdown (추천순/저렴한 순 style) */
+    .dd-wrap {
+      position: relative;
+      flex: none;
+    }
+    .dd-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 34px;
+      padding: 6px 10px 6px 12px;
+      border-radius: var(--r-pill);
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 0 0 0.5px rgba(0, 0, 0, .05);
+      transition: transform 120ms ease-out, background 140ms ease-out, box-shadow 140ms ease-out;
+    }
+    .dd-btn::after {
+      content: "";
+      position: absolute;
+      inset: -6px -4px;
+    }
+    @media (prefers-color-scheme: dark) {
+      .dd-btn {
+        background: var(--fill);
+        box-shadow: 0 0 0 0.5px rgba(255, 255, 255, .1);
+      }
+    }
+    .dd-btn:active { transform: scale(.96); }
+    .dd-btn[aria-expanded="true"] {
+      box-shadow: 0 0 0 1.5px var(--key);
+    }
+    .dd-chev {
+      width: 14px;
+      height: 14px;
+      flex: none;
+      color: var(--quiet);
+      transition: transform 160ms ease-out;
+    }
+    .dd-btn[aria-expanded="true"] .dd-chev {
+      transform: rotate(180deg);
+      color: var(--text);
+    }
+    .dd-menu {
+      position: absolute;
+      top: calc(100% + 7px);
+      right: 0;
+      z-index: 55;
+      min-width: 162px;
+      max-height: 280px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 6px;
+      border-radius: 16px;
+      background: var(--card);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .14), 0 0 0 0.5px rgba(0, 0, 0, .06);
+      transform-origin: top right;
+      animation: dd-pop 140ms ease-out;
+    }
+    @media (prefers-color-scheme: dark) {
+      .dd-menu {
+        background: #2C2C2E;
+        box-shadow: 0 14px 38px rgba(0, 0, 0, .65), 0 0 0 0.5px rgba(255, 255, 255, .12);
+      }
+    }
+    @keyframes dd-pop {
+      from { opacity: 0; transform: translateY(-4px) scale(.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .dd-item {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 10px 8px 12px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      transition: background 110ms ease-out;
+    }
+    .dd-item:active, .dd-item:hover { background: var(--fill); }
+    .dd-item.selected { font-weight: 700; }
+    .dd-item-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      white-space: nowrap;
+    }
+    .dd-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--quiet);
+      background: var(--fill);
+      padding: 2px 6px;
+      border-radius: var(--r-pill);
+    }
+    .dd-check {
+      width: 18px;
+      height: 18px;
+      flex: none;
+      border-radius: 50%;
+      background: var(--brand);
+      color: var(--on-brand);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+    .dd-item.selected .dd-check { opacity: 1; }
+    .dd-check svg { width: 11px; height: 11px; display: block; }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--r-card);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+
+    /* Hero card */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: #14161A linear-gradient(150deg, #262A32 0%, #14161A 52%, #0B0C0F 100%);
+      color: #FFFFFF;
+      border-radius: 26px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .week-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, .11);
+      border-radius: var(--r-pill);
+      padding: 3px;
+    }
+    .week-nav-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--r-pill);
+      display: grid;
+      place-items: center;
+      color: #FFFFFF;
+      transition: transform 120ms ease-out, opacity 120ms ease-out, background 120ms ease-out;
+    }
+    .week-nav-btn:active:not(:disabled) { transform: scale(.93); background: rgba(255, 255, 255, .16); }
+    .week-nav-btn:disabled { opacity: .32; cursor: default; }
+    .week-nav-label {
+      padding: 0 6px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      color: #FFFFFF;
+    }
+    .hero-goal {
+      font-size: 13px;
+      color: rgba(255, 255, 255, .74);
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    .hero-main {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .hero-score {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      line-height: 1;
+    }
+    .hero-num {
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #FFFFFF;
+    }
+    .hero-unit {
+      font-size: 20px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, .62);
+    }
+    .hero-day-meta { text-align: right; }
+    .hero-date { font-size: 16px; font-weight: 600; color: #FFFFFF; }
+    .hero-week-stat { margin-top: 2px; font-size: 13px; color: rgba(255, 255, 255, .72); }
+    .hero-week-stat strong { color: var(--brand); font-weight: 700; }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: var(--r-pill);
+      background: rgba(255, 255, 255, .18);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--r-pill);
+      background: var(--brand);
+      transition: width 220ms ease-out;
+    }
+
+    .day-strip {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .day-pill {
+      position: relative;
+      min-height: 58px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, .10);
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      transition: transform 120ms ease-out, background 140ms ease-out;
+    }
+    .day-pill:active:not(:disabled) { transform: scale(.94); }
+    .day-pill:disabled {
+      background: rgba(255, 255, 255, .04);
+      color: rgba(255, 255, 255, .28);
+      cursor: default;
+    }
+    .day-pill .dow { font-size: 11px; font-weight: 500; opacity: .78; }
+    .day-pill .dnum { font-size: 15px; font-weight: 700; line-height: 1.1; }
+    .day-pill.sat:not(.selected):not(:disabled) .dow,
+    .day-pill.sat:not(.selected):not(:disabled) .dnum { color: #7CC0FF; opacity: 1; }
+    .day-pill.sun:not(.selected):not(:disabled) .dow,
+    .day-pill.sun:not(.selected):not(:disabled) .dnum { color: #FF8A8A; opacity: 1; }
+    .day-pill .dot { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+    .day-pill.has-done .dot { background: var(--brand); }
+    .day-pill.all-done .dot { width: 12px; border-radius: var(--r-pill); background: var(--brand); }
+    .day-pill.selected { background: #FFFFFF; color: #111214; }
+    .day-pill.selected .dow { opacity: .72; }
+    .day-pill.selected.has-done .dot,
+    .day-pill.selected.all-done .dot { background: #111214; }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 4px 10px;
+    }
+    .sec-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--fill-strong);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      flex: none;
+    }
+    .sec-title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+    .sec-meta { font-size: 13px; color: var(--quiet); font-weight: 500; }
+    .sec-action {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: var(--r-pill);
+      background: var(--fill-strong);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: transform 120ms ease-out, background 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    .sec-action:active { transform: scale(.96); background: var(--fill-strong); }
+    .sec-action.is-done {
+      background: var(--done);
+      color: var(--on-done);
+      font-weight: 700;
+    }
+
+    .list-card {
+      background: var(--card);
+      border-radius: var(--r-card);
+      padding: 6px 12px;
+      margin-bottom: 16px;
+    }
+    .ex-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 4px;
+      min-height: 64px;
+    }
+    .ex-toggle {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 48px;
+      text-align: left;
+      padding: 4px 2px;
+      border-radius: 12px;
+      transition: transform 120ms ease-out;
+    }
+    .ex-toggle:active { transform: scale(.98); }
+    .chk-box svg.chk-svg { width: 16px; height: 16px; stroke-width: 4; }
+    .chk-box svg.chk-svg path { stroke-width: 4; }
+    .chk-box {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      border: 1.5px solid var(--faint);
+      display: grid;
+      place-items: center;
+      flex: none;
+      color: transparent;
+      transition: background 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
+    }
+    .ex-row.done .chk-box {
+      background: var(--done);
+      border-color: var(--done);
+      color: var(--on-done);
+    }
+    .ex-name {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+    .ex-row.done .ex-name {
+      color: var(--quiet);
+      text-decoration: line-through;
+      text-decoration-thickness: 1.5px;
+    }
+    .row-thumb {
+      position: relative;
+      width: 78px;
+      height: 44px;
+      border-radius: 10px;
+      overflow: hidden;
+      flex: none;
+      display: block;
+      background: #1C1C1E;
+      transition: transform 120ms ease-out;
+    }
+    .row-thumb:active { transform: scale(.95); }
+    .row-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .play-badge {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(0, 0, 0, .28);
+    }
+    .play-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(17, 18, 20, .74);
+      display: grid;
+      place-items: center;
+      color: #FFFFFF;
+    }
+    .play-circle svg.glyph { width: 12px; height: 12px; margin-left: 1px; }
+
+    .today-actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .btn-primary {
+      flex: 1;
+      min-height: 50px;
+      border-radius: var(--r-pill);
+      background: var(--key);
+      color: var(--on-key);
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 18px;
+      transition: transform 120ms ease-out, opacity 120ms ease-out;
+    }
+    .btn-primary:active { transform: scale(.97); opacity: .88; }
+    .btn-all-day {
+      flex: 1;
+      width: 100%;
+      min-height: 50px;
+      border-radius: var(--r-pill);
+      background: var(--fill-strong);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 18px;
+      transition: transform 120ms ease-out, background 140ms ease-out, color 140ms ease-out;
+    }
+    .btn-all-day:active { transform: scale(.97); filter: brightness(.92); }
+    .btn-all-day.is-done {
+      background: var(--done);
+      color: var(--on-done);
+    }
+    .btn-secondary {
+      min-height: 50px;
+      border-radius: var(--r-pill);
+      background: var(--fill-strong);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 18px;
+      transition: transform 120ms ease-out, background 120ms ease-out;
+    }
+    .btn-secondary:active { transform: scale(.97); opacity: .84; }
+
+    /* Videos Tab */
+    .info-line {
+      font-size: 13px;
+      color: var(--quiet);
+      background: var(--card);
+      border-radius: var(--r-inner);
+      padding: 11px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .info-line svg.glyph { width: 17px; height: 17px; margin-top: 1px; color: var(--quiet); }
+
+    .v-cohort-block { margin-bottom: 8px; }
+    .video-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (min-width: 740px) {
+      .video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .v-card {
+      background: var(--card);
+      border-radius: var(--r-card);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .v-thumb-link {
+      position: relative;
+      display: block;
+      aspect-ratio: 16 / 9;
+      background: #14161A;
+      overflow: hidden;
+    }
+    .v-thumb-link img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .v-play-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0, 0, 0, .38), rgba(0, 0, 0, .06) 55%);
+      display: grid;
+      place-items: center;
+    }
+    .v-play-big {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(17, 18, 20, .74);
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .v-play-big svg.glyph { width: 22px; height: 22px; margin-left: 2px; }
+    .v-rep-pill {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      padding: 5px 10px;
+      border-radius: var(--r-pill);
+      background: rgba(17, 18, 20, .76);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .v-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 5px;
+    }
+    .v-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 1px;
+    }
+    .v-tag {
+      padding: 2px 8px;
+      border-radius: var(--r-pill);
+      background: var(--fill);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .v-part {
+      font-size: 12px;
+      color: var(--quiet);
+      font-weight: 500;
+    }
+    .v-title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+    .v-cue { margin: 0; font-size: 13.5px; color: var(--quiet); line-height: 1.5; flex: 1; }
+    .v-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .btn-v-check {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 15px;
+      border-radius: var(--r-pill);
+      background: var(--card);
+      box-shadow: inset 0 0 0 1.25px var(--border-strong);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: transform 120ms ease-out, background 140ms ease-out, box-shadow 140ms ease-out;
+    }
+    .btn-v-check:active { transform: scale(.96); background: var(--fill); }
+    .btn-v-check.is-done {
+      background: var(--done);
+      color: var(--on-done);
+      box-shadow: none;
+      font-weight: 700;
+    }
+
+    .safety-note {
+      margin: 4px 2px 10px;
+      font-size: 13px;
+      color: var(--quiet);
+      line-height: 1.55;
+      text-align: center;
+    }
+
+    /* Weekly Matrix Tab */
+    .month-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 4px;
+      border-radius: var(--r-pill);
+      background: var(--card);
+    }
+    .month-nav-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--text);
+      transition: transform 120ms ease-out, background 120ms ease-out;
+    }
+    .month-nav-btn:active { transform: scale(.92); background: var(--fill); }
+    .month-nav-btn svg { width: 18px; height: 18px; display: block; }
+    .month-nav-center {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .month-weeks-pill {
+      padding: 2px 8px;
+      border-radius: var(--r-pill);
+      background: var(--fill);
+      color: var(--quiet);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .week-chips {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: var(--r-pill);
+      background: var(--fill-strong);
+      margin-bottom: 14px;
+    }
+    .week-chip {
+      min-height: 36px;
+      border-radius: var(--r-pill);
+      background: transparent;
+      color: var(--quiet);
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 120ms ease-out, background 140ms ease-out, color 140ms ease-out, box-shadow 140ms ease-out;
+    }
+    .week-chip:active { transform: scale(.96); }
+    .week-chip.active {
+      background: var(--card);
+      color: var(--text);
+      font-weight: 700;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .09), 0 0 0 0.5px rgba(0, 0, 0, .04);
+    }
+    @media (prefers-color-scheme: dark) {
+      .week-chip.active {
+        background: #3A3A3C;
+        color: #FFFFFF;
+        box-shadow: none;
+      }
+    }
+    .week-range-bar {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 0 2px;
+    }
+    .week-range-title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .week-range-stat { font-size: 13px; color: var(--quiet); font-weight: 500; }
+
+    .matrix-card {
+      background: var(--card);
+      border-radius: var(--r-card);
+      padding: 12px 10px 14px;
+      margin-bottom: 14px;
+      min-width: 0;
+    }
+    .matrix-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      min-width: 0;
+    }
+    table.matrix {
+      width: 100%;
+      min-width: 460px;
+      border-collapse: separate;
+      border-spacing: 0 4px;
+    }
+    table.matrix th {
+      font-weight: 600;
+      font-size: 12px;
+      padding: 6px 2px 10px;
+      text-align: center;
+      color: var(--text);
+      vertical-align: bottom;
+    }
+    table.matrix th.col-ex {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--card);
+      text-align: left;
+      padding-left: 6px;
+      padding-right: 8px;
+      min-width: 136px;
+      width: 136px;
+      font-size: 12.5px;
+      color: var(--quiet);
+    }
+    table.matrix th .m-dow { display: block; font-size: 11px; font-weight: 500; }
+    table.matrix th .m-num { display: block; font-size: 14px; font-weight: 700; margin-top: 2px; }
+    table.matrix th.sat { color: var(--sat); }
+    table.matrix th.sun { color: var(--sun); }
+    table.matrix th.off { color: var(--disabled-fg); }
+
+    table.matrix tr.cohort-sep td {
+      padding: 14px 6px 4px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--quiet);
+      background: var(--card);
+      position: sticky;
+      left: 0;
+    }
+    table.matrix tr.cohort-sep:first-child td { padding-top: 4px; }
+    .cohort-pill-inline {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: var(--r-pill);
+      background: var(--key);
+      color: var(--on-key);
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    table.matrix td.cell-ex {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: var(--card);
+      padding: 4px 8px 4px 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.25;
+      min-width: 136px;
+      width: 136px;
+    }
+    table.matrix tr.group-gap td { padding-top: 10px; }
+    table.matrix td.cell-chk { padding: 2px 3px; text-align: center; }
+    .m-btn {
+      width: 100%;
+      min-width: 40px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--fill);
+      display: grid;
+      place-items: center;
+      color: transparent;
+      transition: transform 110ms ease-out, background 130ms ease-out, color 130ms ease-out;
+    }
+    .m-btn:active:not(:disabled) { transform: scale(.92); }
+    .m-btn.checked { background: var(--done); color: var(--on-done); }
+    .m-btn:disabled { background: var(--disabled-bg); cursor: default; }
+    .m-btn svg.glyph { width: 18px; height: 18px; stroke-width: 4; }
+    .m-btn svg.glyph path { stroke-width: 4; }
+
+    .overview-grid {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .ov-col {
+      background: var(--fill);
+      border-radius: 14px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .ov-wk { font-size: 12px; color: var(--quiet); font-weight: 600; }
+    .ov-val { margin-top: 3px; font-size: 16px; font-weight: 700; }
+    .ov-val.goal-hit { color: var(--green); }
+    .ov-bar {
+      height: 4px;
+      border-radius: var(--r-pill);
+      background: var(--fill-strong);
+      margin-top: 7px;
+      overflow: hidden;
+    }
+    .ov-bar > span {
+      display: block;
+      height: 100%;
+      background: var(--brand);
+      border-radius: var(--r-pill);
+    }
+
+    .note-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .note-title { margin: 0; font-size: 16px; font-weight: 700; }
+    .note-saved {
+      font-size: 12px;
+      color: var(--quiet);
+      opacity: 0;
+      transition: opacity 180ms ease-out;
+    }
+    .note-saved.show { opacity: 1; }
+    .note-area {
+      width: 100%;
+      min-height: 120px;
+      resize: vertical;
+      border: 0;
+      border-radius: var(--r-inner);
+      background: var(--fill);
+      padding: 14px;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--text);
+    }
+    .note-area::placeholder { color: var(--faint); }
+
+    .report-preview {
+      width: 100%;
+      min-height: 170px;
+      resize: vertical;
+      border: 0;
+      background: var(--fill);
+      border-radius: var(--r-inner);
+      padding: 14px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text);
+      margin: 12px 0;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--quiet);
+      margin-bottom: 6px;
+    }
+    .text-input {
+      width: 100%;
+      min-height: 46px;
+      border: 0;
+      border-radius: var(--r-inner);
+      background: var(--fill);
+      padding: 12px 14px;
+      font-size: 14.5px;
+      color: var(--text);
+    }
+    .text-input::placeholder { color: var(--faint); }
+
+    .field-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .field-row-head .field-label { margin-bottom: 0; }
+    .auto-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--quiet);
+    }
+    .auto-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--brand);
+      display: inline-block;
+    }
+    .auto-reset-btn {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      padding: 4px 2px;
+    }
+    .field-gap { margin-top: 12px; }
+    .field-help {
+      margin: 5px 0 0;
+      font-size: 12px;
+      color: var(--quiet);
+      line-height: 1.45;
+    }
+    .benefit-card {
+      background: #1C1C1E;
+      color: #FFFFFF;
+      border-radius: var(--r-card);
+      padding: 20px;
+      margin-bottom: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      .benefit-card { background: var(--card); }
+    }
+    .benefit-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: var(--r-pill);
+      background: var(--brand);
+      color: #111214;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .benefit-big { font-size: 22px; font-weight: 700; letter-spacing: -0.025em; margin: 0 0 6px; color: #FFFFFF; }
+    .benefit-sub { margin: 0; font-size: 13.5px; color: rgba(255, 255, 255, .74); line-height: 1.5; }
+
+    .link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 56px;
+      padding: 12px 16px;
+      background: var(--card);
+      border-radius: var(--r-card);
+      margin-bottom: 10px;
+      transition: transform 120ms ease-out;
+    }
+    .link-row:active { transform: scale(.98); }
+    .link-row-main { min-width: 0; }
+    .link-row-title { font-size: 15px; font-weight: 600; }
+    .link-row-sub { font-size: 12.5px; color: var(--quiet); margin-top: 2px; }
+
+    .guide-text p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.65; color: var(--text); }
+    .guide-text p:last-child { margin-bottom: 0; }
+    .guide-quote { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 10px; }
+
+    .danger-btn {
+      width: 100%;
+      min-height: 48px;
+      border-radius: var(--r-card);
+      background: var(--card);
+      color: var(--danger);
+      font-size: 14.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 10px;
+      transition: transform 120ms ease-out;
+    }
+    .danger-btn:active { transform: scale(.98); }
+
+    .tabbar-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      padding: 0 16px;
+      pointer-events: none;
+      z-index: 40;
+    }
+    .tabbar {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 420px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      padding: 6px;
+      border-radius: var(--r-pill);
+      background: var(--nav-bg);
+      backdrop-filter: saturate(180%) blur(22px);
+      -webkit-backdrop-filter: saturate(180%) blur(22px);
+      box-shadow: var(--nav-shadow);
+    }
+    .tab-btn {
+      position: relative;
+      min-height: 52px;
+      border-radius: var(--r-pill);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--nav-inactive);
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: transform 120ms ease-out, background 140ms ease-out, color 140ms ease-out;
+    }
+    .tab-btn svg.glyph { width: 20px; height: 20px; }
+    .tab-btn:active { transform: scale(.94); }
+    .tab-btn.active {
+      background: var(--nav-active-bg);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .42);
+      z-index: 80;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    }
+    .sheet {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border-radius: 26px;
+      padding: 22px 20px 18px;
+      box-shadow: var(--sheet-shadow);
+    }
+    .sheet h3 { margin: 0 0 8px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .sheet p { margin: 0 0 18px; font-size: 14.5px; color: var(--quiet); line-height: 1.5; }
+    .sheet-actions { display: flex; gap: 8px; }
+    .sheet-actions button {
+      flex: 1;
+      min-height: 48px;
+      border-radius: var(--r-pill);
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .sheet-cancel { background: var(--fill); color: var(--text); }
+    .sheet-danger { background: var(--danger); color: #FFFFFF; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(10px);
+      background: #111214;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: var(--r-pill);
+      font-size: 13.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease-out, transform 180ms ease-out;
+      z-index: 90;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
+    }
+    @media (prefers-color-scheme: dark) {
+      .toast { background: #F5F5F7; color: #111214; }
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <!-- Inline icon sprite (the Pickle mini-app host injects these at runtime; a plain web page needs its own) -->
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+    <symbol id="glyph-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M4.7 4.7l1.7 1.7M17.6 17.6l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.7 19.3l1.7-1.7M17.6 6.4l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="glyph-play" viewBox="0 0 24 24"><path d="M8 5.4v13.2a.6.6 0 0 0 .92.51l10.2-6.6a.6.6 0 0 0 0-1.02L8.92 4.89A.6.6 0 0 0 8 5.4z" fill="currentColor"/></symbol>
+    <symbol id="glyph-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="6.6" height="6.6" rx="1.7"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="1.7"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="1.7"/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="1.7"/></g></symbol>
+    <symbol id="glyph-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.4c2.7-.8 5.4-.8 8 .8 2.6-1.6 5.3-1.6 8-.8v12.8c-2.7-.8-5.4-.8-8 .8-2.6-1.6-5.3-1.6-8-.8z"/><path d="M12 6.2v12.8"/></g></symbol>
+    <symbol id="glyph-chevron-left" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="glyph-chevron-right" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="glyph-check-circle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M8.2 12.3l2.7 2.7 4.9-5.4"/></g></symbol>
+    <symbol id="glyph-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11.2v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="7.9" r="1.05" fill="currentColor"/></symbol>
+    <symbol id="glyph-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.6"/><path d="M8 7.3l4-3.7 4 3.7"/><path d="M8 10.5H6.2v9h11.6v-9H16"/></g></symbol>
+  </svg>
+  <main class="shell">
+    <!-- ==================== TAB 1: 오늘 ==================== -->
+    <section id="tab-today" data-panel="today">
+      <header class="page-head">
+        <div class="page-head-main">
+          <h1 class="page-title">모닝 모빌리티</h1>
+          <p class="page-sub" id="todaySub">3기 · Routine 03 · 1월 0일 실천</p>
+        </div>
+        <div class="dd-wrap" data-dd-kind="cohort" data-dd-all="false">
+          <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="기수 선택">
+            <span class="dd-label">3기</span>
+            <svg class="dd-chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="dd-menu" role="listbox" aria-label="기수 선택" hidden></div>
+        </div>
+      </header>
+
+
+      <div class="hero">
+        <div class="hero-top">
+          <div class="week-nav">
+            <button type="button" class="week-nav-btn" id="heroPrevWeek" aria-label="이전 주차">
+              <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-left"></use></svg>
+            </button>
+            <span class="week-nav-label" id="heroWeekLabel">1주차 · 1/1–1/3</span>
+            <button type="button" class="week-nav-btn" id="heroNextWeek" aria-label="다음 주차">
+              <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+            </button>
+          </div>
+          <span class="hero-goal">주 4회 · 15분</span>
+        </div>
+
+        <div class="hero-main">
+          <div class="hero-score">
+            <span class="hero-num" id="heroDoneNum">0</span>
+            <span class="hero-unit">/ 8</span>
+          </div>
+          <div class="hero-day-meta">
+            <div class="hero-date" id="heroDateText">1월 1일 (금)</div>
+            <div class="hero-week-stat">이번 주 <strong id="heroWeekDays">0/4일</strong> 실천</div>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="heroProgressFill"></div>
+        </div>
+
+        <div class="day-strip" id="dayStrip"></div>
+      </div>
+
+      <div class="sec-head">
+        <div class="sec-title-wrap">
+          <span class="sec-num">01</span>
+          <h2 class="sec-title">상체 모빌리티</h2>
+          <span class="sec-meta" id="upperCount">0/4</span>
+        </div>
+        <button type="button" class="sec-action" id="toggleUpperAll">상체 완료</button>
+      </div>
+
+      <div class="list-card">
+        <div class="ex-row" data-cohort="1" data-ex-row="1:r1_ex1">
+          <button type="button" class="ex-toggle" data-toggle-cohort="1" data-toggle-ex="r1_ex1" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">어깨 내회전 · 외회전</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/DDV-0I43hNs" aria-label="어깨 내회전 · 외회전 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex1.jpg" alt="어깨 내회전 · 외회전" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="1" data-ex-row="1:r1_ex2">
+          <button type="button" class="ex-toggle" data-toggle-cohort="1" data-toggle-ex="r1_ex2" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">몸통 회전</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/dFe5eC5s8CM" aria-label="몸통 회전 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex2.jpg" alt="몸통 회전" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="1" data-ex-row="1:r1_ex3">
+          <button type="button" class="ex-toggle" data-toggle-cohort="1" data-toggle-ex="r1_ex3" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">날개뼈 CARs</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/sMNi8ILftXQ" aria-label="날개뼈 CARs 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex3.jpg" alt="날개뼈 CARs" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="1" data-ex-row="1:r1_ex4">
+          <button type="button" class="ex-toggle" data-toggle-cohort="1" data-toggle-ex="r1_ex4" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">어깨 CARs</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/La8ztEg3MbU" aria-label="어깨 CARs 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex4.jpg" alt="어깨 CARs" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="2" data-ex-row="2:r2_ex1">
+          <button type="button" class="ex-toggle" data-toggle-cohort="2" data-toggle-ex="r2_ex1" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">척추 신전</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/NHuZBh23W2o" aria-label="척추 신전 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex1.jpg" alt="척추 신전" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="2" data-ex-row="2:r2_ex2">
+          <button type="button" class="ex-toggle" data-toggle-cohort="2" data-toggle-ex="r2_ex2" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">전거근</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/40jzhn6wfT8" aria-label="전거근 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex2.jpg" alt="전거근" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="2" data-ex-row="2:r2_ex3">
+          <button type="button" class="ex-toggle" data-toggle-cohort="2" data-toggle-ex="r2_ex3" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">양팔 어깨 CARs</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/JF70RwAYLFI" aria-label="양팔 어깨 CARs 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex3.jpg" alt="양팔 어깨 CARs" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="2" data-ex-row="2:r2_ex4">
+          <button type="button" class="ex-toggle" data-toggle-cohort="2" data-toggle-ex="r2_ex4" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">손목 들기</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/bLUOSC37zyk" aria-label="손목 들기 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex4.jpg" alt="손목 들기" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="3" data-ex-row="3:ex1">
+          <button type="button" class="ex-toggle" data-toggle-cohort="3" data-toggle-ex="ex1" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">흉추 굴곡,신전</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/sxZjiJrQY28" aria-label="흉추 굴곡,신전 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex1_thoracic.jpg" alt="흉추 굴곡,신전" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="3" data-ex-row="3:ex2">
+          <button type="button" class="ex-toggle" data-toggle-cohort="3" data-toggle-ex="ex2" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">요추 굴곡,신전</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/n7PO3h_W8aI" aria-label="요추 굴곡,신전 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex2_lumbar.jpg" alt="요추 굴곡,신전" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="3" data-ex-row="3:ex3">
+          <button type="button" class="ex-toggle" data-toggle-cohort="3" data-toggle-ex="ex3" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">척추 굴곡,신전</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/E9p0K-AWsSI" aria-label="척추 굴곡,신전 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex3_spine.jpg" alt="척추 굴곡,신전" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="3" data-ex-row="3:ex4">
+          <button type="button" class="ex-toggle" data-toggle-cohort="3" data-toggle-ex="ex4" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">척추 굴곡,신전 (회전)</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/DWJHF8Az-kU" aria-label="척추 굴곡,신전 (회전) 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex4_spine_rot.jpg" alt="척추 굴곡,신전 (회전)" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+      </div>
+
+      <div class="sec-head">
+        <div class="sec-title-wrap">
+          <span class="sec-num">02</span>
+          <h2 class="sec-title">하체 모빌리티</h2>
+          <span class="sec-meta" id="lowerCount">0/4</span>
+        </div>
+        <button type="button" class="sec-action" id="toggleLowerAll">하체 완료</button>
+      </div>
+
+      <div class="list-card">
+        <div class="ex-row" data-cohort="1" data-ex-row="1:r1_ex5">
+          <button type="button" class="ex-toggle" data-toggle-cohort="1" data-toggle-ex="r1_ex5" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">골반 시상면 움직임</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/rDsb2kiLQ2s" aria-label="골반 시상면 움직임 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex5.jpg" alt="골반 시상면 움직임" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="1" data-ex-row="1:r1_ex6">
+          <button type="button" class="ex-toggle" data-toggle-cohort="1" data-toggle-ex="r1_ex6" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">골반 관상면 움직임</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/LGRY42AzxD8" aria-label="골반 관상면 움직임 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex6.jpg" alt="골반 관상면 움직임" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="1" data-ex-row="1:r1_ex7">
+          <button type="button" class="ex-toggle" data-toggle-cohort="1" data-toggle-ex="r1_ex7" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">골반 횡단면 움직임</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/bWbBJ6OPlgM" aria-label="골반 횡단면 움직임 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex7.jpg" alt="골반 횡단면 움직임" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="1" data-ex-row="1:r1_ex8">
+          <button type="button" class="ex-toggle" data-toggle-cohort="1" data-toggle-ex="r1_ex8" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">고관절 내회전 · 외회전</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/IYDeQpzLStM" aria-label="고관절 내회전 · 외회전 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex8.jpg" alt="고관절 내회전 · 외회전" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="2" data-ex-row="2:r2_ex5">
+          <button type="button" class="ex-toggle" data-toggle-cohort="2" data-toggle-ex="r2_ex5" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">골반 시계</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/UslTFJsxTBg" aria-label="골반 시계 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex5.jpg" alt="골반 시계" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="2" data-ex-row="2:r2_ex6">
+          <button type="button" class="ex-toggle" data-toggle-cohort="2" data-toggle-ex="r2_ex6" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">고관절 내회전</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/mGo313SJgBk" aria-label="고관절 내회전 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex6.jpg" alt="고관절 내회전" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="2" data-ex-row="2:r2_ex7">
+          <button type="button" class="ex-toggle" data-toggle-cohort="2" data-toggle-ex="r2_ex7" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">고관절 내회전 (굴곡, 신전)</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/NASJq1nJ23k" aria-label="고관절 내회전 (굴곡, 신전) 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex7.jpg" alt="고관절 내회전 (굴곡, 신전)" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="2" data-ex-row="2:r2_ex8">
+          <button type="button" class="ex-toggle" data-toggle-cohort="2" data-toggle-ex="r2_ex8" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">고관절 CARs</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/wt-MJ8c_cPs" aria-label="고관절 CARs 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex8.jpg" alt="고관절 CARs" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="3" data-ex-row="3:ex5">
+          <button type="button" class="ex-toggle" data-toggle-cohort="3" data-toggle-ex="ex5" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">둔근 스트레칭</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/9IN6gv0WbmQ" aria-label="둔근 스트레칭 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex5_glute.jpg" alt="둔근 스트레칭" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="3" data-ex-row="3:ex6">
+          <button type="button" class="ex-toggle" data-toggle-cohort="3" data-toggle-ex="ex6" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">고관절 내,외회전</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/fRFw4b9pg8s" aria-label="고관절 내,외회전 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex6_hip_ir_er.jpg" alt="고관절 내,외회전" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="3" data-ex-row="3:ex7">
+          <button type="button" class="ex-toggle" data-toggle-cohort="3" data-toggle-ex="ex7" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">90/90 고관절 회전</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/Phb4UlR4WgA" aria-label="90/90 고관절 회전 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex7_9090.jpg" alt="90/90 고관절 회전" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+        <div class="ex-row" data-cohort="3" data-ex-row="3:ex8">
+          <button type="button" class="ex-toggle" data-toggle-cohort="3" data-toggle-ex="ex8" aria-pressed="false">
+            <span class="chk-box"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></span>
+            <span class="ex-name">고관절 외회전 (굴곡)</span>
+          </button>
+          <a class="row-thumb" href="https://youtu.be/YinYodkCFbI" aria-label="고관절 외회전 (굴곡) 영상 보기" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex8_hip_er_flex.jpg" alt="고관절 외회전 (굴곡)" />
+            <span class="play-badge"><span class="play-circle"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+          </a>
+        </div>
+      </div>
+
+      <div class="today-actions">
+        <button type="button" class="btn-all-day" id="btnAllDay">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-check-circle"></use></svg>
+          <span id="btnAllDayLabel">오늘 루틴 모두 체크</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 영상 ==================== -->
+    <section id="tab-videos" data-panel="videos" hidden>
+      <header class="page-head">
+        <div class="page-head-main">
+          <h1 class="page-title">동작 영상</h1>
+        </div>
+        <div class="dd-wrap" data-dd-kind="cohort" data-dd-all="false">
+          <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="영상 기수 선택">
+            <span class="dd-label">3기</span>
+            <svg class="dd-chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="dd-menu" role="listbox" aria-label="영상 기수 선택" hidden></div>
+        </div>
+      </header>
+
+      <div class="info-line">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-info"></use></svg>
+        <span>썸네일이나 영상 보기를 누르면 유튜브에서 바로 열려요. 보고 나서 바로 체크할 수 있어요.</span>
+      </div>
+
+      <div class="v-cohort-block" data-v-block="1">
+        <div class="sec-head">
+          <div class="sec-title-wrap">
+            <span class="sec-num">01</span>
+            <h2 class="sec-title">1기 · Routine 01 · 상체</h2>
+          </div>
+        </div>
+        <div class="video-grid">
+        <article class="v-card" data-v-cohort="1">
+          <a class="v-thumb-link" href="https://youtu.be/DDV-0I43hNs" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex1.jpg" alt="어깨 내회전 · 외회전" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">10회 × 3세트</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">1기</span><span class="v-part">상체</span></div>
+            <h3 class="v-title">어깨 내회전 · 외회전</h3>
+            <p class="v-cue">팔의 높이를 유지하고, 어깨 관절에서 안팎으로 회전하는 감각에 집중해 보세요.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="1" data-toggle-ex="r1_ex1" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="1">
+          <a class="v-thumb-link" href="https://youtu.be/dFe5eC5s8CM" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex2.jpg" alt="몸통 회전" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">양쪽 10회</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">1기</span><span class="v-part">상체</span></div>
+            <h3 class="v-title">몸통 회전</h3>
+            <p class="v-cue">골반은 최대한 정면을 유지하고, 가슴과 등에서 좌우 회전을 만들어 보세요.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="1" data-toggle-ex="r1_ex2" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="1">
+          <a class="v-thumb-link" href="https://youtu.be/sMNi8ILftXQ" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex3.jpg" alt="날개뼈 CARs" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">포지션 별 각 10회</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">1기</span><span class="v-part">상체</span></div>
+            <h3 class="v-title">날개뼈 CARs</h3>
+            <p class="v-cue">날개뼈를 전인·거상·후인·하강 방향으로 부드럽게 연결하며 움직여 보세요.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="1" data-toggle-ex="r1_ex3" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="1">
+          <a class="v-thumb-link" href="https://youtu.be/La8ztEg3MbU" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex4.jpg" alt="어깨 CARs" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">양쪽 10회</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">1기</span><span class="v-part">상체</span></div>
+            <h3 class="v-title">어깨 CARs</h3>
+            <p class="v-cue">몸통의 움직임을 최소화하고, 어깨 관절에서 스스로 조절할 수 있는 가장 큰 원을 그려보세요.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="1" data-toggle-ex="r1_ex4" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        </div>
+        <div class="sec-head">
+          <div class="sec-title-wrap">
+            <span class="sec-num">01</span>
+            <h2 class="sec-title">1기 · Routine 01 · 하체</h2>
+          </div>
+        </div>
+        <div class="video-grid">
+        <article class="v-card" data-v-cohort="1">
+          <a class="v-thumb-link" href="https://youtu.be/rDsb2kiLQ2s" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex5.jpg" alt="골반 시상면 움직임" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">10회 × 3세트</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">1기</span><span class="v-part">하체</span></div>
+            <h3 class="v-title">골반 시상면 움직임</h3>
+            <p class="v-cue">허리만 과하게 꺾기보다 골반의 움직임에 집중해 보세요.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="1" data-toggle-ex="r1_ex5" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="1">
+          <a class="v-thumb-link" href="https://youtu.be/LGRY42AzxD8" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex6.jpg" alt="골반 관상면 움직임" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">10회 × 3세트</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">1기</span><span class="v-part">하체</span></div>
+            <h3 class="v-title">골반 관상면 움직임</h3>
+            <p class="v-cue">골반의 한쪽이 올라가고 반대쪽이 내려가는 움직임에 집중해 보세요.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="1" data-toggle-ex="r1_ex6" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="1">
+          <a class="v-thumb-link" href="https://youtu.be/bWbBJ6OPlgM" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex7.jpg" alt="골반 횡단면 움직임" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">10회 × 3세트</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">1기</span><span class="v-part">하체</span></div>
+            <h3 class="v-title">골반 횡단면 움직임</h3>
+            <p class="v-cue">상체의 회전을 최소화하고, 골반 한쪽은 앞으로, 반대쪽은 뒤로 슬라이딩하듯 움직여 보세요.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="1" data-toggle-ex="r1_ex7" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="1">
+          <a class="v-thumb-link" href="https://youtu.be/IYDeQpzLStM" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r1_ex8.jpg" alt="고관절 내회전 · 외회전" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">10회 × 3세트</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">1기</span><span class="v-part">하체</span></div>
+            <h3 class="v-title">고관절 내회전 · 외회전</h3>
+            <p class="v-cue">골반과 허리의 불필요한 움직임은 최소화하고, 허벅지뼈가 고관절 안에서 회전하는 감각에 집중해 보세요.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="1" data-toggle-ex="r1_ex8" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        </div>
+      </div>
+      <div class="v-cohort-block" data-v-block="2">
+        <div class="sec-head">
+          <div class="sec-title-wrap">
+            <span class="sec-num">02</span>
+            <h2 class="sec-title">2기 · Routine 02 · 상체</h2>
+          </div>
+        </div>
+        <div class="video-grid">
+        <article class="v-card" data-v-cohort="2">
+          <a class="v-thumb-link" href="https://youtu.be/NHuZBh23W2o" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex1.jpg" alt="척추 신전" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">10회 × 3세트</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">2기</span><span class="v-part">상체</span></div>
+            <h3 class="v-title">척추 신전</h3>
+            <p class="v-cue">손으로 새끼발날을 잡아 몸통 쪽으로 당기며, 가슴을 천장 방향으로 열어주세요.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="2" data-toggle-ex="r2_ex1" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="2">
+          <a class="v-thumb-link" href="https://youtu.be/40jzhn6wfT8" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex2.jpg" alt="전거근" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">10회 × 3세트</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">2기</span><span class="v-part">상체</span></div>
+            <h3 class="v-title">전거근</h3>
+            <p class="v-cue">팔꿈치를 접은 채 윗팔을 외회전하고, 주먹으로 가상의 벽을 밀어내며 고관절을 접었다 펴주세요.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="2" data-toggle-ex="r2_ex2" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="2">
+          <a class="v-thumb-link" href="https://youtu.be/JF70RwAYLFI" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex3.jpg" alt="양팔 어깨 CARs" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">양팔 위치 바꿔 각 5회</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">2기</span><span class="v-part">상체</span></div>
+            <h3 class="v-title">양팔 어깨 CARs</h3>
+            <p class="v-cue">양팔을 교차하여 위에 있는 팔은 아래 방향으로 저항을 주고, 아래에 있는 팔은 그 저항을 이겨내며 올라갑니다.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="2" data-toggle-ex="r2_ex3" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="2">
+          <a class="v-thumb-link" href="https://youtu.be/bLUOSC37zyk" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex4.jpg" alt="손목 들기" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">동서남북 각 10회 + 홀딩 10초 5회</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">2기</span><span class="v-part">상체</span></div>
+            <h3 class="v-title">손목 들기</h3>
+            <p class="v-cue">마지막은 들어올린 채로 10초간 유지해줍니다.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="2" data-toggle-ex="r2_ex4" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        </div>
+        <div class="sec-head">
+          <div class="sec-title-wrap">
+            <span class="sec-num">02</span>
+            <h2 class="sec-title">2기 · Routine 02 · 하체</h2>
+          </div>
+        </div>
+        <div class="video-grid">
+        <article class="v-card" data-v-cohort="2">
+          <a class="v-thumb-link" href="https://youtu.be/UslTFJsxTBg" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex5.jpg" alt="골반 시계" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">시계·반시계 각각 10회</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">2기</span><span class="v-part">하체</span></div>
+            <h3 class="v-title">골반 시계</h3>
+            <p class="v-cue">골반으로 시계 방향과 반시계 방향의 원을 그리며 골반이 모든 방향으로 움직이는 과정에 집중해 봅니다.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="2" data-toggle-ex="r2_ex5" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="2">
+          <a class="v-thumb-link" href="https://youtu.be/mGo313SJgBk" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex6.jpg" alt="고관절 내회전" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">5회</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">2기</span><span class="v-part">하체</span></div>
+            <h3 class="v-title">고관절 내회전</h3>
+            <p class="v-cue">윗다리는 아래로 누르며 아랫다리는 누르는 저항에 맞서 허벅지뼈를 밖으로 회전시키며 밀어냅니다 (10초).</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="2" data-toggle-ex="r2_ex6" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="2">
+          <a class="v-thumb-link" href="https://youtu.be/NASJq1nJ23k" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex7.jpg" alt="고관절 내회전 (굴곡, 신전)" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">10회</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">2기</span><span class="v-part">하체</span></div>
+            <h3 class="v-title">고관절 내회전 (굴곡, 신전)</h3>
+            <p class="v-cue">허벅지를 안으로 회전하여 발목이 천장 방향을 향하도록 유지하며 다리를 접었다 뒤로 뻗어봅니다.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="2" data-toggle-ex="r2_ex7" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="2">
+          <a class="v-thumb-link" href="https://youtu.be/wt-MJ8c_cPs" target="_blank" rel="noopener noreferrer">
+            <img src="assets/r2_ex8.jpg" alt="고관절 CARs" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">5회</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">2기</span><span class="v-part">하체</span></div>
+            <h3 class="v-title">고관절 CARs</h3>
+            <p class="v-cue">무릎을 바깥으로 열고 허벅지를 안으로 돌리며 뒤로 뻗은 후, 다시 밖으로 돌리며 시작 자세로 돌아옵니다.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="2" data-toggle-ex="r2_ex8" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        </div>
+      </div>
+      <div class="v-cohort-block" data-v-block="3">
+        <div class="sec-head">
+          <div class="sec-title-wrap">
+            <span class="sec-num">03</span>
+            <h2 class="sec-title">3기 · Routine 03 · 상체</h2>
+          </div>
+        </div>
+        <div class="video-grid">
+        <article class="v-card" data-v-cohort="3">
+          <a class="v-thumb-link" href="https://youtu.be/sxZjiJrQY28" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex1_thoracic.jpg" alt="흉추 굴곡,신전" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">포지션 별 각 15회</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">3기</span><span class="v-part">상체</span></div>
+            <h3 class="v-title">흉추 굴곡,신전</h3>
+            <p class="v-cue">쇄골 사이를 넓게 펼치면서 가슴을 앞으로 길게 들어 올렸다가 등을 둥글게 말아봅니다 (팔꿈치를 바닥에 댄 자세).</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="3" data-toggle-ex="ex1" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="3">
+          <a class="v-thumb-link" href="https://youtu.be/n7PO3h_W8aI" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex2_lumbar.jpg" alt="요추 굴곡,신전" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">10회 × 3세트</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">3기</span><span class="v-part">상체</span></div>
+            <h3 class="v-title">요추 굴곡,신전</h3>
+            <p class="v-cue">양쪽 엉덩이뼈가 서로 가까워지는 듯 골반을 배꼽 방향으로 말아봅니다.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="3" data-toggle-ex="ex2" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="3">
+          <a class="v-thumb-link" href="https://youtu.be/E9p0K-AWsSI" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex3_spine.jpg" alt="척추 굴곡,신전" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">10회 × 3세트</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">3기</span><span class="v-part">상체</span></div>
+            <h3 class="v-title">척추 굴곡,신전</h3>
+            <p class="v-cue">허리부터 윗등까지 척추 분절을 하나씩 연결하며 등을 말아봅니다.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="3" data-toggle-ex="ex3" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="3">
+          <a class="v-thumb-link" href="https://youtu.be/DWJHF8Az-kU" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex4_spine_rot.jpg" alt="척추 굴곡,신전 (회전)" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">양쪽 10회</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">3기</span><span class="v-part">상체</span></div>
+            <h3 class="v-title">척추 굴곡,신전 (회전)</h3>
+            <p class="v-cue">손으로 바닥을 당겨내며, 척추 분절을 하나씩 움직여 봅니다.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="3" data-toggle-ex="ex4" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        </div>
+        <div class="sec-head">
+          <div class="sec-title-wrap">
+            <span class="sec-num">03</span>
+            <h2 class="sec-title">3기 · Routine 03 · 하체</h2>
+          </div>
+        </div>
+        <div class="video-grid">
+        <article class="v-card" data-v-cohort="3">
+          <a class="v-thumb-link" href="https://youtu.be/9IN6gv0WbmQ" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex5_glute.jpg" alt="둔근 스트레칭" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">양쪽 10회</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">3기</span><span class="v-part">하체</span></div>
+            <h3 class="v-title">둔근 스트레칭</h3>
+            <p class="v-cue">Figure-4 자세에서 엉덩이가 늘어나는 방향으로 몸을 옆으로 밀어 스트레칭합니다.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="3" data-toggle-ex="ex5" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="3">
+          <a class="v-thumb-link" href="https://youtu.be/fRFw4b9pg8s" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex6_hip_ir_er.jpg" alt="고관절 내,외회전" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">양쪽 10회</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">3기</span><span class="v-part">하체</span></div>
+            <h3 class="v-title">고관절 내,외회전</h3>
+            <p class="v-cue">골반과 허리의 불필요한 움직임은 최소화하고, 허벅지뼈가 고관절 안에서 회전하는 감각에 집중합니다.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="3" data-toggle-ex="ex6" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="3">
+          <a class="v-thumb-link" href="https://youtu.be/Phb4UlR4WgA" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex7_9090.jpg" alt="90/90 고관절 회전" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">양쪽 10회 · 쉬운 버전 포함</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">3기</span><span class="v-part">하체</span></div>
+            <h3 class="v-title">90/90 고관절 회전</h3>
+            <p class="v-cue">골반과 허리의 불필요한 움직임은 최소화하고, 고관절이 충분한 회전 범위를 확보한 후 몸통 회전을 진행합니다.</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="3" data-toggle-ex="ex7" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        <article class="v-card" data-v-cohort="3">
+          <a class="v-thumb-link" href="https://youtu.be/YinYodkCFbI" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ex8_hip_er_flex.jpg" alt="고관절 외회전 (굴곡)" />
+            <span class="v-play-overlay"><span class="v-play-big"><svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg></span></span>
+            <span class="v-rep-pill">양쪽 10회</span>
+          </a>
+          <div class="v-body">
+            <div class="v-meta-row"><span class="v-tag">3기</span><span class="v-part">하체</span></div>
+            <h3 class="v-title">고관절 외회전 (굴곡)</h3>
+            <p class="v-cue">그 힘을 유지하면서 몸통을 앞으로 기울였다가 (10초) 천천히 다시 세워주세요 (10초).</p>
+            <div class="v-actions">
+              <button type="button" class="btn-v-check" data-toggle-cohort="3" data-toggle-ex="ex8" aria-pressed="false">체크</button>
+            </div>
+          </div>
+        </article>
+        </div>
+      </div>
+
+      <p class="safety-note">매번 같은 동작을 반복하면서 움직임의 느낌, 편안함, 조절 능력이 어떻게 달라지는지 관찰해 보세요. 통증이 발생한다면 무리해서 진행하지 마세요.</p>
+    </section>
+
+    <!-- ==================== TAB 3: 체크표 ==================== -->
+    <section id="tab-matrix" data-panel="matrix" hidden>
+      <header class="page-head">
+        <div class="page-head-main">
+          <h1 class="page-title">주간 체크표</h1>
+          <p class="page-sub" id="matrixSub">2027년 1월 1일 ~ 31일 · 5주</p>
+        </div>
+        <div class="dd-wrap" data-dd-kind="cohort" data-dd-all="false">
+          <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="체크표 기수 선택">
+            <span class="dd-label">3기</span>
+            <svg class="dd-chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="dd-menu" role="listbox" aria-label="체크표 기수 선택" hidden></div>
+        </div>
+      </header>
+
+      <div class="month-nav" aria-label="월 이동">
+        <button type="button" class="month-nav-btn" id="btnPrevMonth" aria-label="이전 달">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="month-nav-center">
+          <span id="matrixMonthTitle">2027년 1월</span>
+          <span class="month-weeks-pill" id="matrixMonthWeeks">5주</span>
+        </div>
+        <button type="button" class="month-nav-btn" id="btnNextMonth" aria-label="다음 달">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <div class="week-chips" id="weekChips"></div>
+
+      <div class="week-range-bar">
+        <span class="week-range-title" id="matrixWeekTitle">1주차 · 1/1–1/3</span>
+        <span class="week-range-stat" id="matrixWeekStat">실천 0일 · 체크 0/24</span>
+      </div>
+
+      <div class="matrix-card">
+        <div class="matrix-scroll">
+          <table class="matrix" id="matrixTable"></table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="note-head">
+          <h2 class="note-title" id="overviewTitle">3기 1월 현황</h2>
+          <span class="sec-meta" id="totalSummary">총 0일 실천</span>
+        </div>
+        <div class="overview-grid" id="overviewGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="note-head">
+          <h2 class="note-title" id="noteTitle">3기 1주차 Mobility Note</h2>
+          <span class="note-saved" id="noteSaved">저장됨</span>
+        </div>
+        <textarea class="note-area" id="noteArea" placeholder="각자의 느낌들을 자유롭게 적어보세요 (잘 움직여진 날, 어색했던 관절, 다음 주 다짐 등)"></textarea>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: 안내 ==================== -->
+    <section id="tab-guide" data-panel="guide" hidden>
+      <header class="page-head">
+        <div class="page-head-main">
+          <h1 class="page-title">챌린지 안내</h1>
+          <p class="page-sub">모닝 모빌리티 기록 · 원본 PDF</p>
+        </div>
+        <div class="dd-wrap" data-dd-kind="cohort" data-dd-all="false">
+          <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="기록 기수 선택">
+            <span class="dd-label">3기</span>
+            <svg class="dd-chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="dd-menu" role="listbox" aria-label="기록 기수 선택" hidden></div>
+        </div>
+      </header>
+
+      <div class="card">
+        <div class="note-head">
+          <h2 class="note-title">단톡방 주간 기록 문구</h2>
+          <span class="sec-meta" id="reportWeekTag">3기 · 1주차</span>
+        </div>
+
+        <div class="field-row-head">
+          <label class="field-label" for="reportCountInput">1. 이번 주 실천 횟수 · 기록</label>
+          <span class="auto-meta" id="reportCountMeta">
+            <span class="auto-dot" id="reportAutoDot" aria-hidden="true"></span>
+            <span id="reportCountStatus">체크리스트 자동 계산</span>
+            <button type="button" class="auto-reset-btn" id="btnResetCount" hidden>자동 복원</button>
+          </span>
+        </div>
+        <input class="text-input" id="reportCountInput" type="text" placeholder="예: 3회 · 직접 수정 가능" />
+        <p class="field-help" id="reportCountHint">체크리스트를 체크하면 횟수가 자동으로 들어가요. 직접 고쳐도 되고, 체크 없이 자유롭게 적을 수도 있어요.</p>
+
+        <div class="field-gap">
+          <label class="field-label" for="nextWordInput">3. 다음 주 나에게 한마디</label>
+          <input class="text-input" id="nextWordInput" type="text" placeholder="예: 아침 15분만 꾸준히 지켜보자!" />
+        </div>
+
+        <textarea class="report-preview" id="reportPreview" readonly aria-label="단톡방 주간 기록 문구"></textarea>
+        <button type="button" class="btn-primary" style="width:100%" id="btnCopyReport">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-share"></use></svg>
+          <span>문구 전체 선택하기</span>
+        </button>
+        <p class="page-sub" style="margin-top:10px; line-height:1.5;">2번(반복하면서 발견한 점)은 주간 체크표의 Mobility Note와 자동 연결돼요. 매주 일요일 저녁 8시까지 카카오톡 단톡방에 남겨 주세요.</p>
+      </div>
+
+      <div class="benefit-card">
+        <span class="benefit-tag">4주 완주 혜택</span>
+        <h2 class="benefit-big">4주 완주 특별 혜택</h2>
+        <p class="benefit-sub">펑셔널 요가 1회권 10,000원 할인<br />첫 방문 할인과 중복 적용 불가 · 완주 이후 30일 내 사용</p>
+      </div>
+
+      <a class="link-row" data-pdf-cohort="1" hidden href="https://drive.google.com/file/d/1ZegwQVq1uEM6SfXsUGlY-P_3OnF7-9zH/view" target="_blank" rel="noopener noreferrer">
+        <div class="link-row-main">
+          <div class="link-row-title">1기 원본 PDF 열기</div>
+          <div class="link-row-sub">파일명: [2기] 모닝 모빌리티_루틴1.pdf</div>
+        </div>
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+      </a>
+      <a class="link-row" data-pdf-cohort="2" hidden href="https://drive.google.com/file/d/1zHfafNKRgabQnmbQ_7Po4_FTlcF2-_ZL/view" target="_blank" rel="noopener noreferrer">
+        <div class="link-row-main">
+          <div class="link-row-title">2기 원본 PDF 열기</div>
+          <div class="link-row-sub">파일명: [2기] 모닝 모빌리티_루틴2.pdf</div>
+        </div>
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+      </a>
+      <a class="link-row" data-pdf-cohort="3" href="https://drive.google.com/file/d/1g9ETETV28bHE6dM_tmHSewzTFEPigwm0/view" target="_blank" rel="noopener noreferrer">
+        <div class="link-row-main">
+          <div class="link-row-title">3기 원본 PDF 열기</div>
+          <div class="link-row-sub">파일명: [3기] 모닝 모빌리티.pdf</div>
+        </div>
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+      </a>
+
+      <div class="card guide-text">
+        <p class="guide-quote">잘 움직이기 전에, 자주 움직이기.</p>
+        <p>모빌리티(Mobility)는 단순히 유연해지는 운동이 아니라, 관절의 움직임 범위를 스스로 만들어내고 조절할 수 있는 능력에 가깝습니다.</p>
+        <p>같은 동작을 반복하지만 매일 같은 경험을 하는 것은 아니에요. 중요한 건 한 번도 빠지지 않는 것이 아니라, 멈췄다가도 다시 돌아올 수 있는 힘을 기르는 것입니다.</p>
+        <p>주 4회, 하루 15분. 짧은 시간이지만 여러분의 일상에 작은 습관으로 자리 잡기를 바랍니다.</p>
+      </div>
+
+      <div class="card guide-text">
+        <p class="guide-quote">기록 저장 안내</p>
+        <p>체크 표시, Mobility Note, 단톡방 문구는 로그인 없이 <strong>이 기기·브라우저에 자동 저장</strong>돼요. 같은 브라우저(또는 홈 화면에 추가한 앱)로 다시 열면 그대로 이어지고, 다른 기기와는 자동으로 동기화되지 않아요.</p>
+      </div>
+
+      <button type="button" class="danger-btn" id="btnResetOpen">현재 기수 기록 초기화</button>
+    </section>
+  </main>
+
+  <nav class="tabbar-wrap" aria-label="하단 메뉴">
+    <div class="tabbar">
+      <button type="button" class="tab-btn active" data-tab="today">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-sun"></use></svg>
+        <span>오늘</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="videos">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg>
+        <span>영상</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="matrix">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-grid"></use></svg>
+        <span>체크표</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="guide">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-book"></use></svg>
+        <span>안내</span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="backdrop" id="resetSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+      <h3 id="resetTitle">3기 기록을 지울까요?</h3>
+      <p id="resetDesc">선택한 기수의 체크 표시와 Mobility Note가 모두 삭제돼요. 다른 기수 기록은 그대로 남아요.</p>
+      <div class="sheet-actions">
+        <button type="button" class="sheet-cancel" id="btnResetCancel">취소</button>
+        <button type="button" class="sheet-danger" id="btnResetConfirm">지우기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var COHORTS = [{"key": "1", "label": "1기", "full": "1기 · Routine 01", "prefix": "mm1", "exercises": [{"id": "r1_ex1", "group": "upper", "name": "어깨 내회전 · 외회전"}, {"id": "r1_ex2", "group": "upper", "name": "몸통 회전"}, {"id": "r1_ex3", "group": "upper", "name": "날개뼈 CARs"}, {"id": "r1_ex4", "group": "upper", "name": "어깨 CARs"}, {"id": "r1_ex5", "group": "lower", "name": "골반 시상면 움직임"}, {"id": "r1_ex6", "group": "lower", "name": "골반 관상면 움직임"}, {"id": "r1_ex7", "group": "lower", "name": "골반 횡단면 움직임"}, {"id": "r1_ex8", "group": "lower", "name": "고관절 내회전 · 외회전"}]}, {"key": "2", "label": "2기", "full": "2기 · Routine 02", "prefix": "mm2", "exercises": [{"id": "r2_ex1", "group": "upper", "name": "척추 신전"}, {"id": "r2_ex2", "group": "upper", "name": "전거근"}, {"id": "r2_ex3", "group": "upper", "name": "양팔 어깨 CARs"}, {"id": "r2_ex4", "group": "upper", "name": "손목 들기"}, {"id": "r2_ex5", "group": "lower", "name": "골반 시계"}, {"id": "r2_ex6", "group": "lower", "name": "고관절 내회전"}, {"id": "r2_ex7", "group": "lower", "name": "고관절 내회전 (굴곡, 신전)"}, {"id": "r2_ex8", "group": "lower", "name": "고관절 CARs"}]}, {"key": "3", "label": "3기", "full": "3기 · Routine 03", "prefix": "mm3", "exercises": [{"id": "ex1", "group": "upper", "name": "흉추 굴곡,신전"}, {"id": "ex2", "group": "upper", "name": "요추 굴곡,신전"}, {"id": "ex3", "group": "upper", "name": "척추 굴곡,신전"}, {"id": "ex4", "group": "upper", "name": "척추 굴곡,신전 (회전)"}, {"id": "ex5", "group": "lower", "name": "둔근 스트레칭"}, {"id": "ex6", "group": "lower", "name": "고관절 내,외회전"}, {"id": "ex7", "group": "lower", "name": "90/90 고관절 회전"}, {"id": "ex8", "group": "lower", "name": "고관절 외회전 (굴곡)"}]}];
+      var COHORT_MAP = {};
+      COHORTS.forEach(function (c) { COHORT_MAP[c.key] = c; });
+
+      var DOW_KO = ['월', '화', '수', '목', '금', '토', '일'];
+      var DOW_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+      function ymKey(year, month) {
+        return year + '-' + String(month).padStart(2, '0');
+      }
+
+      function buildMonthWeeks(year, month) {
+        var ym = ymKey(year, month);
+        var daysInMonth = new Date(year, month, 0).getDate();
+        var firstDow = (new Date(year, month - 1, 1).getDay() + 6) % 7; // Mon=0..Sun=6
+        var weeks = [];
+        var d = 1;
+        var num = 1;
+        while (d <= daysInMonth) {
+          var days = [];
+          var firstD = null;
+          var lastD = null;
+          for (var col = 0; col < 7; col++) {
+            if ((num === 1 && col < firstDow) || d > daysInMonth) {
+              days.push(null);
+            } else {
+              if (firstD === null) firstD = d;
+              lastD = d;
+              days.push({
+                date: ym + '-' + String(d).padStart(2, '0'),
+                m: month,
+                d: d,
+                dowIdx: col
+              });
+              d++;
+            }
+          }
+          var range = firstD === lastD
+            ? (month + '/' + firstD)
+            : (month + '/' + firstD + '–' + month + '/' + lastD);
+          weeks.push({
+            id: (year === 2027 && month === 1) ? ('w' + num) : (ym + '_w' + num),
+            num: num,
+            label: num + '주차 · ' + range,
+            short: num + '주',
+            days: days
+          });
+          num++;
+        }
+        return weeks;
+      }
+
+      function parseYearMonth(iso) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+        if (!m) return { year: 2027, month: 1 };
+        return { year: parseInt(m[1], 10), month: parseInt(m[2], 10) };
+      }
+
+      function defaultDate() {
+        var now = new Date();
+        var iso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        return iso >= '2027-01-01' ? iso : '2027-01-01';
+      }
+
+      var initialDate = sessionStorage.getItem('mm_ui_date') || defaultDate();
+      var initialYM = parseYearMonth(initialDate);
+      var currentYear = initialYM.year;
+      var currentMonth = initialYM.month;
+      var WEEKS = buildMonthWeeks(currentYear, currentMonth);
+
+      function chkKey(cKey, date, exId) { return COHORT_MAP[cKey].prefix + '_c_' + date + '_' + exId; }
+      function noteKey(cKey, weekId) { return COHORT_MAP[cKey].prefix + '_n_' + weekId; }
+      function wordKey(cKey, weekId) { return COHORT_MAP[cKey].prefix + '_m_' + weekId; }
+      function countOverrideKey(cKey, weekId) { return COHORT_MAP[cKey].prefix + '_r_' + weekId; }
+
+      // Per-device storage: everything lives in this browser's localStorage (no login, no server)
+      var KEY_RE = /^mm\d+_(?:c_\d{4}-\d{2}-\d{2}_[a-z0-9_]+|n_(?:\d{4}-\d{2}_)?w\d+|m_(?:\d{4}-\d{2}_)?w\d+|r_(?:\d{4}-\d{2}_)?w\d+)$/;
+      var userStore = {};
+      var storageWarned = false;
+
+      function readLocalStore() {
+        var out = {};
+        try {
+          for (var i = 0; i < window.localStorage.length; i++) {
+            var k = window.localStorage.key(i);
+            if (k && KEY_RE.test(k)) {
+              var v = window.localStorage.getItem(k);
+              if (v !== null) out[k] = v;
+            }
+          }
+        } catch (e) {
+          // Safari private mode / blocked storage: keep working in-memory
+        }
+        return out;
+      }
+
+      function writeLocalKey(k, v) {
+        try {
+          window.localStorage.setItem(k, v);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function removeLocalKey(k) {
+        try { window.localStorage.removeItem(k); } catch (e) {}
+      }
+
+      function clearLocalPrefix(pfx) {
+        var removed = 0;
+        try {
+          var keys = [];
+          for (var i = 0; i < window.localStorage.length; i++) {
+            var k = window.localStorage.key(i);
+            if (k && k.indexOf(pfx) === 0) keys.push(k);
+          }
+          keys.forEach(function (k) { window.localStorage.removeItem(k); removed++; });
+        } catch (e) {}
+        return removed;
+      }
+
+      function warnStorage() {
+        if (storageWarned) return;
+        storageWarned = true;
+        showToast('이 브라우저에는 저장할 수 없어요. 시크릿 모드를 끄고 다시 열어 주세요');
+      }
+
+      userStore = readLocalStore();
+
+      function kvGet(k) {
+        return Object.prototype.hasOwnProperty.call(userStore, k) ? userStore[k] : null;
+      }
+      function kvSet(k, v) {
+        var sv = String(v);
+        userStore[k] = sv;
+        if (!writeLocalKey(k, sv)) {
+          warnStorage();
+        }
+      }
+      function kvRemove(k) {
+        delete userStore[k];
+        removeLocalKey(k);
+      }
+
+      function isChecked(cKey, date, exId) { return kvGet(chkKey(cKey, date, exId)) === '1'; }
+      function setChecked(cKey, date, exId, val) {
+        if (val) kvSet(chkKey(cKey, date, exId), '1');
+        else kvRemove(chkKey(cKey, date, exId));
+      }
+      function getNote(cKey, weekId) { return kvGet(noteKey(cKey, weekId)) || ''; }
+      function setNote(cKey, weekId, val) {
+        if (val.trim()) kvSet(noteKey(cKey, weekId), val);
+        else kvRemove(noteKey(cKey, weekId));
+      }
+      function getWord(cKey, weekId) { return kvGet(wordKey(cKey, weekId)) || ''; }
+      function setWord(cKey, weekId, val) {
+        if (val.trim()) kvSet(wordKey(cKey, weekId), val);
+        else kvRemove(wordKey(cKey, weekId));
+      }
+      function getCountOverride(cKey, weekId) { return kvGet(countOverrideKey(cKey, weekId)); }
+      function setCountOverride(cKey, weekId, val) {
+        if (val !== null && val.trim()) kvSet(countOverrideKey(cKey, weekId), val);
+        else kvRemove(countOverrideKey(cKey, weekId));
+      }
+
+      function findDayMeta(date) {
+        for (var i = 0; i < WEEKS.length; i++) {
+          for (var j = 0; j < WEEKS[i].days.length; j++) {
+            if (WEEKS[i].days[j] && WEEKS[i].days[j].date === date) return WEEKS[i].days[j];
+          }
+        }
+        for (var k = 0; k < WEEKS[0].days.length; k++) {
+          if (WEEKS[0].days[k]) return WEEKS[0].days[k];
+        }
+        return null;
+      }
+
+      function countDayDone(cKey, date, groupFilter) {
+        var list = COHORT_MAP[cKey].exercises;
+        var c = 0;
+        for (var i = 0; i < list.length; i++) {
+          if (groupFilter && list[i].group !== groupFilter) continue;
+          if (isChecked(cKey, date, list[i].id)) c++;
+        }
+        return c;
+      }
+
+      var ALL_COHORT_KEYS = COHORTS.map(function (c) { return c.key; });
+      var LATEST_COHORT_KEY = COHORTS[COHORTS.length - 1].key;
+
+      function weekStats(filterKey, week) {
+        var keys = filterKey === 'all' ? ALL_COHORT_KEYS : [filterKey];
+        var practicedDays = 0;
+        var checkedCells = 0;
+        var totalCells = 0;
+        var practicedLabels = [];
+        for (var i = 0; i < week.days.length; i++) {
+          var day = week.days[i];
+          if (!day) continue;
+          var dayCount = 0;
+          keys.forEach(function (ck) {
+            totalCells += COHORT_MAP[ck].exercises.length;
+            dayCount += countDayDone(ck, day.date);
+          });
+          checkedCells += dayCount;
+          if (dayCount > 0) {
+            practicedDays++;
+            practicedLabels.push(day.m + '/' + day.d + '(' + DOW_KO[day.dowIdx] + ')');
+          }
+        }
+        return {
+          practicedDays: practicedDays,
+          checkedCells: checkedCells,
+          totalCells: totalCells,
+          practicedLabels: practicedLabels
+        };
+      }
+
+      function monthPracticedDays(filterKey) {
+        var c = 0;
+        for (var i = 0; i < WEEKS.length; i++) c += weekStats(filterKey, WEEKS[i]).practicedDays;
+        return c;
+      }
+
+      function findWeekIdxByDate(date) {
+        for (var i = 0; i < WEEKS.length; i++) {
+          for (var j = 0; j < WEEKS[i].days.length; j++) {
+            if (WEEKS[i].days[j] && WEEKS[i].days[j].date === date) return i;
+          }
+        }
+        return 0;
+      }
+
+      // Session-only UI state
+      var activeTab = sessionStorage.getItem('mm_ui_tab') || 'today';
+      var activeCohort = sessionStorage.getItem('mm_ui_cohort') || LATEST_COHORT_KEY;
+      if (!COHORT_MAP[activeCohort]) activeCohort = LATEST_COHORT_KEY;
+      var selectedDate = initialDate;
+      var selectedWeekIdx = parseInt(sessionStorage.getItem('mm_ui_week') || '', 10);
+      if (isNaN(selectedWeekIdx) || selectedWeekIdx < 0 || selectedWeekIdx >= WEEKS.length) {
+        selectedWeekIdx = findWeekIdxByDate(selectedDate);
+      }
+
+      function closeAllDropdowns() {
+        document.querySelectorAll('.dd-wrap').forEach(function (wrap) {
+          wrap.querySelector('.dd-btn').setAttribute('aria-expanded', 'false');
+          wrap.querySelector('.dd-menu').hidden = true;
+        });
+      }
+
+      function setUiTab(tab) {
+        closeAllDropdowns();
+        activeTab = tab;
+        sessionStorage.setItem('mm_ui_tab', tab);
+        document.querySelectorAll('[data-panel]').forEach(function (el) {
+          el.hidden = el.getAttribute('data-panel') !== tab;
+        });
+        document.querySelectorAll('.tab-btn').forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
+        });
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        renderAll();
+      }
+
+      function setCohort(ck) {
+        activeCohort = ck;
+        sessionStorage.setItem('mm_ui_cohort', ck);
+        renderAll();
+      }
+
+      function setMonth(year, month, pickLastWeek) {
+        while (month < 1) { month += 12; year -= 1; }
+        while (month > 12) { month -= 12; year += 1; }
+        currentYear = year;
+        currentMonth = month;
+        WEEKS = buildMonthWeeks(currentYear, currentMonth);
+        selectedWeekIdx = pickLastWeek ? WEEKS.length - 1 : 0;
+        var targetDays = WEEKS[selectedWeekIdx].days;
+        var chosen = null;
+        for (var i = 0; i < targetDays.length; i++) {
+          if (targetDays[i]) {
+            chosen = targetDays[i];
+            if (!pickLastWeek) break;
+          }
+        }
+        if (chosen) {
+          selectedDate = chosen.date;
+          sessionStorage.setItem('mm_ui_date', selectedDate);
+        }
+        sessionStorage.setItem('mm_ui_week', String(selectedWeekIdx));
+        renderAll();
+      }
+
+      function setSelectedWeek(idx) {
+        if (idx < 0) { setMonth(currentYear, currentMonth - 1, true); return; }
+        if (idx >= WEEKS.length) { setMonth(currentYear, currentMonth + 1, false); return; }
+        selectedWeekIdx = idx;
+        sessionStorage.setItem('mm_ui_week', String(idx));
+        if (findWeekIdxByDate(selectedDate) !== idx) {
+          var first = WEEKS[idx].days.find(function (d) { return d !== null; });
+          if (first) {
+            selectedDate = first.date;
+            sessionStorage.setItem('mm_ui_date', selectedDate);
+          }
+        }
+        renderAll();
+      }
+
+      function setSelectedDate(date) {
+        selectedDate = date;
+        selectedWeekIdx = findWeekIdxByDate(date);
+        sessionStorage.setItem('mm_ui_date', date);
+        sessionStorage.setItem('mm_ui_week', String(selectedWeekIdx));
+        renderAll();
+      }
+
+      var toastTimer = null;
+      function showToast(msg) {
+        var el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1900);
+      }
+
+      function autoCountText(cKey, week) {
+        var st = weekStats(cKey, week);
+        return st.practicedDays > 0
+          ? st.practicedDays + '회'
+          : '';
+      }
+
+      function buildReportText(cKey, week) {
+        var c = COHORT_MAP[cKey];
+        var note = getNote(cKey, week.id).trim();
+        var word = getWord(cKey, week.id).trim();
+        var override = getCountOverride(cKey, week.id);
+        var auto = autoCountText(cKey, week);
+        var line1 = (override !== null && override.trim())
+          ? override.trim()
+          : (auto || '(예: 3회 - 체크리스트 체크 또는 직접 입력)');
+        return '[' + c.label + ' ' + currentMonth + '월 ' + week.num + '주차 모닝 모빌리티 기록]\n'
+          + '1. 이번 주 실천 기록\n' + line1 + '\n\n'
+          + '2. 반복하면서 발견한 점\n' + (note || '(자유롭게 적어 보세요)') + '\n\n'
+          + '3. 다음 주 나에게 한마디\n' + (word || '(다음 주 나에게 남길 한마디)');
+      }
+
+      var DD_CHECK_SVG = '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.3L4.9 8.7L9.5 3.6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+      function renderFilters() {
+        document.querySelectorAll('.dd-wrap').forEach(function (wrap) {
+          var current = activeCohort;
+          var labelEl = wrap.querySelector('.dd-label');
+          labelEl.textContent = COHORT_MAP[current].label;
+
+          var menu = wrap.querySelector('.dd-menu');
+          menu.innerHTML = '';
+          var options = [];
+          COHORTS.slice().reverse().forEach(function (c) {
+            options.push({ value: c.key, label: c.label, tag: c.key === LATEST_COHORT_KEY ? '최신' : '' });
+          });
+
+          options.forEach(function (opt) {
+            var btn = document.createElement('button');
+            var selected = opt.value === current;
+            btn.type = 'button';
+            btn.className = 'dd-item' + (selected ? ' selected' : '');
+            btn.setAttribute('role', 'option');
+            btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+            btn.innerHTML = '<span class="dd-item-left"><span>' + opt.label + '</span>'
+              + (opt.tag ? '<span class="dd-tag">' + opt.tag + '</span>' : '')
+              + '</span><span class="dd-check">' + DD_CHECK_SVG + '</span>';
+            btn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              closeAllDropdowns();
+              setCohort(opt.value);
+            });
+            menu.appendChild(btn);
+          });
+        });
+      }
+
+      function renderToday() {
+        var c = COHORT_MAP[activeCohort];
+        var week = WEEKS[selectedWeekIdx];
+        var day = findDayMeta(selectedDate);
+        var st = weekStats(activeCohort, week);
+        var dayDone = countDayDone(activeCohort, selectedDate);
+        var upDone = countDayDone(activeCohort, selectedDate, 'upper');
+        var loDone = countDayDone(activeCohort, selectedDate, 'lower');
+
+        document.getElementById('todaySub').textContent = c.full + ' · ' + currentMonth + '월 ' + monthPracticedDays(activeCohort) + '일 실천';
+        document.getElementById('heroWeekLabel').textContent = currentMonth + '월 ' + week.label;
+        document.getElementById('heroPrevWeek').disabled = false;
+        document.getElementById('heroNextWeek').disabled = false;
+        document.getElementById('heroDoneNum').textContent = String(dayDone);
+        document.getElementById('heroDateText').textContent = day.m + '월 ' + day.d + '일 (' + DOW_KO[day.dowIdx] + ')';
+        document.getElementById('heroWeekDays').textContent = st.practicedDays + '/4일';
+        document.getElementById('heroProgressFill').style.width = ((dayDone / 8) * 100) + '%';
+
+        var strip = document.getElementById('dayStrip');
+        strip.innerHTML = '';
+        week.days.forEach(function (dObj, i) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'day-pill';
+          if (i === 5) btn.classList.add('sat');
+          if (i === 6) btn.classList.add('sun');
+          if (!dObj) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="dow">' + DOW_KO[i] + '</span><span class="dnum">-</span><span class="dot"></span>';
+          } else {
+            var cnt = countDayDone(activeCohort, dObj.date);
+            if (dObj.date === selectedDate) btn.classList.add('selected');
+            if (cnt === 8) btn.classList.add('all-done');
+            else if (cnt > 0) btn.classList.add('has-done');
+            btn.innerHTML = '<span class="dow">' + DOW_KO[i] + '</span><span class="dnum">' + dObj.d + '</span><span class="dot"></span>';
+            btn.addEventListener('click', function () { setSelectedDate(dObj.date); });
+          }
+          strip.appendChild(btn);
+        });
+
+        // Show only active cohort rows in Today tab
+        document.querySelectorAll('.ex-row').forEach(function (row) {
+          row.hidden = row.getAttribute('data-cohort') !== activeCohort;
+        });
+
+        // Sync check state across both Today and Videos tabs
+        COHORTS.forEach(function (cohort) {
+          cohort.exercises.forEach(function (ex) {
+            var done = isChecked(cohort.key, selectedDate, ex.id);
+            var row = document.querySelector('[data-ex-row="' + cohort.key + ':' + ex.id + '"]');
+            if (row) row.classList.toggle('done', done);
+            document.querySelectorAll('[data-toggle-cohort="' + cohort.key + '"][data-toggle-ex="' + ex.id + '"]').forEach(function (btn) {
+              btn.setAttribute('aria-pressed', done ? 'true' : 'false');
+              if (btn.classList.contains('btn-v-check')) {
+                btn.classList.toggle('is-done', done);
+                btn.textContent = done ? '완료됨' : '체크';
+              }
+            });
+          });
+        });
+
+        document.getElementById('upperCount').textContent = upDone + '/4';
+        document.getElementById('lowerCount').textContent = loDone + '/4';
+        var upBtn = document.getElementById('toggleUpperAll');
+        upBtn.classList.toggle('is-done', upDone === 4);
+        upBtn.textContent = upDone === 4 ? '상체 해제' : '상체 완료';
+        var loBtn = document.getElementById('toggleLowerAll');
+        loBtn.classList.toggle('is-done', loDone === 4);
+        loBtn.textContent = loDone === 4 ? '하체 해제' : '하체 완료';
+        var allBtn = document.getElementById('btnAllDay');
+        allBtn.classList.toggle('is-done', dayDone === 8);
+        document.getElementById('btnAllDayLabel').textContent = dayDone === 8 ? '오늘 체크 모두 해제' : '오늘 루틴 모두 체크';
+      }
+
+      function renderVideos() {
+        document.querySelectorAll('[data-v-block]').forEach(function (block) {
+          var k = block.getAttribute('data-v-block');
+          block.hidden = activeCohort !== k;
+        });
+      }
+
+      function renderMatrix() {
+        var week = WEEKS[selectedWeekIdx];
+        var st = weekStats(activeCohort, week);
+        var filterLabel = COHORT_MAP[activeCohort].label;
+        var daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+
+        document.getElementById('matrixSub').textContent = currentYear + '년 ' + currentMonth + '월 1일 ~ ' + daysInMonth + '일 · ' + WEEKS.length + '주';
+        document.getElementById('matrixMonthTitle').textContent = currentYear + '년 ' + currentMonth + '월';
+        document.getElementById('matrixMonthWeeks').textContent = WEEKS.length + '주';
+
+        var chips = document.getElementById('weekChips');
+        chips.innerHTML = '';
+        WEEKS.forEach(function (w, idx) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'week-chip' + (idx === selectedWeekIdx ? ' active' : '');
+          b.textContent = w.short;
+          b.addEventListener('click', function () { setSelectedWeek(idx); });
+          chips.appendChild(b);
+        });
+
+        document.getElementById('matrixWeekTitle').textContent = filterLabel + ' · ' + week.label;
+        document.getElementById('matrixWeekStat').textContent = '실천 ' + st.practicedDays + '일 · 체크 ' + st.checkedCells + '/' + st.totalCells;
+
+        var tbl = document.getElementById('matrixTable');
+        var thead = '<thead><tr><th class="col-ex">Exercise</th>';
+        week.days.forEach(function (dObj, i) {
+          var cls = [];
+          if (!dObj) cls.push('off');
+          else if (i === 5) cls.push('sat');
+          else if (i === 6) cls.push('sun');
+          thead += '<th class="' + cls.join(' ') + '"><span class="m-dow">' + DOW_EN[i] + '</span><span class="m-num">' + (dObj ? dObj.d : '') + '</span></th>';
+        });
+        thead += '</tr></thead>';
+
+        var tbody = '<tbody>';
+        [activeCohort].forEach(function (ck) {
+          var cohort = COHORT_MAP[ck];
+          cohort.exercises.forEach(function (ex, rIdx) {
+            tbody += '<tr' + (rIdx === 4 ? ' class="group-gap"' : '') + '>';
+            tbody += '<td class="cell-ex">' + ex.name + '</td>';
+            week.days.forEach(function (dObj) {
+              if (!dObj) {
+                tbody += '<td class="cell-chk"><button type="button" class="m-btn" disabled aria-label="해당 없음"></button></td>';
+              } else {
+                var checked = isChecked(ck, dObj.date, ex.id);
+                tbody += '<td class="cell-chk"><button type="button" class="m-btn' + (checked ? ' checked' : '') + '" data-m-cohort="' + ck + '" data-m-date="' + dObj.date + '" data-m-ex="' + ex.id + '" aria-pressed="' + (checked ? 'true' : 'false') + '" aria-label="' + cohort.label + ' ' + dObj.m + '월 ' + dObj.d + '일 ' + ex.name + '"><svg class="glyph chk-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></button></td>';
+              }
+            });
+            tbody += '</tr>';
+          });
+        });
+        tbody += '</tbody>';
+        tbl.innerHTML = thead + tbody;
+
+        tbl.querySelectorAll('.m-btn[data-m-date]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var ck = btn.getAttribute('data-m-cohort');
+            var dt = btn.getAttribute('data-m-date');
+            var ex = btn.getAttribute('data-m-ex');
+            setChecked(ck, dt, ex, !isChecked(ck, dt, ex));
+            renderAll();
+          });
+        });
+
+        var ov = document.getElementById('overviewGrid');
+        ov.innerHTML = '';
+        WEEKS.forEach(function (w) {
+          var s = weekStats(activeCohort, w);
+          var pct = s.totalCells ? Math.round((s.checkedCells / s.totalCells) * 100) : 0;
+          var col = document.createElement('div');
+          col.className = 'ov-col';
+          col.innerHTML = '<div class="ov-wk">' + w.short + '</div>'
+            + '<div class="ov-val' + (s.practicedDays >= 4 ? ' goal-hit' : '') + '">' + s.practicedDays + '일</div>'
+            + '<div class="ov-bar"><span style="width:' + pct + '%"></span></div>';
+          ov.appendChild(col);
+        });
+        document.getElementById('overviewTitle').textContent = filterLabel + ' ' + currentMonth + '월 현황';
+        document.getElementById('totalSummary').textContent = '총 ' + monthPracticedDays(activeCohort) + '일 실천';
+
+        var noteCohort = activeCohort;
+        document.getElementById('noteTitle').textContent = COHORT_MAP[noteCohort].label + ' ' + currentMonth + '월 ' + week.num + '주차 Mobility Note';
+        var noteArea = document.getElementById('noteArea');
+        if (document.activeElement !== noteArea) {
+          noteArea.value = getNote(noteCohort, week.id);
+        }
+      }
+
+      function renderGuide() {
+        var c = COHORT_MAP[activeCohort];
+        var week = WEEKS[selectedWeekIdx];
+        document.getElementById('reportWeekTag').textContent = c.label + ' · ' + currentMonth + '월 ' + week.num + '주차';
+
+        var countInput = document.getElementById('reportCountInput');
+        var statusEl = document.getElementById('reportCountStatus');
+        var autoDot = document.getElementById('reportAutoDot');
+        var resetBtn = document.getElementById('btnResetCount');
+        var override = getCountOverride(activeCohort, week.id);
+        var auto = autoCountText(activeCohort, week);
+        var hasOverride = override !== null && override.trim() !== '';
+
+        if (document.activeElement !== countInput) {
+          countInput.value = hasOverride ? override : auto;
+        }
+        if (hasOverride) {
+          statusEl.textContent = '직접 수정됨';
+          autoDot.hidden = true;
+          resetBtn.hidden = false;
+        } else {
+          statusEl.textContent = auto ? '자동 계산됨' : '직접 입력 가능';
+          autoDot.hidden = !auto;
+          resetBtn.hidden = true;
+        }
+
+        var wordInput = document.getElementById('nextWordInput');
+        if (document.activeElement !== wordInput) {
+          wordInput.value = getWord(activeCohort, week.id);
+        }
+        document.getElementById('reportPreview').value = buildReportText(activeCohort, week);
+        document.querySelectorAll('[data-pdf-cohort]').forEach(function (el) {
+          el.hidden = el.getAttribute('data-pdf-cohort') !== activeCohort;
+        });
+        document.getElementById('btnResetOpen').textContent = c.label + ' 체크·메모 초기화';
+      }
+
+      function renderAll() {
+        renderFilters();
+        renderToday();
+        renderVideos();
+        renderMatrix();
+        renderGuide();
+      }
+
+      // Events
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () { setUiTab(btn.getAttribute('data-tab')); });
+      });
+      document.querySelectorAll('.dd-wrap').forEach(function (wrap) {
+        var btn = wrap.querySelector('.dd-btn');
+        var menu = wrap.querySelector('.dd-menu');
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var willOpen = menu.hidden;
+          closeAllDropdowns();
+          if (willOpen) {
+            menu.hidden = false;
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
+      document.addEventListener('click', function () { closeAllDropdowns(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeAllDropdowns();
+      });
+
+      document.getElementById('heroPrevWeek').addEventListener('click', function () { setSelectedWeek(selectedWeekIdx - 1); });
+      document.getElementById('heroNextWeek').addEventListener('click', function () { setSelectedWeek(selectedWeekIdx + 1); });
+      document.getElementById('btnPrevMonth').addEventListener('click', function () { setMonth(currentYear, currentMonth - 1, false); });
+      document.getElementById('btnNextMonth').addEventListener('click', function () { setMonth(currentYear, currentMonth + 1, false); });
+
+      document.querySelectorAll('[data-toggle-ex]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var ck = btn.getAttribute('data-toggle-cohort');
+          var exId = btn.getAttribute('data-toggle-ex');
+          setChecked(ck, selectedDate, exId, !isChecked(ck, selectedDate, exId));
+          renderAll();
+        });
+      });
+
+      document.getElementById('toggleUpperAll').addEventListener('click', function () {
+        var allDone = countDayDone(activeCohort, selectedDate, 'upper') === 4;
+        COHORT_MAP[activeCohort].exercises.forEach(function (ex) {
+          if (ex.group === 'upper') setChecked(activeCohort, selectedDate, ex.id, !allDone);
+        });
+        renderAll();
+        showToast(!allDone ? '상체 4동작을 모두 체크했어요' : '상체 체크를 해제했어요');
+      });
+
+      document.getElementById('toggleLowerAll').addEventListener('click', function () {
+        var allDone = countDayDone(activeCohort, selectedDate, 'lower') === 4;
+        COHORT_MAP[activeCohort].exercises.forEach(function (ex) {
+          if (ex.group === 'lower') setChecked(activeCohort, selectedDate, ex.id, !allDone);
+        });
+        renderAll();
+        showToast(!allDone ? '하체 4동작을 모두 체크했어요' : '하체 체크를 해제했어요');
+      });
+
+      document.getElementById('btnAllDay').addEventListener('click', function () {
+        var allDone = countDayDone(activeCohort, selectedDate) === 8;
+        COHORT_MAP[activeCohort].exercises.forEach(function (ex) {
+          setChecked(activeCohort, selectedDate, ex.id, !allDone);
+        });
+        renderAll();
+        showToast(!allDone ? '오늘 루틴 8동작 완료!' : '오늘 체크를 모두 해제했어요');
+      });
+
+      var noteTimer = null;
+      var savedTimer = null;
+      var noteArea = document.getElementById('noteArea');
+      var noteSaved = document.getElementById('noteSaved');
+      function flushNote() {
+        setNote(activeCohort, WEEKS[selectedWeekIdx].id, noteArea.value);
+        noteSaved.classList.add('show');
+        clearTimeout(savedTimer);
+        savedTimer = setTimeout(function () { noteSaved.classList.remove('show'); }, 1400);
+        renderGuide();
+      }
+      noteArea.addEventListener('input', function () { clearTimeout(noteTimer); noteTimer = setTimeout(flushNote, 320); });
+      noteArea.addEventListener('blur', function () { clearTimeout(noteTimer); flushNote(); });
+
+      var countTimer = null;
+      var countInput = document.getElementById('reportCountInput');
+      function flushCount() {
+        var week = WEEKS[selectedWeekIdx];
+        var val = countInput.value.trim();
+        var auto = autoCountText(activeCohort, week);
+        if (!val || val === auto) {
+          setCountOverride(activeCohort, week.id, null);
+        } else {
+          setCountOverride(activeCohort, week.id, val);
+        }
+        renderGuide();
+      }
+      countInput.addEventListener('input', function () { clearTimeout(countTimer); countTimer = setTimeout(flushCount, 240); });
+      countInput.addEventListener('blur', function () { clearTimeout(countTimer); flushCount(); });
+      document.getElementById('btnResetCount').addEventListener('click', function () {
+        setCountOverride(activeCohort, WEEKS[selectedWeekIdx].id, null);
+        var auto = autoCountText(activeCohort, WEEKS[selectedWeekIdx]);
+        countInput.value = auto;
+        renderGuide();
+        showToast(auto ? '체크리스트 자동 값으로 되돌렸어요' : '자동 계산 상태로 되돌렸어요');
+      });
+
+      var wordTimer = null;
+      var wordInput = document.getElementById('nextWordInput');
+      function flushWord() {
+        setWord(activeCohort, WEEKS[selectedWeekIdx].id, wordInput.value);
+        document.getElementById('reportPreview').value = buildReportText(activeCohort, WEEKS[selectedWeekIdx]);
+      }
+      wordInput.addEventListener('input', function () { clearTimeout(wordTimer); wordTimer = setTimeout(flushWord, 220); });
+      wordInput.addEventListener('blur', function () { clearTimeout(wordTimer); flushWord(); });
+
+      document.getElementById('btnCopyReport').addEventListener('click', function () {
+        var preview = document.getElementById('reportPreview');
+        preview.focus();
+        preview.select();
+        try { preview.setSelectionRange(0, preview.value.length); } catch (e) {}
+        var copied = false;
+        try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+        showToast(copied ? '단톡방 문구를 복사했어요!' : '문구가 선택됐어요! 복사하기를 눌러 주세요');
+      });
+
+      var resetSheet = document.getElementById('resetSheet');
+      document.getElementById('btnResetOpen').addEventListener('click', function () {
+        var c = COHORT_MAP[activeCohort];
+        document.getElementById('resetTitle').textContent = c.label + ' 기록을 지울까요?';
+        document.getElementById('resetDesc').textContent = '이 기기(브라우저)에 저장된 내 ' + c.label + ' 체크 표시와 Mobility Note만 삭제돼요. 다른 기수의 기록은 그대로 남아요.';
+        resetSheet.hidden = false;
+        document.body.classList.add('sheet-open');
+      });
+      function closeReset() {
+        resetSheet.hidden = true;
+        document.body.classList.remove('sheet-open');
+      }
+      document.getElementById('btnResetCancel').addEventListener('click', closeReset);
+      resetSheet.addEventListener('click', function (e) { if (e.target === resetSheet) closeReset(); });
+      document.getElementById('btnResetConfirm').addEventListener('click', function () {
+        var c = COHORT_MAP[activeCohort];
+        var pfx = c.prefix + '_';
+        Object.keys(userStore).forEach(function (k) {
+          if (k.indexOf(pfx) === 0) delete userStore[k];
+        });
+        clearLocalPrefix(pfx);
+        closeReset();
+        renderAll();
+        showToast('이 기기의 ' + c.label + ' 기록을 초기화했어요');
+      });
+
+      // Keep several open tabs/windows in step
+      window.addEventListener('storage', function (e) {
+        if (e.key !== null && !/^mm\d+_/.test(e.key)) return;
+        userStore = readLocalStore();
+        renderAll();
+      });
+
+      setUiTab(activeTab);
+    })();
+  </script>
+</body>
+</html>
