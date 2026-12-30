@@ -1099,9 +1099,31 @@
       transition: transform 120ms ease-out;
     }
     .link-row:active { transform: scale(.98); }
+    .link-row + .link-row { margin-top: 10px; }
     .link-row-main { min-width: 0; }
     .link-row-title { font-size: 14.5px; font-weight: 600; }
     .link-row-sub { font-size: 13px; color: var(--quiet); margin-top: 2px; line-height: 1.45; }
+    button.link-row {
+      width: 100%;
+      border: 0;
+      font: inherit;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      appearance: none;
+    }
+    .link-row-pending { opacity: .82; }
+    .link-row-badge {
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--quiet);
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      padding: 4px 10px;
+      border-radius: var(--r-pill);
+      white-space: nowrap;
+    }
 
     .guide-text p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.65; color: var(--text); }
     .guide-text p:last-child { margin-bottom: 0; }
@@ -1988,7 +2010,7 @@
       <header class="page-head">
         <div class="page-head-main">
           <h1 class="page-title">챌린지 안내</h1>
-          <p class="page-sub">모닝 모빌리티 기록 · 원본 PDF</p>
+          <p class="page-sub">모닝 모빌리티 기록 · PDF · 다시보기</p>
         </div>
         <div class="dd-wrap" data-dd-kind="cohort" data-dd-all="false">
           <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="기록 기수 선택">
@@ -2066,6 +2088,28 @@
           </div>
           <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
         </a>
+
+        <button type="button" class="link-row link-row-pending" data-replay-cohort="1" hidden aria-disabled="true">
+          <div class="link-row-main">
+            <div class="link-row-title">1기 줌 수업 다시보기</div>
+            <div class="link-row-sub">유튜브 영상 업로드 예정</div>
+          </div>
+          <span class="link-row-badge">준비 중</span>
+        </button>
+        <button type="button" class="link-row link-row-pending" data-replay-cohort="2" hidden aria-disabled="true">
+          <div class="link-row-main">
+            <div class="link-row-title">2기 줌 수업 다시보기</div>
+            <div class="link-row-sub">유튜브 영상 업로드 예정</div>
+          </div>
+          <span class="link-row-badge">준비 중</span>
+        </button>
+        <button type="button" class="link-row link-row-pending" data-replay-cohort="3" aria-disabled="true">
+          <div class="link-row-main">
+            <div class="link-row-title">3기 줌 수업 다시보기</div>
+            <div class="link-row-sub">유튜브 영상 업로드 예정</div>
+          </div>
+          <span class="link-row-badge">준비 중</span>
+        </button>
         <p class="field-help" style="margin:14px 0 0; font-size:13px; line-height:1.5; color:var(--quiet);">기록 저장 · 체크 표시, Mobility Note, 단톡방 문구는 로그인 없이 <strong>이 기기·브라우저에 자동 저장</strong>돼요. 같은 브라우저(또는 홈 화면에 추가한 앱)로 다시 열면 그대로 이어지고, 다른 기기와는 자동으로 동기화되지 않아요.</p>
       </div>
 
@@ -2721,6 +2765,9 @@
         document.querySelectorAll('[data-pdf-cohort]').forEach(function (el) {
           el.hidden = el.getAttribute('data-pdf-cohort') !== activeCohort;
         });
+        document.querySelectorAll('[data-replay-cohort]').forEach(function (el) {
+          el.hidden = el.getAttribute('data-replay-cohort') !== activeCohort;
+        });
         document.getElementById('btnResetOpen').textContent = c.label + ' 체크·메모 초기화';
       }
 
@@ -2849,6 +2896,12 @@
         var copied = false;
         try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
         showToast(copied ? '단톡방 문구를 복사했어요!' : '문구가 선택됐어요! 복사하기를 눌러 주세요');
+      });
+
+      document.querySelectorAll('.link-row-pending').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          showToast('줌 수업 다시보기 링크를 준비 중이에요.');
+        });
       });
 
       var resetSheet = document.getElementById('resetSheet');
