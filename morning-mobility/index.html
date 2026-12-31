@@ -2186,6 +2186,7 @@
       var COHORTS = [{"key": "1", "label": "1기", "full": "1기 · Routine 01", "prefix": "mm1", "exercises": [{"id": "r1_ex1", "group": "upper", "name": "어깨 내회전 · 외회전"}, {"id": "r1_ex2", "group": "upper", "name": "몸통 회전"}, {"id": "r1_ex3", "group": "upper", "name": "날개뼈 CARs"}, {"id": "r1_ex4", "group": "upper", "name": "어깨 CARs"}, {"id": "r1_ex5", "group": "lower", "name": "골반 시상면 움직임"}, {"id": "r1_ex6", "group": "lower", "name": "골반 관상면 움직임"}, {"id": "r1_ex7", "group": "lower", "name": "골반 횡단면 움직임"}, {"id": "r1_ex8", "group": "lower", "name": "고관절 내회전 · 외회전"}]}, {"key": "2", "label": "2기", "full": "2기 · Routine 02", "prefix": "mm2", "exercises": [{"id": "r2_ex1", "group": "upper", "name": "척추 신전"}, {"id": "r2_ex2", "group": "upper", "name": "전거근"}, {"id": "r2_ex3", "group": "upper", "name": "양팔 어깨 CARs"}, {"id": "r2_ex4", "group": "upper", "name": "손목 들기"}, {"id": "r2_ex5", "group": "lower", "name": "골반 시계"}, {"id": "r2_ex6", "group": "lower", "name": "고관절 내회전"}, {"id": "r2_ex7", "group": "lower", "name": "고관절 내회전 (굴곡, 신전)"}, {"id": "r2_ex8", "group": "lower", "name": "고관절 CARs"}]}, {"key": "3", "label": "3기", "full": "3기 · Routine 03", "prefix": "mm3", "exercises": [{"id": "ex1", "group": "upper", "name": "흉추 굴곡,신전"}, {"id": "ex2", "group": "upper", "name": "요추 굴곡,신전"}, {"id": "ex3", "group": "upper", "name": "척추 굴곡,신전"}, {"id": "ex4", "group": "upper", "name": "척추 굴곡,신전 (회전)"}, {"id": "ex5", "group": "lower", "name": "둔근 스트레칭"}, {"id": "ex6", "group": "lower", "name": "고관절 내,외회전"}, {"id": "ex7", "group": "lower", "name": "90/90 고관절 회전"}, {"id": "ex8", "group": "lower", "name": "고관절 외회전 (굴곡)"}]}];
       var COHORT_MAP = {};
       COHORTS.forEach(function (c) { COHORT_MAP[c.key] = c; });
+      var COHORT_START = { '3': { year: 2027, month: 1, day: 4 } };
 
       var DOW_KO = ['월', '화', '수', '목', '금', '토', '일'];
       var DOW_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -2194,12 +2195,13 @@
         return year + '-' + String(month).padStart(2, '0');
       }
 
-      function buildMonthWeeks(year, month) {
+      function buildMonthWeeks(year, month, cohortKey) {
         var ym = ymKey(year, month);
         var daysInMonth = new Date(year, month, 0).getDate();
-        var firstDow = (new Date(year, month - 1, 1).getDay() + 6) % 7; // Mon=0..Sun=6
+        var startCfg = cohortKey && COHORT_START[cohortKey];
+        var d = (startCfg && startCfg.year === year && startCfg.month === month) ? startCfg.day : 1;
+        var firstDow = (new Date(year, month - 1, d).getDay() + 6) % 7; // Mon=0..Sun=6
         var weeks = [];
-        var d = 1;
         var num = 1;
         while (d <= daysInMonth) {
           var days = [];
@@ -2241,17 +2243,23 @@
         return { year: parseInt(m[1], 10), month: parseInt(m[2], 10) };
       }
 
-      function defaultDate() {
+      function defaultDate(cohortKey) {
         var now = new Date();
         var iso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-        return iso >= '2027-01-01' ? iso : '2027-01-01';
+        var startCfg = cohortKey && COHORT_START[cohortKey];
+        var minIso = startCfg
+          ? (startCfg.year + '-' + String(startCfg.month).padStart(2, '0') + '-' + String(startCfg.day).padStart(2, '0'))
+          : '2027-01-01';
+        return iso >= minIso ? iso : minIso;
       }
 
-      var initialDate = sessionStorage.getItem('mm_ui_date') || defaultDate();
+      var initialCohort = sessionStorage.getItem('mm_ui_cohort') || COHORTS[COHORTS.length - 1].key;
+      if (!COHORT_MAP[initialCohort]) initialCohort = COHORTS[COHORTS.length - 1].key;
+      var initialDate = sessionStorage.getItem('mm_ui_date') || defaultDate(initialCohort);
       var initialYM = parseYearMonth(initialDate);
       var currentYear = initialYM.year;
       var currentMonth = initialYM.month;
-      var WEEKS = buildMonthWeeks(currentYear, currentMonth);
+      var WEEKS = buildMonthWeeks(currentYear, currentMonth, initialCohort);
 
       function chkKey(cKey, date, exId) { return COHORT_MAP[cKey].prefix + '_c_' + date + '_' + exId; }
       function noteKey(cKey, weekId) { return COHORT_MAP[cKey].prefix + '_n_' + weekId; }
@@ -2419,13 +2427,27 @@
 
       // Session-only UI state
       var activeTab = sessionStorage.getItem('mm_ui_tab') || 'today';
-      var activeCohort = sessionStorage.getItem('mm_ui_cohort') || LATEST_COHORT_KEY;
-      if (!COHORT_MAP[activeCohort]) activeCohort = LATEST_COHORT_KEY;
+      var activeCohort = initialCohort;
       var selectedDate = initialDate;
-      var selectedWeekIdx = parseInt(sessionStorage.getItem('mm_ui_week') || '', 10);
-      if (isNaN(selectedWeekIdx) || selectedWeekIdx < 0 || selectedWeekIdx >= WEEKS.length) {
-        selectedWeekIdx = findWeekIdxByDate(selectedDate);
+      function ensureDateInWeeks() {
+        for (var i = 0; i < WEEKS.length; i++) {
+          for (var j = 0; j < WEEKS[i].days.length; j++) {
+            if (WEEKS[i].days[j] && WEEKS[i].days[j].date === selectedDate) {
+              selectedWeekIdx = i;
+              return;
+            }
+          }
+        }
+        var first = WEEKS[0].days.find(function (d) { return d !== null; });
+        if (first) {
+          selectedDate = first.date;
+          sessionStorage.setItem('mm_ui_date', selectedDate);
+        }
+        selectedWeekIdx = 0;
+        sessionStorage.setItem('mm_ui_week', '0');
       }
+      var selectedWeekIdx = parseInt(sessionStorage.getItem('mm_ui_week') || '', 10);
+      ensureDateInWeeks();
 
       function closeAllDropdowns() {
         document.querySelectorAll('.dd-wrap').forEach(function (wrap) {
@@ -2451,6 +2473,8 @@
       function setCohort(ck) {
         activeCohort = ck;
         sessionStorage.setItem('mm_ui_cohort', ck);
+        WEEKS = buildMonthWeeks(currentYear, currentMonth, activeCohort);
+        ensureDateInWeeks();
         renderAll();
       }
 
@@ -2459,7 +2483,7 @@
         while (month > 12) { month -= 12; year += 1; }
         currentYear = year;
         currentMonth = month;
-        WEEKS = buildMonthWeeks(currentYear, currentMonth);
+        WEEKS = buildMonthWeeks(currentYear, currentMonth, activeCohort);
         selectedWeekIdx = pickLastWeek ? WEEKS.length - 1 : 0;
         var targetDays = WEEKS[selectedWeekIdx].days;
         var chosen = null;
@@ -2649,7 +2673,9 @@
         var filterLabel = COHORT_MAP[activeCohort].label;
         var daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
 
-        document.getElementById('matrixSub').textContent = currentYear + '년 ' + currentMonth + '월 1일 ~ ' + daysInMonth + '일 · ' + WEEKS.length + '주';
+        var firstActive = WEEKS[0].days.find(function (d) { return d !== null; });
+        var firstDayNum = firstActive ? firstActive.d : 1;
+        document.getElementById('matrixSub').textContent = currentYear + '년 ' + currentMonth + '월 ' + firstDayNum + '일 ~ ' + daysInMonth + '일 · ' + WEEKS.length + '주';
         document.getElementById('matrixMonthTitle').textContent = currentYear + '년 ' + currentMonth + '월';
         document.getElementById('matrixMonthWeeks').textContent = WEEKS.length + '주';
 
