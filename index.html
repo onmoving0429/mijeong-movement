@@ -378,6 +378,7 @@
       color: var(--text-2);
       word-break: keep-all;
       overflow-wrap: break-word;
+      white-space: pre-line;
     }
 
     .section-title {
@@ -1294,6 +1295,19 @@
       color: var(--text-2);
       letter-spacing: -0.01em;
       word-break: keep-all;
+    }
+    .sched-alert {
+      background: var(--brand-soft);
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.45;
+      letter-spacing: -0.01em;
+      color: var(--text-1);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
     }
     .picker-head {
       display: flex;
@@ -5983,9 +5997,16 @@
       },
     };
 
+    // 2월 설 연휴(2027-02-06 토 ~ 2027-02-09 화) 휴강 안내 — 연휴가 지나면 자동으로 숨김
+    const LUNAR_HOLIDAY_ALERT_UNTIL = "2027-02-09";
+    const LUNAR_HOLIDAY_ALERT_TEXT = {
+      handstand: "2월 설 연휴(2/6 토–2/9 화) 휴강이 있습니다! 일정 보시고 감안하셔서 신청해 주세요.",
+      functional: "2월 설 연휴(2/6 토–2/9 화, 토·일 수업 휴강)가 있습니다! 일정 보시고 감안하셔서 신청해 주세요.",
+    };
+
     function applyScheduleCard(program) {
       const info = APPLY_SCHEDULE_INFO[program] || APPLY_SCHEDULE_INFO.handstand;
-      return el("div", { class: "card sched-card" }, [
+      const children = [
         el("div", { class: "sched-head" }, [
           el("strong", { class: "sched-title", text: "수업 시간표 · 장소" }),
           el("span", { class: "sched-note", text: "매월 1–28일" }),
@@ -6001,8 +6022,12 @@
             ]),
           ])
         )),
-        el("div", { class: "sched-foot", text: "※ 법정공휴일 휴강 · 2인 미만 시 1시간 전 휴강" }),
-      ]);
+      ];
+      if (todayStr() <= LUNAR_HOLIDAY_ALERT_UNTIL) {
+        children.push(el("div", { class: "sched-alert", text: LUNAR_HOLIDAY_ALERT_TEXT[program] || LUNAR_HOLIDAY_ALERT_TEXT.handstand }));
+      }
+      children.push(el("div", { class: "sched-foot", text: "※ 법정공휴일 휴강 · 2인 미만 시 1시간 전 휴강" }));
+      return el("div", { class: "card sched-card" }, children);
     }
 
     function renderMemberApply(main) {
@@ -6220,7 +6245,7 @@
       if (data.notice) {
         main.appendChild(el("div", { class: "card" }, [
           el("strong", { text: "공지사항" }),
-          el("div", { class: "sub-text", text: data.notice }),
+          el("div", { class: "sub-text", style: "white-space:pre-line;", text: data.notice }),
         ]));
       }
 
