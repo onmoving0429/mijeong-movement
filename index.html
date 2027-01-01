@@ -6517,6 +6517,32 @@
     /* ---------------- 시작 ---------------- */
 
     if (hasAdminSession()) state.role = "owner";
+
+    // 공유 링크용 초기 화면 파라미터(?program=functional&tab=apply) — 첫 로드 때 한 번만 반영하고,
+    // 이후 상단 프로그램 전환이나 하단 탭 이동은 URL과 무관하게 동작한다.
+    (function applyInitialRouteParams() {
+      let params;
+      try { params = new URLSearchParams(location.search || ""); } catch (e) { return; }
+      const initProg = params.get("program");
+      const initTab = params.get("tab");
+      if (initProg === "functional" || initProg === "handstand") {
+        state.program = initProg;
+        state.selectedDate = null;
+        state.memberSearch = "";
+        state.selectedProductId = initProg === "functional" ? "func-4" : "reg-8";
+        state.applyDesiredStart = null;
+        const hsBtn = document.getElementById("progHandstandBtn");
+        const fnBtn = document.getElementById("progFunctionalBtn");
+        if (hsBtn) hsBtn.classList.toggle("active", initProg === "handstand");
+        if (fnBtn) fnBtn.classList.toggle("active", initProg === "functional");
+      }
+      if (initTab === "schedule" || initTab === "my" || initTab === "apply" || initTab === "guide") {
+        // 강사 세션이 있어도 회원 전용 탭으로 들어오면 회원 화면을 보여 준다(세션은 유지, 상단 '강사 화면' 버튼으로 복귀).
+        if (state.role === "owner" && initTab !== "schedule") state.previewAsMember = true;
+        state.tab = initTab;
+      }
+    })();
+
     let lastScheduleSyncAt = 0;
     const SCHEDULE_SYNC_COOLDOWN_MS = 5 * 60 * 1000; // 자동 휴강 확인은 5분에 한 번만
     async function revalidateSchedule(force = false) {
