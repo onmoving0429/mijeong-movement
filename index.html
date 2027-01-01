@@ -99,6 +99,8 @@
       --progress: #111111;
       --kpi-bar: #F3FF00;
       --brand-dot-ring: #111111;
+      --sales-hs-bar: #111214;
+      --sales-fn-bar: #16A34A;
 
       /* shape & motion */
       --r-card: 22px;
@@ -179,6 +181,8 @@
         --progress: #F3FF00;
         --kpi-bar: #F3FF00;
         --brand-dot-ring: transparent;
+        --sales-hs-bar: #F3FF00;
+        --sales-fn-bar: #34D399;
       }
     }
 
@@ -1088,6 +1092,155 @@
     }
     @media (max-width: 400px) {
       .seg-btn { padding: 10px 8px; }
+    }
+
+    /* ── 매출 화면: 프로그램 필터 · 월 이동 · 월별 매출 현황 ───────── */
+    .seg-tabs.sales-seg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sales-seg .seg-btn { min-height: 44px; padding: 10px 6px; }
+    .sales-month-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sales-nav {
+      flex: none;
+      width: 44px;
+      height: 44px;
+      min-height: 44px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      border-radius: 999px;
+      background: var(--fill);
+      color: var(--text-1);
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      transition: transform var(--press-dur) var(--ease), background-color var(--dur) var(--ease);
+    }
+    .sales-nav:active { transform: scale(0.93); }
+    .sales-month-pick {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sales-month-label {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-1);
+      white-space: nowrap;
+    }
+    .sales-month-input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 44px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      opacity: 0;
+      background: transparent;
+      font-size: 16px;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .sales-month-input::-webkit-calendar-picker-indicator { opacity: 0; }
+    .sales-month-pick:focus-within .sales-month-label { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+    .sales-total {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--text-1);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+    .sales-overview-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px 10px;
+      flex-wrap: wrap;
+    }
+    .sales-overview-title { font-size: 15px; font-weight: 700; letter-spacing: -0.015em; color: var(--text-1); }
+    .sales-overview-cum { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+    .sales-overview-sub { font-size: 11.5px; line-height: 1.45; letter-spacing: -0.005em; color: var(--text-2); }
+    .sales-month-row {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 7px;
+      width: 100%;
+      min-height: 52px;
+      margin: 0;
+      padding: 10px 8px;
+      border: 0;
+      border-radius: 14px;
+      background: transparent;
+      color: var(--text-1);
+      text-align: left;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      transition: background-color var(--dur) var(--ease), transform var(--press-dur) var(--ease);
+    }
+    .sales-month-row:active { transform: scale(0.995); }
+    .sales-month-row.selected { background: var(--brand-soft); }
+    .sales-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .sales-row-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+    .sales-dot {
+      flex: none;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--brand);
+      box-shadow: inset 0 0 0 1.5px var(--brand-dot-ring);
+    }
+    .sales-row-month { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--text-1); white-space: nowrap; }
+    .sales-month-row.selected .sales-row-month { font-weight: 700; }
+    .sales-row-count { font-size: 11.5px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+    .sales-row-amt { flex: none; font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-1); white-space: nowrap; }
+    .sales-bar-track {
+      display: flex;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--fill);
+      overflow: hidden;
+    }
+    .sales-bar-seg { display: block; height: 100%; }
+    .sales-bar-seg.hs { background: var(--sales-hs-bar); }
+    .sales-bar-seg.fn { background: var(--sales-fn-bar); }
+    .sales-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px 10px;
+      font-size: 11px;
+      line-height: 1.4;
+      letter-spacing: -0.005em;
+      color: var(--text-2);
+    }
+    .sales-legend-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .sales-legend-dot { flex: none; width: 7px; height: 7px; border-radius: 999px; }
+    .sales-legend-dot.hs { background: var(--sales-hs-bar); }
+    .sales-legend-dot.fn { background: var(--sales-fn-bar); }
+    .sales-row-refund { font-size: 11.5px; font-weight: 600; color: var(--danger); }
+    .sales-detail-title {
+      padding: 2px 4px 0;
+      font-size: 15.5px;
+      line-height: 1.4;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text-1);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
     }
 
     /* ── 신규신청 상단 컴팩트 수업 시간표 카드 ───────────────────── */
@@ -3452,6 +3605,7 @@
       admin: null,
       memberSearch: "",
       salesMonth: thisMonthStr(),
+      salesFilter: "all",
       seqLevelTab: "비기너",
       applyTrackTab: "정규반",
       selectedProductId: "reg-8",
@@ -5037,18 +5191,36 @@
       }
     }
 
+    // 매출 화면 유틸: 월 이동(YYYY-MM) · 한국어 월 표기
+    function addMonthsStr(ym, delta) { return addMonthsYm(ym, delta); }
+    function monthLabelKr(ym) {
+      const [y, m] = String(ym || "").split("-").map(Number);
+      return y && m ? `${y}년 ${m}월` : String(ym || "");
+    }
+
     function renderAdminSales(main) {
       const sales = state.admin?.sales || [];
       const monthPrefix = state.salesMonth || thisMonthStr();
-      const monthSales = sales.filter((s) => (s.sale_date || "").startsWith(monthPrefix));
+      const filter = state.salesFilter || "all";
+      const isFn = (s) => s.program === "functional";
+      const matchesFilter = (s) => filter === "all" || (filter === "functional" ? isFn(s) : !isFn(s));
+      const sum = (arr) => arr.reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
 
-      const sum = (arr) => arr.reduce((acc, s) => acc + (s.amount || 0), 0);
+      const filteredSales = sales.filter(matchesFilter);
+      const monthAll = sales.filter((s) => (s.sale_date || "").startsWith(monthPrefix));
+      const monthSales = monthAll.filter(matchesFilter);
+
       const totalAmt = sum(monthSales);
-      const hsAmt = sum(monthSales.filter((s) => s.program !== "functional"));
-      const fnAmt = sum(monthSales.filter((s) => s.program === "functional"));
+      const monthAllAmt = sum(monthAll);
+      const hsAmt = sum(monthSales.filter((s) => !isFn(s)));
+      const fnAmt = sum(monthSales.filter(isFn));
       const transferAmt = sum(monthSales.filter((s) => (s.payment_method || "").includes("계좌")));
       const cardAmt = sum(monthSales.filter((s) => (s.payment_method || "").includes("카드")));
-      const refundAmt = sum(monthSales.filter((s) => (s.amount || 0) < 0));
+      const cashSales = monthSales.filter((s) => (s.payment_method || "").includes("현금"));
+      const cashAmt = sum(cashSales);
+      const refundAmt = sum(monthSales.filter((s) => (Number(s.amount) || 0) < 0));
+
+      const filterLabel = filter === "functional" ? "펑셔널 요가" : filter === "handstand" ? "핸드스탠드" : "전체";
 
       main.appendChild(
         el("div", { class: "row-between" }, [
@@ -5057,40 +5229,162 @@
         ])
       );
 
-      const monthInput = el("input", {
-        type: "month",
-        value: monthPrefix,
-        style: "max-width:150px;",
-        onChange: (e) => { state.salesMonth = e.target.value; render(); },
-      });
+      // 프로그램 필터: 요약 카드 · 월별 현황 · 하단 상세 내역에 함께 적용된다
+      const filterDefs = [["all", "전체"], ["handstand", "핸드스탠드"], ["functional", "펑셔널 요가"]];
+      main.appendChild(
+        el("div", { class: "seg-tabs sales-seg", role: "tablist", "aria-label": "매출 프로그램 필터" },
+          filterDefs.map(([key, label]) =>
+            el("button", {
+              type: "button",
+              role: "tab",
+              class: `seg-btn${filter === key ? " active" : ""}`,
+              "aria-selected": filter === key ? "true" : "false",
+              onClick: () => { state.salesFilter = key; render(); },
+            }, [label])
+          )
+        )
+      );
+
+      // 선택 월 이동 + 월 선택(아이폰 month 휠 피커)
+      const monthPick = el("div", { class: "sales-month-pick" }, [
+        el("span", { class: "sales-month-label", text: monthLabelKr(monthPrefix) }),
+        el("input", {
+          type: "month",
+          class: "sales-month-input",
+          value: monthPrefix,
+          "aria-label": "매출 월 선택",
+          onChange: (e) => { if (e.target.value) { state.salesMonth = e.target.value; render(); } },
+        }),
+      ]);
+
+      let sub1 = "";
+      if (filter === "all") {
+        sub1 = `핸드스탠드 ${fmtNum(hsAmt)}원 · 펑셔널 요가 ${fmtNum(fnAmt)}원`;
+      } else if (monthAllAmt > 0 && totalAmt >= 0) {
+        sub1 = `그 달 전체 ${fmtNum(monthAllAmt)}원 중 ${Math.round((totalAmt / monthAllAmt) * 100)}%`;
+      } else {
+        sub1 = "선택한 프로그램 기준";
+      }
+      const payParts = [`계좌이체 ${fmtNum(transferAmt)}원`, `카드결제 ${fmtNum(cardAmt)}원`];
+      if (cashSales.length) payParts.push(`현금 ${fmtNum(cashAmt)}원`);
+      if (refundAmt < 0) payParts.push(`환불 ${fmtNum(refundAmt)}원`);
+      const sub2 = `${payParts.join(" · ")} (${monthSales.length}건)`;
 
       main.appendChild(
         el("div", { class: "card card-ink" }, [
-          el("div", { class: "row-between" }, [
-            el("span", { class: "badge badge-yellow", text: `${monthPrefix} 합계` }),
-            monthInput,
+          el("div", { class: "sales-month-nav" }, [
+            el("button", { type: "button", class: "sales-nav", "aria-label": "이전 달", onClick: () => { state.salesMonth = addMonthsStr(monthPrefix, -1); render(); } }, ["◀"]),
+            monthPick,
+            el("button", { type: "button", class: "sales-nav", "aria-label": "다음 달", onClick: () => { state.salesMonth = addMonthsStr(monthPrefix, 1); render(); } }, ["▶"]),
           ]),
-          el("div", { style: "font-size:28px;font-weight:700;margin-top:4px;", text: `${fmtNum(totalAmt)}원` }),
-          el("div", { class: "sub-text", text: `핸드스탠드 ${fmtNum(hsAmt)}원 · 펑셔널 요가 ${fmtNum(fnAmt)}원` }),
-          el("div", { class: "sub-text", text: `계좌이체 ${fmtNum(transferAmt)}원 · 카드결제 ${fmtNum(cardAmt)}원${refundAmt < 0 ? ` · 환불 ${fmtNum(refundAmt)}원` : ""} (${monthSales.length}건)` }),
+          el("span", { class: "badge badge-yellow", style: "align-self:flex-start;", text: `${filterLabel} 합계` }),
+          el("div", { class: "sales-total", text: `${fmtNum(totalAmt)}원` }),
+          el("div", { class: "sub-text", text: sub1 }),
+          el("div", { class: "sub-text", text: sub2 }),
         ])
       );
 
+      // 월별 매출 현황: 기록이 있는 모든 월 + 선택 월 + 이번 달 (최신 월부터)
+      const monthSet = new Set();
+      for (const s of sales) {
+        const ym = (s.sale_date || "").slice(0, 7);
+        if (/^\d{4}-\d{2}$/.test(ym)) monthSet.add(ym);
+      }
+      if (/^\d{4}-\d{2}$/.test(monthPrefix)) monthSet.add(monthPrefix);
+      monthSet.add(thisMonthStr());
+      const months = [...monthSet].sort((a, b) => b.localeCompare(a));
+      const monthStats = months.map((ym) => {
+        const list = sales.filter((s) => (s.sale_date || "").startsWith(ym)).filter(matchesFilter);
+        return {
+          ym,
+          list,
+          total: sum(list),
+          hs: sum(list.filter((s) => !isFn(s))),
+          fn: sum(list.filter(isFn)),
+          refund: sum(list.filter((s) => (Number(s.amount) || 0) < 0)),
+        };
+      });
+      const maxBar = Math.max(0, ...monthStats.map((m) => Math.max(0, m.total)));
+      const cumAmt = sum(filteredSales);
+      const cumMonths = monthStats.filter((m) => m.list.length > 0).length;
+      const cumHs = sum(filteredSales.filter((s) => !isFn(s)));
+      const cumFn = sum(filteredSales.filter(isFn));
+
+      const overview = el("div", { class: "card sales-overview" }, [
+        el("div", { class: "sales-overview-head" }, [
+          el("strong", { class: "sales-overview-title", text: "월별 매출 현황" }),
+          el("span", { class: "sales-overview-cum", text: `누적 ${fmtNum(cumAmt)}원 · ${cumMonths}개월` }),
+        ]),
+      ]);
+      if (filter === "all") {
+        overview.appendChild(el("div", { class: "sales-overview-sub", text: `전체 기간 · 핸드스탠드 ${fmtNum(cumHs)}원 · 펑셔널 요가 ${fmtNum(cumFn)}원` }));
+      }
+
+      for (const m of monthStats) {
+        const selected = m.ym === monthPrefix;
+        const pctOf = (v) => (maxBar > 0 ? Math.min(100, (Math.max(0, v) / maxBar) * 100) : 0);
+        const rowKids = [
+          el("div", { class: "sales-row-top" }, [
+            el("span", { class: "sales-row-left" }, [
+              selected ? el("span", { class: "sales-dot", "aria-hidden": "true" }) : null,
+              el("span", { class: "sales-row-month", text: monthLabelKr(m.ym) }),
+              el("span", { class: "sales-row-count", text: `${m.list.length}건` }),
+            ]),
+            el("span", { class: "sales-row-amt", text: `${fmtNum(m.total)}원` }),
+          ]),
+        ];
+        if (filter === "all") {
+          const hsW = pctOf(m.hs);
+          const fnW = pctOf(m.fn);
+          rowKids.push(el("div", { class: "sales-bar-track", role: "presentation" }, [
+            hsW > 0 ? el("span", { class: "sales-bar-seg hs", style: `width:${hsW.toFixed(2)}%;` }) : null,
+            fnW > 0 ? el("span", { class: "sales-bar-seg fn", style: `width:${fnW.toFixed(2)}%;` }) : null,
+          ]));
+          rowKids.push(el("div", { class: "sales-legend" }, [
+            el("span", { class: "sales-legend-item" }, [
+              el("span", { class: "sales-legend-dot hs", "aria-hidden": "true" }),
+              el("span", { text: `핸드스탠드 ${fmtNum(m.hs)}원` }),
+            ]),
+            el("span", { class: "sales-legend-item" }, [
+              el("span", { class: "sales-legend-dot fn", "aria-hidden": "true" }),
+              el("span", { text: `펑셔널 요가 ${fmtNum(m.fn)}원` }),
+            ]),
+          ]));
+        } else {
+          const w = pctOf(m.total);
+          rowKids.push(el("div", { class: "sales-bar-track", role: "presentation" }, [
+            w > 0 ? el("span", { class: `sales-bar-seg ${filter === "functional" ? "fn" : "hs"}`, style: `width:${w.toFixed(2)}%;` }) : null,
+          ]));
+        }
+        if (m.refund < 0) rowKids.push(el("div", { class: "sales-row-refund", text: `환불 ${fmtNum(m.refund)}원` }));
+        overview.appendChild(el("button", {
+          type: "button",
+          class: `sales-month-row${selected ? " selected" : ""}`,
+          "aria-pressed": selected ? "true" : "false",
+          onClick: () => { state.salesMonth = m.ym; render(); },
+        }, rowKids));
+      }
+      main.appendChild(overview);
+
+      // 선택 월 상세 내역
+      const detailLabel = filter === "all" ? "전체" : filterLabel;
+      main.appendChild(el("div", { class: "sales-detail-title", text: `${monthLabelKr(monthPrefix)} ${detailLabel} 내역 (${monthSales.length}건)` }));
+
       if (monthSales.length === 0) {
-        main.appendChild(el("div", {
-          class: "empty-state",
-          text: `${monthPrefix}에 기록된 매출이 아직 없어요. 수강권을 발급/승인하거나 '+ 매출 추가'로 기록할 수 있어요.`,
-        }));
+        const emptyText = filter === "all"
+          ? `${monthLabelKr(monthPrefix)}에는 매출 기록이 아직 없어요. 수강권을 발급/승인하거나 '+ 매출 추가'로 기록할 수 있어요.`
+          : `${monthLabelKr(monthPrefix)}에는 ${filterLabel} 매출 기록이 아직 없어요. '+ 매출 추가'로 기록할 수 있어요.`;
+        main.appendChild(el("div", { class: "empty-state", text: emptyText }));
         return;
       }
 
       for (const s of monthSales) {
-        const progLabel = s.program === "functional" ? "펑셔널 요가" : "핸드스탠드";
+        const progLabel = isFn(s) ? "펑셔널 요가" : "핸드스탠드";
         main.appendChild(
           el("div", { class: "card" }, [
             el("div", { class: "row-between" }, [
               el("strong", { text: `${s.title}${s.member_name ? ` · ${s.member_name}` : ""}` }),
-              el("strong", { style: (s.amount || 0) < 0 ? "color:var(--danger);" : "", text: `${fmtNum(s.amount)}원` }),
+              el("strong", { style: (Number(s.amount) || 0) < 0 ? "color:var(--danger);" : null, text: `${fmtNum(s.amount)}원` }),
             ]),
             el("div", { class: "sub-text", text: `${s.sale_date} · ${progLabel} · ${s.payment_method}` }),
             s.memo ? el("div", { class: "sub-text", text: s.memo }) : null,
