@@ -2637,8 +2637,11 @@
       const cls = cSnap.data();
       let booked = cls.booked_count || 0;
       let wait = cls.waitlist_count || 0;
-      if (bk.status === "reserved" && status !== "reserved") booked = Math.max(0, booked - 1);
-      if (bk.status !== "reserved" && status === "reserved") booked = booked + 1;
+      // 예약 인원(booked_count)은 예약완료(reserved)와 출석(attended)을 함께 센다(미니앱과 같은 기준).
+      // 출석 처리만으로는 인원이 빠지지 않고, 결석(noshow)·취소(cancelled)로 바뀔 때만 줄어든다.
+      const countsAsBooked = (s) => s === "reserved" || s === "attended";
+      if (countsAsBooked(bk.status) && !countsAsBooked(status)) booked = Math.max(0, booked - 1);
+      if (!countsAsBooked(bk.status) && countsAsBooked(status)) booked = booked + 1;
       if (bk.status === "waitlist" && status !== "waitlist") wait = Math.max(0, wait - 1);
       if (bk.status !== "waitlist" && status === "waitlist") wait = wait + 1;
       await updateDoc(cRef, { booked_count: booked, waitlist_count: wait });
@@ -2759,7 +2762,8 @@
       ]);
       const delta = {};
       for (const b of bookings) {
-        if (b.status === "reserved") (delta[b.classId] ||= { booked: 0, wait: 0 }).booked += 1;
+        // booked_count는 예약완료(reserved)와 출석(attended)을 함께 세므로 삭제 시 둘 다 차감한다.
+        if (b.status === "reserved" || b.status === "attended") (delta[b.classId] ||= { booked: 0, wait: 0 }).booked += 1;
         else if (b.status === "waitlist") (delta[b.classId] ||= { booked: 0, wait: 0 }).wait += 1;
       }
       const batch = writeBatch(db);
