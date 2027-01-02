@@ -1902,6 +1902,19 @@
       const [h, m] = hhmm.split(":").map(Number);
       return `${String((h + 1) % 24).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
     }
+    // 예약 한 건을 화면에 보여 줄 시작·종료 시각(원본 cls 필드는 바꾸지 않는다).
+    // 시퀀스반은 60분 수업(수업 시작 1시간 뒤 입장)이라 seq_start(없으면 시작+1시간) ~ end,
+    // 정규반·펑셔널 요가는 수업 시간(start ~ end) 그대로다.
+    function bookingDisplayTimes(cls, track) {
+      const baseStart = (cls && (cls.start || cls.start_time)) || "";
+      const baseEnd = (cls && (cls.end || cls.end_time)) || "";
+      if (track === "시퀀스반") {
+        const start = (cls && cls.seq_start) || (baseStart ? addOneHour(baseStart) : "");
+        const end = baseEnd || (start ? addOneHour(start) : "");
+        return { start, end };
+      }
+      return { start: baseStart, end: baseEnd };
+    }
     function addDays(dateStr, days) {
       const d = new Date(`${dateStr}T00:00:00+09:00`);
       d.setDate(d.getDate() + days);
@@ -2903,9 +2916,10 @@
             if (seen.has(key)) continue;
             seen.add(key);
             const date = cls.date || cls.date_str || "";
-            const start = cls.start || cls.start_time || "";
-            const end = cls.end || cls.end_time || "";
             if (!date) continue;
+            // 시퀀스반은 60분 수업이라 시작 1시간 뒤(seq_start) ~ 종료(end)로 보여 주고,
+            // 다음 예약 판정(startMs)도 그 입장 시각 기준으로 계산한다.
+            const { start, end } = bookingDisplayTimes(cls, b.track);
             const startMs = start ? classDateTime(date, start).getTime() : null;
             out.push({ b, cls, date, start, end, startMs });
           }
@@ -4390,10 +4404,15 @@
         for (const b of list) {
           const statusLabel = b.status === "attended" ? "출석완료" : b.status === "noshow" ? "결석" : b.status === "waitlist" ? "예약대기" : "예약완료";
           const statusCls = b.status === "noshow" ? "badge-red" : b.status === "waitlist" ? "badge-lime" : "badge-green";
+          // 시퀀스반은 입장 시각이 정규반과 달라(시작 1시간 뒤) 명단 행에 시간을 함께 보여 준다.
+          const rowTimes = bookingDisplayTimes(cls, b.track);
+          const trackText = b.track === "시퀀스반" && rowTimes.start
+            ? `${b.track} · ${rowTimes.start}${rowTimes.end ? `–${rowTimes.end}` : ""}`
+            : b.track;
           box.appendChild(
             el("div", { class: "card" }, [
               el("div", { class: "row-between" }, [
-                el("strong", { text: `${b.member_name} (${b.track})` }),
+                el("strong", { text: `${b.member_name} (${trackText})` }),
                 el("span", { class: `badge ${statusCls}`, text: statusLabel }),
               ]),
               el("div", { class: "sub-text", text: b.member_phone }),
@@ -5772,7 +5791,14 @@
         const cap = Number(c.capacity || 8);
         const wait = Number(c.waitlist_count || 0);
         const remain = Math.max(0, cap - booked);
+        const tr = state.program === "functional" ? null : handstandTracksForClass(c.date);
         const myEntry = myBk && myBk.track === "시퀀스반" ? c.seq_start : c.start;
+        // 카드 상단 수업 시간: 시퀀스반으로 예약했거나, 그 날 시퀀스반 수강권만 있어 시퀀스반으로만 예약할 수 있는
+        // 회원에게는 60분 수업 시간(seq_start – end)을 보여 주고, 그 밖에는 정규반 기준(start – end) + 하단 안내.
+        const seqOnlyForMe = !myBk && !!tr && !tr.normal && tr.seq;
+        const showSeqTime = state.program !== "functional" && ((myBk && myBk.track === "시퀀스반") || seqOnlyForMe);
+        const seqStart = c.seq_start || addOneHour(c.start);
+        const cardTime = showSeqTime ? `${seqStart} – ${c.end || addOneHour(seqStart)}` : `${c.start} – ${c.end}`;
         const hol = holidayName(c.date);
         const subText = c.status !== "open"
           ? (hol ? `법정공휴일 · ${hol} (휴강)` : (c.close_reason || "휴강된 수업이에요."))
@@ -5782,7 +5808,9 @@
               ? (myBk.status === "waitlist"
                   ? `${myBk.track} 대기 중 · ${myEntry} 입장`
                   : `${myBk.track} · ${myEntry} 입장`)
-              : `정규반 ${c.start} 입장 · 시퀀스반 ${c.seq_start} 입장`;
+              : seqOnlyForMe
+                ? `시퀀스반 · ${seqStart} 입장 (60분)`
+                : `정규반 ${c.start} 입장 · 시퀀스반 ${c.seq_start} 입장`;
 
         const myBkBadge = c.status === "open" && myBk
           ? el("span", {
@@ -5807,7 +5835,7 @@
               }),
             ]),
           ]),
-          el("div", { class: "class-time", text: `${c.start} – ${c.end}` }),
+          el("div", { class: "class-time", text: cardTime }),
           el("div", { class: "class-title", text: c.title }),
           el("div", { class: "sub-text", text: subText }),
         ]);
@@ -5839,7 +5867,6 @@
                 )
               );
             } else {
-              const tr = handstandTracksForClass(c.date);
               const btns = [];
               if (tr.normal) {
                 btns.push(el("button", { class: "btn btn-primary", onClick: () => bookTrack("정규반") }, [remain > 0 ? "정규반 예약" : "정규반 대기"]));
@@ -5958,11 +5985,15 @@
         for (const b of sorted) {
           const cls = classes.find((c) => c.id === b.classId);
           const idMatch = /^[^_]+_(\d{4}-\d{2}-\d{2})_(\d{2}:\d{2})$/.exec(String(b.classId || ""));
-          const fallbackLabel = idMatch ? `${idMatch[1]} ${idMatch[2]}` : b.classId;
+          // 시퀀스반은 60분 수업(seq_start ~ end), 정규반·펑셔널은 start ~ end.
+          // 과거 수업이라 classes에 없으면 classId의 날짜·시간에서 같은 규칙으로 복원한다.
+          const bt = bookingDisplayTimes(cls || (idMatch ? { start: idMatch[2], end: "" } : null), b.track);
+          const timeText = `${bt.start}${bt.end ? `–${bt.end}` : ""}`;
+          const fallbackLabel = idMatch ? `${idMatch[1]} ${timeText}` : b.classId;
           main.appendChild(
             el("div", { class: "card" }, [
               el("div", { class: "row-between" }, [
-                el("strong", { text: cls ? `${cls.date} ${cls.start} · ${cls.location}` : fallbackLabel }),
+                el("strong", { text: cls ? `${cls.date} ${timeText} · ${cls.location}` : fallbackLabel }),
                 el("span", {
                   class: `badge ${
                     b.status === "cancelled" || b.status === "noshow" ? "badge-red"
